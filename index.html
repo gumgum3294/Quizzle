@@ -2411,7 +2411,7 @@ MP.start=id=>RR(id).transaction(r=>{
   const p=ps.map(([uid,x])=>({uid,name:x.name,skin:x.skin}));
   const S=G.init(p.length,r.opts||{},p); S.g=r.game; S.p=p; S.v=0;
   r.state=JSON.stringify(S); r.status='play'; r.sc=null; return r;
-});
+},null,false);
 MP.act=(id,a,seat)=>RR(id+'/state').transaction(str=>{
   if(str==null) return str; const S=JSON.parse(str); if(!S||S.over) return;
   const G=MP.games[S.g], s=a.as!=null?a.as:seat; let ok;
@@ -2424,7 +2424,7 @@ MP.rematch=id=>RR(id).transaction(r=>{
   if(!r) return r; if(r.hostUid!==Net.uid||r.status==='lobby') return;
   r.status='lobby'; r.state=null; r.sc=null; r.round=(r.round||1)+1;
   for(const u in r.players){ if(!r.players[u].name||r.players[u].online===false) delete r.players[u]; } return r;
-});
+},null,false);
 MP.invite=(id,friend,gameName)=>FD.ref('games/invites/'+friend+'/'+id).set({from:me().name,game:gameName,id,ts:Date.now()}).then(()=>toast('Invite sent to '+friend,'good')).catch(()=>toast('Invite failed','bad'));
 MP.listen=()=>{ if(MP.listening) return; MP.listening=true;
   FD.ref('games/invites/'+me().name).on('child_added',s=>{ const v=s.val(); s.ref.remove(); if(!v||Date.now()-v.ts>15*60000) return;
@@ -2487,7 +2487,10 @@ Views.room=(el,id)=>{
       ${host?`<button class="btn pri big" id="rm-start" ${need?'disabled':''}>${need?`Waiting for ${need} more player${need>1?'s':''}...`:'▶ Start game'}</button>`:'<p class="muted">Waiting for the host to start...</p>'}
       <button class="btn sm" id="rm-copy">🔗 Copy invite link</button>
       <div class="card" style="width:100%;padding:10px"><b>Invite friends</b> <span class="tiny muted">(online now)</span><div class="row" style="margin-top:6px">${fr.length?fr.map(f=>`<button class="btn sm" data-inv="${esc(f)}">✉️ ${esc(f)}</button>`).join(''):'<span class="tiny muted">No friends online right now. Share the code or link instead.</span>'}</div></div>`;
-    const st=$('#rm-start',main); st&&(st.onclick=()=>{ st.disabled=true; MP.start(id).catch(e=>toast('Couldn\'t start: '+e.message,'bad')); });
+    const st=$('#rm-start',main); st&&(st.onclick=()=>{ st.disabled=true; st.textContent='Starting...';
+      const tryStart=(n)=>MP.start(id).then(r=>{ if(!r.committed){ toast('Couldn\'t start. Make sure enough players are online.','bad'); lobby(); } })
+        .catch(e=>{ if(n<2) return setTimeout(()=>tryStart(n+1),400); toast('Couldn\'t start: '+e.message,'bad'); lobby(); });
+      tryStart(0); });
     $('#rm-copy',main).onclick=async()=>{ const link=location.origin+location.pathname+'#join='+room.code; try{ await navigator.clipboard.writeText(link); toast('Invite link copied!','good'); }catch(e){ promptBox('Copy this link',link); } };
     $$('[data-inv]',main).forEach(b=>b.onclick=()=>{ b.disabled=true; MP.invite(id,b.dataset.inv,G.name); });
   }
