@@ -348,7 +348,7 @@ const firebaseConfig = {
 };
 /* Paste your free Giphy API key between the quotes (developers.giphy.com → Create an App → API).
    Until then, the GIF button shows the built-in animated stickers. */
-const GIPHY_KEY = "";
+const GIPHY_KEY = "nW3S3mUCtWxiLz4cLywrQEhh7KtI5ieS";
 const GIPHY_RATING = "pg"; // g, pg, pg-13 or r
 if (typeof firebase === "undefined") {
   const SRC = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
@@ -401,7 +401,7 @@ function hashPw(pw,salt){ let h1=5381,h2=52711; const s=salt+'::'+pw; for(let i=
 
 function newUser(name,pw){
   return {name, pass:hashPw(pw,name.toLowerCase()), coins:500, spins:2, skins:{blob:1}, equipped:'blob',
-    friends:['Pixel','Nova','Taco'], sets:[], favs:[], stats:{games:0,wins:0,coinsWon:0,arcade:0},
+    friends:[], sets:[], favs:[], stats:{games:0,wins:0,coinsWon:0,arcade:0},
     settings:{...DEFAULT_SETTINGS}, created:Date.now(), lastDaily:0, bio:''};
 }
 function signup(name,pw){
@@ -869,7 +869,7 @@ Views.chat=(el)=>{
       const chans=$('#sf-c',m.el).value.split(',').map(x=>x.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-')).filter(Boolean).slice(0,10);
       const data={name,icon:$('#sf-i',m.el).value.trim()||'⭐',channels:chans.length?chans:['general'],rules:$('#sf-r',m.el).value.trim(),filter:$('#sf-f',m.el).value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),slow:clamp(parseInt($('#sf-s',m.el).value)||0,0,60),public:$('#sf-p',m.el).checked};
       if(edit){ Object.assign(edit,data); }
-      else { const id='s_'+uid(); db.servers[id]={id,...data,owner:me().name,mods:[],banned:[],muted:{},members:[me().name],bots:bots(3).map(b=>b.name),code:Math.random().toString(36).slice(2,8).toUpperCase(),created:Date.now()}; me().joined.push(id); srvId=id; chan=null; toast('Server created! Invite code: '+db.servers[id].code,'good'); }
+      else { const id='s_'+uid(); db.servers[id]={id,...data,owner:me().name,mods:[],banned:[],muted:{},members:[me().name],bots:[],code:Math.random().toString(36).slice(2,8).toUpperCase(),created:Date.now()}; me().joined.push(id); srvId=id; chan=null; toast('Server created! Invite code: '+db.servers[id].code,'good'); }
       save(); m.close(); renderAll();
     };
   }
@@ -917,7 +917,7 @@ Views.chat=(el)=>{
     const room='srv:'+s.id+':'+chan;
     if(keepChat&&chat&&chat.room===room){ chat.render(); return; }
     chat&&chat.destroy();
-    const online=(s.bots||[]).filter(botOnline);
+    const online=[];
     chat=Chat.mount($('#c-main',el),room,{title:'# '+chan,sub:s.name,serverId:s.id,bots:online,botChance:.45});
     if(!chat.msgs.length) chat.system(`Welcome to #${chan}! ${s.rules||''}`);
   }
@@ -926,8 +926,6 @@ Views.chat=(el)=>{
     $('[data-x]',m.el).onclick=()=>{c.destroy();m.close();}; }
   window.openDM=openDM;
   renderAll();
-  T.every(()=>{ if(!chat||!me().settings.chatBots) return; const s=db.servers[srvId]; if(!s) return; const on=(s.bots||[]).filter(botOnline); if(!on.length) return;
-    if(Math.random()<.5){ Math.random()<.2?chat.botSay(pick(on),'',pick(STICKERS).id):chat.botSay(pick(on),pick(BOT_LINES.generic)); } },14000);
   return ()=>{ T.clear(); chat&&chat.destroy(); };
 };
 ;
@@ -1096,7 +1094,7 @@ Views.quizgame=(el,arg)=>{
   const {set,cfg}=arg, T=Timers(); let chat=null, phase='lobby';
   const players=[{...mePlayer(),score:0,correct:0,answered:0}];
   const invitees=cfg.invite.slice(0,cfg.n-1).map(bot);
-  const fill=bots(cfg.n-1-invitees.length,[...cfg.invite]);
+  const fill=bots(cfg.n-1-invitees.length,cfg.lv);
   const queue=[...invitees,...fill];
   const code=String(100000+rnd(900000));
   el.innerHTML=`${gameHeader(esc(set.title)+' · '+(cfg.mode==='race'?'🏁 Speed Race':'💰 Treasure Hunt'),'play')}
@@ -1110,8 +1108,8 @@ Views.quizgame=(el,arg)=>{
     main.innerHTML=`<div class="tiny muted">Game code</div><div class="code">${code}</div><p class="muted">Waiting for players to join...</p><div class="lobby-players" id="lp"></div><button class="btn pri big" id="qg-start" disabled>Start game</button>`;
     const draw=()=>{ $('#lp',main).innerHTML=players.map(p=>`<div class="p">${skinHTML(p.skin,60)}${esc(p.name)}</div>`).join(''); lb(); };
     draw(); let i=0;
-    const join=()=>{ if(i>=queue.length){ $('#qg-start',main).disabled=false; return; } const b=queue[i++]; players.push({...b,score:0,correct:0,answered:0}); chat.o.bots.push(b.name); chat.system(b.name+' joined'); sfx('pop'); draw();
-      if(Math.random()<.35) T.set(()=>chat.botSay(b.name,pick(BOT_LINES.greet)),600); T.set(join,350+rnd(900)); };
+    const join=()=>{ if(i>=queue.length){ $('#qg-start',main).disabled=false; return; } const b=queue[i++]; players.push({...b,score:0,correct:0,answered:0}); chat.system(b.name+' joined'); sfx('pop'); draw();
+      T.set(join,350+rnd(900)); };
     T.set(join,600);
     $('#qg-start',main).onclick=start;
   }
@@ -1122,7 +1120,6 @@ Views.quizgame=(el,arg)=>{
     phase='play'; qs=prep(); chat.system('Game started! Good luck 🍀'); sfx('win');
     if(cfg.mode==='gold'){ endAt=Date.now()+cfg.time*1000; T.every(()=>{ const left=Math.max(0,endAt-Date.now()); const c=$('#qg-clock',el); c&&(c.textContent=Math.ceil(left/1000)+'s'); if(left<=0) finish(); },250); }
     players.filter(p=>p.bot).forEach(p=>{ const loop=()=>{ if(phase!=='play') return; botAnswer(p); T.set(loop,(3500+rnd(5500))/p.speed); }; T.set(loop,2000+rnd(3000)); });
-    T.every(()=>{ if(phase==='play'&&Math.random()<.3){ const b=pick(players.filter(p=>p.bot)); b&&chat.botSay(b.name,pick(BOT_LINES.quiz)); } },9000);
     ask();
   }
   function botAnswer(p){
@@ -1173,7 +1170,7 @@ Views.quizgame=(el,arg)=>{
     const won=rank===1;
     const coins=15+Math.min(mp.correct*5,100)+(won?100:rank<=3?30:0); const sp=won?(players.length>=5?2:1):0;
     addCoins(coins,'from the game'); if(sp) addSpins(sp,'for winning!'); recordGame(won,'quiz'); sfx(won?'win':'lose');
-    chat.system(`${sorted[0].name} wins! 🏆`); T.set(()=>{ const b=pick(players.filter(p=>p.bot)); b&&chat.botSay(b.name,pick(BOT_LINES.gg)); },1200);
+    chat.system(`${sorted[0].name} wins! 🏆`);
     const pod=[sorted[1],sorted[0],sorted[2]].map((p,i)=>p?`<div class="step">${skinHTML(p.skin,i===1?80:60)}<b>${esc(p.name)}</b><div class="blk" style="height:${[90,130,60][i]}px;background:${['#c0c7d4','#ffc83d','#e0a370'][i]}">${[2,1,3][i]}</div></div>`:'').join('');
     main.innerHTML=`<h1>${won?'🏆 You won!':'Game over'}</h1><div class="podium">${pod}</div><p>You placed <b>#${rank}</b> of ${players.length} with ${mp.correct} correct answers.</p>
       <div class="row center"><span class="pill coin">+${coins} 🪙</span>${sp?`<span class="pill spin">+${sp} 🌀 spin${sp>1?'s':''}</span>`:''}</div>
@@ -1381,16 +1378,15 @@ function duelSetup(game){
 }
 function duelShell(el,title,arg){
   el.innerHTML=`${gameHeader(title)}<div class="game-wrap"><div class="card board-card" id="dg-main"></div><div class="side"><div class="card" id="dg-pl"></div><div id="dg-chat"></div></div></div>`;
-  const opp=arg.opp, chat=Chat.mount($('#dg-chat',el),'duel:'+uid(),{title:'💬 Chat with '+esc(opp.name),ephemeral:true,bots:arg.local?[]:[opp.name],ctx:'duel',botChance:.5});
+  const opp=arg.opp, chat=Chat.mount($('#dg-chat',el),'duel:'+uid(),{title:'💬 Chat with '+esc(opp.name),ephemeral:true,bots:[]});
   chat.system(arg.local?'Local game. Pass the mouse back and forth!':`You vs ${opp.name}${arg.wager?` · 🪙 ${arg.wager*2} pot`:''}`);
-  if(!arg.local) setTimeout(()=>chat.botSay&&Math.random()<.7&&chat.botSay(opp.name,pick(['gl hf!','hey! good luck','ready 😎','lets go'])),1200);
   const players=(a,b)=>{ $('#dg-pl',el).innerHTML=`<div class="row between"><div class="col" style="align-items:center">${skinHTML(me().equipped,52)}<b>${esc(me().name)}</b>${a}</div><b style="font-size:1.4em">VS</b><div class="col" style="align-items:center">${skinHTML(opp.skin,52)}<b>${esc(opp.name)}</b>${b}</div></div>`; };
   let done=false;
   const end=(result)=>{ if(done) return; done=true; const w=arg.wager||0;
     if(arg.local){ sfx('win'); }
-    else if(result==='win'){ addCoins(40+w*2,'for winning!'); recordGame(true,'arcade'); sfx('win'); T2(()=>chat.botSay(opp.name,pick(BOT_LINES.gg)),900); }
+    else if(result==='win'){ addCoins(40+w*2,'for winning!'); recordGame(true,'arcade'); sfx('win'); }
     else if(result==='draw'){ addCoins(10+w,'draw · wager returned'); recordGame(false,'arcade'); }
-    else { addCoins(10,'for playing'); recordGame(false,'arcade'); sfx('lose'); T2(()=>chat.botSay(opp.name,pick(['gg!! ez 😎','gg wp','that was close','rematch?'])),900); }
+    else { addCoins(10,'for playing'); recordGame(false,'arcade'); sfx('lose'); }
     const txt=arg.local?(result==='win'?me().name+' wins!':result==='draw'?'Draw!':opp.name+' wins!'):(result==='win'?'🏆 You win!':result==='draw'?'🤝 Draw':'😵 You lost');
     const box=h(`<div class="col center" style="align-items:center;margin-top:8px"><h2>${txt}</h2><div class="row"><button class="btn pri" data-r>Rematch</button><button class="btn" data-go="arcade">Arcade</button></div></div>`);
     $('#dg-main',el).appendChild(box); $('[data-r]',box).onclick=()=>{ if(arg.wager&&!addCoins(-arg.wager,'wager placed')) return; go(currentView,arg); };
@@ -1556,7 +1552,7 @@ Views.party=(el,arg)=>{
   const T=Timers(), eng=arg.sub?HOUSE[arg.sub]:PARTY[arg.game], P=arg.players.map(p=>({...p})), pot=arg.stake*P.length;
   el.innerHTML=`${gameHeader(`${PARTY[arg.game].icon} ${eng.name}`,'arcade')}<div class="game-wrap"><div class="col" style="min-width:0"><div class="table-felt" id="pt-main"></div><div id="pt-hand"></div></div>
     <div class="side"><div class="card row between"><b>Pot</b><span class="pill coin">🪙 ${fmt(pot)}</span><span class="tag">${P.length} players</span></div><div class="card tiny" id="pt-log" style="max-height:130px;overflow:auto"></div><div id="pt-chat"></div></div></div>`;
-  const chat=Chat.mount($('#pt-chat',el),'party:'+uid(),{title:'💬 Table chat',ephemeral:true,bots:P.filter(p=>p.bot).map(p=>p.name),ctx:'party',botChance:.3});
+  const chat=Chat.mount($('#pt-chat',el),'party:'+uid(),{title:'💬 Table chat',ephemeral:true,bots:[]});
   chat.system(`Table of ${P.length}. ${pot?'Winner takes 🪙 '+pot:'Free table'}. Good luck!`);
   let over=false;
   const ctx={P,T,chat,main:$('#pt-main',el),hand:$('#pt-hand',el),
@@ -1564,13 +1560,12 @@ Views.party=(el,arg)=>{
     over:()=>over,
     end:wi=>{ if(over) return; over=true; T.clear(); const w=P[wi], won=!!w.me;
       if(won){ addCoins(pot+30,'you won the table!'); sfx('win'); } else { addCoins(5,'for playing'); sfx('lose'); }
-      recordGame(won,'arcade'); chat.system(`🏆 ${w.name} wins${pot?' 🪙 '+pot:''}!`); setTimeout(()=>{ const b=P.find(p=>p.bot&&p!==w); b&&chat.botSay(b.name,pick(BOT_LINES.gg)); },1000);
+      recordGame(won,'arcade'); chat.system(`🏆 ${w.name} wins${pot?' 🪙 '+pot:''}!`);
       const box=h(`<div class="card col center" style="align-items:center;color:var(--ink);margin-top:10px">${skinHTML(w.skin,70)}<h2>${won?'🏆 You won!':esc(w.name)+' wins!'}</h2><div class="row"><button class="btn pri" data-a>Play again</button><button class="btn" data-go="arcade">Leave table</button></div></div>`);
       ctx.main.appendChild(box); ctx.hand.innerHTML='';
       $('[data-a]',box).onclick=()=>{ if(arg.stake&&!addCoins(-arg.stake,'stake placed')) return; go('party',arg); }; },
     seats:(fn,turn)=>`<div class="seats">${P.map((p,i)=>`<div class="seat ${i===turn?'turn':''} ${p.out?'out':''}" data-seat="${i}">${skinHTML(p.skin,34)}<span>${esc(p.me?'You':p.name)}</span>${fn?fn(p,i):''}</div>`).join('')}</div>`,
   };
-  T.every(()=>{ if(!over&&Math.random()<.35){ const b=pick(P.filter(p=>p.bot)); b&&chat.botSay(b.name,pick(BOT_LINES.party)); } },11000);
   eng.run(ctx,arg);
   return ()=>{ over=true; T.clear(); chat.destroy(); };
 };
@@ -1837,7 +1832,7 @@ const FLOOR_GAMES=[
   ['scratch','🎟️','Scratch Card','Instant','Reveal nine tiles. Match three to win.'],
   ['plinko','🔮','Plinko','Instant','Drop the orb and watch it bounce to a prize.'],
   ['mines','💎','Mines','Rounds','Uncover gems, avoid mines, cash out anytime.'],
-  ['crash','📈','Crash','Live','Ride a shared multiplier with everyone online. Cash out before it crashes.'],
+  ['crash','📈','Crash','Live','Ride a rising multiplier. Cash out before it crashes.'],
   ['keno','🔢','Keno','Instant','Pick up to 10 numbers. The more that get drawn, the bigger the prize.'],
   ['heist','🔐','Vortex Heist','Rounds','Crack vault doors for loot. Trip an alarm and you lose it all.'],
 ].map(([id,icon,name,tag,desc])=>({id,icon,name,tag,desc}));
@@ -2111,10 +2106,10 @@ FG.crash=c=>{
   c.stage.innerHTML=`<div class="row" id="cr-h"></div><div style="position:relative;width:min(620px,100%)"><canvas id="cr-c" width="620" height="300" style="width:100%;border:3px solid var(--ink);border-radius:16px;background:#1d1a2f"></canvas>
     <div id="cr-m" class="big-num" style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;pointer-events:none"></div></div>
     <div class="row"><label style="width:150px">Auto cash out at<input class="input" id="cr-a" type="number" step="0.01" min="1.01" placeholder="off"></label><button class="btn pri big" id="cr-b">Bet</button></div>
-    <div class="card" style="width:min(620px,100%);padding:10px"><b>🟢 Live players</b><div id="cr-p" class="tiny" style="columns:2"></div></div>`;
+    <div class="card" style="width:min(620px,100%);padding:10px"><b>Your bet this round</b><div id="cr-p" class="tiny" style="columns:2"></div></div>`;
   const cv=$('#cr-c',c.stage), g=cv.getContext('2d'), mEl=$('#cr-m',c.stage), btn=$('#cr-b',c.stage);
   const newRound=()=>{ phase='wait'; t0=performance.now(); my=my&&my.next?{bet:my.next,cashed:0}:null; const u=Math.random(); crashAt=Math.max(1,Math.floor(99/(u*100+1e-9))/100);
-    others=bots(6+rnd(6)).map(b=>({name:b.name,bet:[10,25,50,100,250,500][rnd(6)],target:+(1.1+Math.random()*Math.random()*6).toFixed(2),cashed:0})); };
+    others=[]; };
   newRound();
   btn.onclick=()=>{
     if(phase==='wait'){ if(my){ return; } const b=c.take(); if(!b) return; my={bet:b,cashed:0}; sfx('pop'); }
@@ -2238,7 +2233,6 @@ Views.settings=(el)=>{
       <label>Volume<input type="range" min="0" max="1" step="0.05" value="${s.volume}" id="st-vol"></label><button class="btn sm" id="st-test" style="width:max-content">🔔 Test sound</button>
       <h3>💬 Chat</h3><label>Chat filter${''}<select id="st-flt"><option value="standard" ${s.filter==='standard'?'selected':''}>Standard · hides bad words and personal info</option><option value="strict" ${s.filter==='strict'?'selected':''}>Strict · also removes links, caps spam</option><option value="off" ${s.filter==='off'?'selected':''}>Off · server filters still apply</option></select></label>
       <label class="row" style="flex-direction:row"><input type="checkbox" id="st-ts" ${s.timestamps?'checked':''}> Show message times</label>
-      <label class="row" style="flex-direction:row"><input type="checkbox" id="st-bots" ${s.chatBots?'checked':''}> Show other players chatting in servers</label></div>
     <div class="card col"><h3>👤 Account</h3><label>Bio<input class="input" id="st-bio" maxlength="80" value="${esc(u.bio||'')}"></label><button class="btn sm" id="st-bio-s" style="width:max-content">Save bio</button>
       <label>Current password<input class="input" type="password" id="st-p0"></label><label>New password<input class="input" type="password" id="st-p1"></label><button class="btn sm" id="st-pw" style="width:max-content">Change password</button><div class="err" id="st-err"></div>
       <div class="row"><button class="btn" id="st-out">Log out</button><button class="btn bad" id="st-del">Delete account</button></div></div></div>`;
@@ -2246,7 +2240,7 @@ Views.settings=(el)=>{
   $$('[data-k]',el).forEach(b=>b.onclick=()=>{ set(b.dataset.k,b.dataset.v); sfx('pop'); go('settings'); });
   $('#st-red',el).onchange=e=>set('reduce',e.target.checked); $('#st-snd',el).onchange=e=>set('sound',e.target.checked);
   $('#st-vol',el).oninput=e=>{ s.volume=+e.target.value; save(); }; $('#st-test',el).onclick=()=>sfx('win');
-  $('#st-flt',el).onchange=e=>set('filter',e.target.value); $('#st-ts',el).onchange=e=>set('timestamps',e.target.checked); $('#st-bots',el).onchange=e=>set('chatBots',e.target.checked);
+  $('#st-flt',el).onchange=e=>set('filter',e.target.value); $('#st-ts',el).onchange=e=>set('timestamps',e.target.checked);
   $('#st-bio-s',el).onclick=()=>{ const b=$('#st-bio',el).value.trim(); if(moderateText(b).flagged) return toast('That bio isn\'t allowed','bad'); u.bio=b; save(); toast('Bio saved','good'); };
   const reauth=async()=>{ const cur=FA.currentUser; await cur.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cur.email,$('#st-p0',el).value)); return cur; };
   $('#st-pw',el).onclick=async()=>{ const e=$('#st-err',el); const p=$('#st-p1',el).value; if(p.length<6) return e.textContent='New password must be at least 6 characters.';
@@ -2280,5 +2274,91 @@ function startApp(){
     catch(x){ authError(authText(x)); }
     finally{ go_.disabled=false; go_.textContent=mode==='signup'?'Create account':'Log in'; } };
 })();
+;
+/* ============ NO FAKE PEOPLE: computer opponents are labeled CPU; social features are real players only ============ */
+const CPU_LV={easy:[.5,.75],medium:[.68,1],hard:[.86,1.3]};
+bots=function(n,lv){ const L=CPU_LV[lv]||CPU_LV.medium; const pool=SKINS.filter(s=>s.id!=='blob');
+  return Array.from({length:Math.max(0,n)},(_,i)=>({name:'🤖 CPU '+(i+1),skin:pick(pool).id,acc:L[0]+Math.random()*.08,speed:L[1]*(.9+Math.random()*.2),bot:true,cpu:true})); };
+const lvSelect=id=>`<label class="grow">Computer difficulty<select id="${id}"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>`;
+
+/* servers: strip seeded fake members/mods */
+const _ensureServers=ensureServers;
+ensureServers=function(){ SEED_SERVERS.forEach(s=>{ s.bots=[]; s.mods=[]; }); _ensureServers();
+  Object.values(db.servers).forEach(s=>{ s.bots=[]; s.mods=(s.mods||[]).filter(m=>!BOT_NAMES.includes(m)); }); save(); };
+
+/* DMs: real players only */
+window.openDM=function(name){ const m=modal(`<div style="height:420px" id="dm"></div><button class="btn sm" style="margin-top:8px" data-x>Close</button>`);
+  const room='dm:'+[me().name,name].sort().join('|'); const c=Chat.mount($('#dm',m.el),room,{title:'💌 '+esc(name),bots:[]});
+  $('[data-x]',m.el).onclick=()=>{ c.destroy(); m.close(); }; };
+
+/* question game host */
+hostSetup=function(set){
+  if(!set||set.questions.length<1) return toast('That set has no questions','bad');
+  const m=modal(`<h2>Host: ${esc(set.title)}</h2><div class="col">
+    <label>Game mode<select id="hs-mode"><option value="race">🏁 Speed Race · first to the goal wins</option><option value="gold">💰 Treasure Hunt · most gold when time runs out</option></select></label>
+    <div class="row"><label class="grow">Players (including you)<select id="hs-n">${[2,3,4,5,6,7,8,9,10].map(n=>`<option ${n===5?'selected':''}>${n}</option>`).join('')}</select></label>${lvSelect('hs-lv')}</div>
+    <div class="row"><label class="grow" id="hs-goal-w">Goal (correct answers)<select id="hs-goal"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
+    <label class="grow hidden" id="hs-time-w">Time limit<select id="hs-time"><option value="90">1.5 min</option><option value="150" selected>2.5 min</option><option value="240">4 min</option></select></label></div>
+    <label class="row" style="flex-direction:row"><input type="checkbox" id="hs-shuf" checked> Shuffle questions and answers</label>
+    <p class="tiny muted">Other seats are filled by computer players. Live games with friends are coming next.</p>
+    <button class="btn pri big" id="hs-go">Open lobby</button></div>`);
+  $('#hs-mode',m.el).onchange=e=>{ const g=e.target.value==='gold'; $('#hs-goal-w',m.el).classList.toggle('hidden',g); $('#hs-time-w',m.el).classList.toggle('hidden',!g); };
+  $('#hs-go',m.el).onclick=()=>{ const cfg={mode:$('#hs-mode',m.el).value,n:+$('#hs-n',m.el).value,goal:+$('#hs-goal',m.el).value,time:+$('#hs-time',m.el).value,shuffle:$('#hs-shuf',m.el).checked,invite:[],lv:$('#hs-lv',m.el).value};
+    m.close(); go('quizgame',{set,cfg}); };
+};
+
+/* 1v1 setup */
+duelSetup=function(game){
+  const g=ARCADE.duel.find(x=>x.id===game);
+  const m=modal(`<h2>${g.icon} ${g.name}</h2><div class="col">
+    <div class="row">${lvSelect('ds-lv')}<label class="grow">Wager (win to double it)<select id="ds-w"><option value="0">No wager</option><option>10</option><option>25</option><option>50</option><option>100</option><option>250</option></select></label></div>
+    <button class="btn pri big" id="ds-cpu">🤖 Play vs computer</button>
+    ${game!=='battleship'?'<button class="btn big" id="ds-loc">🪑 Two players, same device</button>':''}
+    <p class="tiny muted">Online matches with friends and public lobbies are coming next.</p></div>`);
+  $('#ds-cpu',m.el).onclick=()=>{ const w=+$('#ds-w',m.el).value; if(w&&!addCoins(-w,'wager placed')) return; const opp=bots(1,$('#ds-lv',m.el).value)[0]; opp.name='🤖 Computer'; m.close(); go(game,{opp,wager:w}); };
+  const loc=$('#ds-loc',m.el); loc&&(loc.onclick=()=>{ m.close(); go(game,{opp:{name:'Player 2',skin:'space_robot'},wager:0,local:true}); });
+};
+
+/* party tables */
+renderPartyHub=function(body){
+  body.innerHTML=`<p>👥 Tables for up to 10 players. Everyone stakes the same, and the last one standing or the first to finish wins it all.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${Object.entries(PARTY).map(([id,p],i)=>`<div class="card party-card tile" style="background:${p.color}" data-p="${id}"><div class="bigic">${p.icon}</div>
+    <div class="row between"><span class="tag" style="color:#1d1a2f">👥 ${p.min} to ${p.max} players</span>${p.isNew?'<span class="tag" style="background:#ffd23d;color:#1d1a2f">✨ New</span>':''}</div>
+    <div><div class="row"><span class="num">0${i+1}</span><h2 style="margin:0">${p.name}</h2></div><p>${p.desc}</p></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" style="color:#1d1a2f">PLAY →</button></div></div>`).join('')}</div>`;
+  $$('[data-p]',body).forEach(c=>c.onclick=()=>c.dataset.p==='house'?houseMenu():partySetup(c.dataset.p));
+};
+partySetup=function(game,sub){
+  const p=PARTY[game], max=sub?HOUSE[sub].max:p.max;
+  const m=modal(`<h2>${p.icon} ${sub?HOUSE[sub].name:p.name}</h2><p class="muted">${sub?HOUSE[sub].desc:p.desc}</p><div class="col">
+    <div class="row"><label class="grow">Seats<select id="pt-n">${Array.from({length:max-1},(_,i)=>i+2).map(n=>`<option ${n===Math.min(4,max)?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label class="grow">Stake per player<select id="pt-s"><option value="0">Free</option><option>10</option><option selected>25</option><option>50</option><option>100</option><option>250</option></select></label></div>
+    <div class="row">${lvSelect('pt-lv')}</div><p class="tiny muted">Other seats are filled by computer players. Live tables with friends are coming next.</p>
+    <div class="result" id="pt-pot"></div><button class="btn pri big" id="pt-go">Take a seat</button></div>`);
+  const pot=()=>{ const n=+$('#pt-n',m.el).value, s=+$('#pt-s',m.el).value; $('#pt-pot',m.el).textContent=s?`Pot: 🪙 ${n*s}`:'Free table'; };
+  $('#pt-n',m.el).onchange=pot; $('#pt-s',m.el).onchange=pot; pot();
+  $('#pt-go',m.el).onclick=()=>{ const n=+$('#pt-n',m.el).value, s=+$('#pt-s',m.el).value; if(s&&!addCoins(-s,'stake placed')) return;
+    m.close(); go('party',{game,sub,n,stake:s,players:[{...mePlayer()},...bots(n-1,$('#pt-lv',m.el).value)]}); };
+};
+
+/* friends: real players only */
+Views.friends=(el)=>{
+  const u=me(); u.friends=u.friends.filter(f=>!BOT_NAMES.includes(f)); save();
+  const real=()=>Object.keys(Net.profiles).filter(n=>n!==u.name);
+  const skinOf=n=>(Net.profiles[n]&&Net.profiles[n].skin)||'blob';
+  const sugg=shuffle(real().filter(n=>!u.friends.includes(n))).sort((a,b)=>Net.isOnline(b)-Net.isOnline(a)).slice(0,8);
+  el.innerHTML=`<h1>👥 Friends</h1><div class="game-wrap"><div class="col"><div class="card"><h3>Add a friend</h3><div class="row"><input class="input grow" id="fr-in" placeholder="Enter their username" maxlength="16"><button class="btn pri" id="fr-add">Add</button></div><div class="err" id="fr-err"></div></div>
+      <div class="card"><h3>My friends (${u.friends.length})</h3>${u.friends.length?u.friends.map(f=>`<div class="row" style="padding:6px 0;border-bottom:2px dashed color-mix(in srgb,var(--ink) 15%,transparent)"><span class="dot ${Net.isOnline(f)?'on':''}"></span>${skinHTML(skinOf(f),40)}<b class="grow">${esc(f)}</b><span class="tiny muted">${Net.isOnline(f)?'Online':'Offline'}</span>
+        <button class="btn sm" data-dm="${esc(f)}">💬 Message</button><button class="btn sm ghost" data-rm="${esc(f)}">✕</button></div>`).join(''):'<p class="muted">No friends yet. Add someone by their username.</p>'}</div></div>
+    <div class="side card"><h3>Players on Quizzle</h3>${sugg.length?sugg.map(s=>`<div class="row" style="padding:4px 0"><span class="dot ${Net.isOnline(s)?'on':''}"></span>${skinHTML(skinOf(s),32)}<b class="grow">${esc(s)}</b><button class="btn sm" data-sg="${esc(s)}">＋ Add</button></div>`).join(''):'<p class="muted tiny">No other players yet. Share your link with friends!</p>'}</div></div>`;
+  const add=n=>{ const err=$('#fr-err',el); n=n.trim(); if(!n) return;
+    const name=real().find(k=>k.toLowerCase()===n.toLowerCase()); if(n.toLowerCase()===u.name.toLowerCase()) return err.textContent='You can\'t add yourself!';
+    if(!name) return err.textContent='No player with that username.'; if(u.friends.includes(name)) return err.textContent='Already friends.';
+    u.friends.push(name); save(); toast(name+' added!','good'); go('friends'); };
+  $('#fr-add',el).onclick=()=>add($('#fr-in',el).value); $('#fr-in',el).onkeydown=e=>{ if(e.key==='Enter') add(e.target.value); };
+  $$('[data-sg]',el).forEach(b=>b.onclick=()=>add(b.dataset.sg));
+  $$('[data-rm]',el).forEach(b=>b.onclick=async()=>{ if(!(await confirmBox('Remove '+b.dataset.rm+' from friends?','Remove'))) return; u.friends=u.friends.filter(f=>f!==b.dataset.rm); save(); go('friends'); });
+  $$('[data-dm]',el).forEach(b=>b.onclick=()=>openDM(b.dataset.dm));
+};
 ;
 </script></body></html>
