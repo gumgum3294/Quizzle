@@ -2413,7 +2413,7 @@ MP.start=id=>RR(id).transaction(r=>{
   r.state=JSON.stringify(S); r.status='play'; r.sc=null; return r;
 });
 MP.act=(id,a,seat)=>RR(id+'/state').transaction(str=>{
-  if(str==null) return str; const S=JSON.parse(str); if(S.over) return;
+  if(str==null) return str; const S=JSON.parse(str); if(!S||S.over) return;
   const G=MP.games[S.g], s=a.as!=null?a.as:seat; let ok;
   if(a.t==='_leave'){ if(!S.p[s]||S.p[s].left) return; S.p[s].left=true; G.onLeave&&G.onLeave(S,s);
     const live=liveSeats(S); if(!S.over&&S.p.length>1&&live.length===1){ S.over=true; S.winner=live[0]; } ok=true; }
@@ -2516,15 +2516,21 @@ Views.room=(el,id)=>{
       lobby(); return panel();
     }
     if(!room.state) return;
-    S=JSON.parse(room.state); seat=S.p.findIndex(p=>p.uid===Net.uid);
+    const st=JSON.parse(room.state); if(!st||!Array.isArray(st.p)) return;
+    S=st; seat=st.p.findIndex(p=>p.uid===Net.uid);
     if(mode!=='play'){ mode='play'; resetL(); main.innerHTML=''; hand.innerHTML=''; }
     if(seat<0&&MP.paid[id]&&room.stake){ addCoins(room.stake,'stake refunded'); delete MP.paid[id]; }
     if(seat>=0) presence();
-    if(S.v!==lastV){ if(lastV>=0) sfx('pop'); lastV=S.v; }
-    G.view({S,seat,room,main,hand,L,id,act:a=>MP.act(id,a,seat)});
-    panel(); if(S.over) over();
+    if(st.v!==lastV){ if(lastV>=0) sfx('pop'); lastV=st.v; }
+    const sv=seat;
+    G.view({S:st,seat:sv,room,main,hand,L,id,act:a=>MP.act(id,a,sv)});
+    panel(); if(st.over) over();
   }
-  const ref=RR(id), onVal=s=>{ if(!alive) return; room=s.val(); try{ render(); }catch(e){ console.error(e); main.innerHTML=`<p class="err">Something went wrong: ${esc(e.message)}</p>`; } };
+  let rendering=false, pending=false;
+  const ref=RR(id), onVal=s=>{ if(!alive) return; room=s.val(); if(rendering){ pending=true; return; }
+    rendering=true;
+    try{ do{ pending=false; render(); }while(pending&&alive); }catch(e){ console.error(e); main.innerHTML=`<p class="err">Something went wrong: ${esc(e.message)}</p>`; }
+    finally{ rendering=false; } };
   ref.on('value',onVal,e=>{ main.innerHTML='<p class="err">Couldn\'t load this game. Did you publish the new database rules?</p>'; });
   const drive=setInterval(()=>{
     $$('[data-dl]',el).forEach(x=>x.textContent=Math.max(0,Math.ceil((+x.dataset.dl-MP.now())/1000)));
@@ -2782,7 +2788,7 @@ function gfBooks(S,p){ const cnt={}; S.hands[p].forEach(c=>cnt[c.i]=(cnt[c.i]||0
 function gfEnd(S){ const live=liveSeats(S); if(S.deck.length||live.some(i=>S.hands[i].length)) return false; let best=live[0]; live.forEach(i=>{ if(S.books[i].length>S.books[best].length) best=i; }); S.over=true; S.winner=best; return true; }
 function gfTurn(S,i){ const n=S.p.length; for(let g=0;g<n*2;g++){ if(!isOut(S,i)){ if(!S.hands[i].length&&S.deck.length){ S.hands[i].push(S.deck.pop()); gfBooks(S,i); } if(S.hands[i].length) return setTurn(S,i); } i=(i+1)%n; } gfEnd(S); }
 MP.games.fish={name:'Go Fish',icon:'🎣',min:2,max:6,cat:'party',turnMs:30000,
-  init(n){ const d=[]; FISH.forEach((_,i)=>RC_COLORS.forEach(c=>d.push({i,c}))); const S={deck:shuffle(d),books:Array.from({length:n},()=>[]),msg:'Game on!'}; S.hands=Array.from({length:n},()=>S.deck.splice(0,n<=3?7:5)); for(let i=0;i<n;i++) gfBooks(S,i); gfTurn(S,0); return S; },
+  init(n,o,p){ const d=[]; FISH.forEach((_,i)=>RC_COLORS.forEach(c=>d.push({i,c}))); const S={p,deck:shuffle(d),books:Array.from({length:n},()=>[]),msg:'Game on!'}; S.hands=Array.from({length:n},()=>S.deck.splice(0,n<=3?7:5)); for(let i=0;i<n;i++) gfBooks(S,i); gfTurn(S,0); return S; },
   apply(S,a,s){ if(a.t!=='ask'||S.turn!==s) return false; const t=a.target, ic=a.icon;
     if(t===s||!S.p[t]||isOut(S,t)||!S.hands[t].length||!S.hands[s].some(c=>c.i===ic)) return false;
     const got=S.hands[t].filter(c=>c.i===ic); S.msg='';
@@ -2835,7 +2841,7 @@ const omSrc=(S,p)=>{ const n=S.p.length; for(let k=1;k<n;k++){ const j=(p+k)%n; 
 function omCheck(S){ const w=liveSeats(S).find(i=>!S.hands[i].length); if(w!=null){ S.over=true; S.winner=w; return true; } return false; }
 function omNext(S,from){ const n=S.p.length; let i=from; for(let g=0;g<n;g++){ i=(i+1)%n; if(!isOut(S,i)&&S.hands[i].length) return setTurn(S,i); } }
 MP.games.h_oldmaid={name:'Old Maid',icon:'👵',min:2,max:8,cat:'party',turnMs:30000,
-  init(n){ const d=shuffle(deck52().filter(c=>!(c.r===12&&c.s==='♣'))), S={hands:Array.from({length:n},()=>[]),msg:'Pick a card from the highlighted player. Avoid the Old Maid (Q)!'};
+  init(n,o,p){ const d=shuffle(deck52().filter(c=>!(c.r===12&&c.s==='♣'))), S={p,hands:Array.from({length:n},()=>[]),msg:'Pick a card from the highlighted player. Avoid the Old Maid (Q)!'};
     d.forEach((c,i)=>S.hands[i%n].push(c)); for(let i=0;i<n;i++) omPairs(S,i); if(!omCheck(S)) setTurn(S,0); return S; },
   apply(S,a,s){ if(a.t!=='pick'||S.turn!==s) return false; const src=omSrc(S,s); if(src<0||!(a.k>=0&&a.k<S.hands[src].length)) return false;
     const c=S.hands[src].splice(a.k,1)[0]; S.hands[s].push(c); const got=omPairs(S,s);
