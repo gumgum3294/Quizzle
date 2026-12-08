@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8">
-<meta name="google-site-verification" content="mjwHepLNfzpPyy-WbbcDjjhKm3LwV1gICSSYTeB4sXM" />
+<meta name="google-site-verification" content="mjwHepLNfzpPyy-WbbcDjjhKm3LwV1gICSSYTeB4sXM">
 <!-- Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-619913ML8X"></script>
+<script async="" src="https://www.googletagmanager.com/gtag/js?id=G-619913ML8X"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -2241,7 +2241,7 @@ Views.settings=(el)=>{
     <div class="card col"><h3>🔊 Sound</h3><label class="row" style="flex-direction:row"><input type="checkbox" id="st-snd" ${s.sound?'checked':''}> Sound effects</label>
       <label>Volume<input type="range" min="0" max="1" step="0.05" value="${s.volume}" id="st-vol"></label><button class="btn sm" id="st-test" style="width:max-content">🔔 Test sound</button>
       <h3>💬 Chat</h3><label>Chat filter${''}<select id="st-flt"><option value="standard" ${s.filter==='standard'?'selected':''}>Standard · hides bad words and personal info</option><option value="strict" ${s.filter==='strict'?'selected':''}>Strict · also removes links, caps spam</option><option value="off" ${s.filter==='off'?'selected':''}>Off · server filters still apply</option></select></label>
-      <label class="row" style="flex-direction:row"><input type="checkbox" id="st-ts" ${s.timestamps?'checked':''}> Show message times</label>
+      <label class="row" style="flex-direction:row"><input type="checkbox" id="st-ts" ${s.timestamps?'checked':''}> Show message times</label></div>
     <div class="card col"><h3>👤 Account</h3><label>Bio<input class="input" id="st-bio" maxlength="80" value="${esc(u.bio||'')}"></label><button class="btn sm" id="st-bio-s" style="width:max-content">Save bio</button>
       <label>Current password<input class="input" type="password" id="st-p0"></label><label>New password<input class="input" type="password" id="st-p1"></label><button class="btn sm" id="st-pw" style="width:max-content">Change password</button><div class="err" id="st-err"></div>
       <div class="row"><button class="btn" id="st-out">Log out</button><button class="btn bad" id="st-del">Delete account</button></div></div></div>`;
@@ -2958,5 +2958,205 @@ MP.games.h_snap={name:'Snap Rush',icon:'👏',min:2,max:6,cat:'party',
 /* ---- link party tables ---- */
 ['rift','fish'].forEach(k=>{ MP.games[k].desc=PARTY[k].desc; });
 Object.keys(HOUSE).forEach(k=>{ const G=MP.games['h_'+k]; if(G){ G.name=HOUSE[k].name; G.icon=HOUSE[k].icon; G.max=HOUSE[k].max; } });
+;
+/* =========================================================
+   Staff: Owner + Moderator modes
+   Passwords live in Firebase at /secrets/owner and /secrets/mod.
+   Nobody can read them; the database rules compare the password
+   you type against them when you try to turn a mode on.
+   ========================================================= */
+const Staff={ role:null, list:{}, titles:{}, sanctions:{}, refs:[],
+  isOwner(){ return this.role==='owner'; },
+  isStaff(){ return this.role==='owner'||this.role==='mod'; },
+  active(s){ const now=MP.now?MP.now():Date.now(); if(!s) return {muted:0,banned:0};
+    const banned=s.bannedUntil===-1?-1:(s.bannedUntil>now?s.bannedUntil:0);
+    return {muted:s.mutedUntil>now?s.mutedUntil:0, banned}; },
+  mine(){ return this.active(this.sanctions[me().name]); },
+  realName(n){ n=(n||'').trim().replace(/^@/,''); if(!n) return null;
+    const all=[...Object.keys(Net.profiles||{}),...Object.keys(this.list),...Object.keys(this.titles)];
+    return all.find(x=>x.toLowerCase()===n.toLowerCase())||null; },
+  when(t){ return t===-1?'permanently':'until '+new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); },
+
+  start(){
+    this.stop(); const u=me(); if(!u||!Net.uid) return;
+    const on=(path,fn)=>{ const r=FD.ref(path); const cb=s=>fn(s.val()); r.on('value',cb,e=>console.warn(path,e)); this.refs.push([r,cb]); };
+    on('roles/'+Net.uid+'/role',v=>{ this.role=v||null; this.refresh(); });
+    on('staff',v=>{ this.list=v||{}; this.refresh(); });
+    on('titles',v=>{ this.titles=v||{}; this.refresh(); });
+    on('sanctions',v=>{ this.sanctions=v||{}; this.checkBan(); this.refresh(); });
+    clearInterval(this.tick); this.tick=setInterval(()=>this.checkBan(),15000);
+  },
+  stop(){ this.refs.forEach(([r,cb])=>r.off('value',cb)); this.refs=[]; },
+  refresh(){ Chat.mounts&&Chat.mounts.forEach(m=>{ try{ m.render(); }catch(e){} }); if(currentView==='settings') this.renderCard(); },
+
+  checkBan(){
+    const b=this.mine().banned, old=$('#ban-screen');
+    if(!b){ if(old) old.remove(); return; }
+    const s=this.sanctions[me().name]||{};
+    const html=`<div class="card col" style="max-width:440px;text-align:center"><div style="font-size:3em">⛔</div><h2>You're banned</h2>
+      <p>You've been banned from Quizzle ${esc(this.when(b))}.</p>${s.reason?`<p class="muted">Reason: ${esc(s.reason)}</p>`:''}
+      <button class="btn" id="ban-out">Log out</button></div>`;
+    if(old){ old.firstElementChild.outerHTML=html; } else document.body.appendChild(h(`<div id="ban-screen" style="position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:16px;background:var(--paper)">${html}</div>`));
+    $('#ban-out').onclick=()=>logout();
+  },
+
+  /* ---------- turning modes on and off ---------- */
+  askPass(title){
+    return new Promise(res=>{ let done=false;
+      const m=modal(`<h3>${esc(title)}</h3><input class="input" type="password" placeholder="Password" autocomplete="off"><div class="err" data-e></div>
+        <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Unlock</button></div>`,{onClose:()=>{ if(!done) res(null); }});
+      const inp=$('input',m.el); inp.focus();
+      const ok=()=>{ done=true; res(inp.value); m.close(); };
+      $('[data-y]',m.el).onclick=ok; inp.onkeydown=e=>{ if(e.key==='Enter') ok(); }; $('[data-n]',m.el).onclick=()=>m.close(); });
+  },
+  async enable(role){
+    const pw=await this.askPass(role==='owner'?'👑 Owner password':'🛡️ Moderator password'); if(!pw) return;
+    const u=me();
+    try{
+      await FD.ref('roles/'+Net.uid).set({role,key:pw,name:u.name});
+      await FD.ref('staff/'+u.name).set(role);
+      sfx('win'); toast(role==='owner'?'👑 Owner mode on':'🛡️ Moderator mode on','gold');
+    }catch(e){ sfx('lose'); toast(/permission/i.test(e.message)?'Wrong password.':'Couldn\'t turn that on: '+e.message,'bad'); }
+  },
+  async disable(){
+    try{ await FD.ref('staff/'+me().name).remove(); await FD.ref('roles/'+Net.uid).remove(); toast('Staff mode turned off'); }
+    catch(e){ toast('Couldn\'t turn it off: '+e.message,'bad'); }
+  },
+
+  /* ---------- owner tools ---------- */
+  unlockAll(){ const u=me(); u.skins=u.skins||{}; let n=0; SKINS.forEach(s=>{ if(!u.skins[s.id]){ u.skins[s.id]=1; n++; } }); save(); sfx('win'); toast(n?`Unlocked ${n} blooks. You now have all ${SKINS.length}!`:'You already have every blook.','gold'); },
+  async giveCoins(){
+    const v=await promptBox('How many coins do you want?','1000','Any number'); if(v===null) return;
+    const n=Math.floor(Number(String(v).replace(/[, ]/g,''))); if(!isFinite(n)||n<=0) return toast('Type a number bigger than 0','bad');
+    if(n>1e12) return toast('That\'s too many. Max is 1,000,000,000,000.','bad');
+    addCoins(n,'Owner'); toast(`+${fmt(n)} coins`,'gold');
+  },
+  titleModal(pre=''){
+    const m=modal(`<h3>🏷️ Give a title</h3><label>Username<input class="input" data-u value="${esc(pre)}" placeholder="Player name"></label>
+      <label>Title<input class="input" data-t maxlength="24" placeholder="Champion, VIP, Quiz Wizard..."></label><div class="err" data-e></div>
+      <div class="row" style="justify-content:space-between;margin-top:14px"><button class="btn bad" data-r>Remove title</button><div class="row"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Give title</button></div></div>
+      <h3 style="margin-top:16px">Current titles</h3><div class="col tiny">${Object.entries(this.titles).map(([n,t])=>`<div>${esc(n)} · <span class="tag">${esc(t)}</span></div>`).join('')||'<span class="muted">No titles yet.</span>'}</div>`);
+    const uI=$('[data-u]',m.el), tI=$('[data-t]',m.el), err=$('[data-e]',m.el);
+    if(pre&&this.titles[pre]) tI.value=this.titles[pre];
+    uI.oninput=()=>{ const r=this.realName(uI.value); if(r&&this.titles[r]) tI.value=this.titles[r]; };
+    const who=()=>{ const r=this.realName(uI.value); if(!r) err.textContent='No player with that name.'; return r; };
+    $('[data-n]',m.el).onclick=()=>m.close();
+    $('[data-y]',m.el).onclick=async()=>{ const n=who(); if(!n) return; const t=tI.value.trim(); if(!t) return err.textContent='Type a title.';
+      if(moderateText(t).flagged) return err.textContent='That title isn\'t allowed.';
+      try{ await FD.ref('titles/'+n).set(t); toast(`${n} is now "${t}"`,'good'); m.close(); }catch(e){ err.textContent=e.message; } };
+    $('[data-r]',m.el).onclick=async()=>{ const n=who(); if(!n) return;
+      try{ await FD.ref('titles/'+n).remove(); toast('Title removed'); m.close(); }catch(e){ err.textContent=e.message; } };
+  },
+
+  /* ---------- moderation (owner + mod) ---------- */
+  canAct(n){ if(!n) return 'No player with that name.'; if(n===me().name) return 'You can\'t do that to yourself.';
+    const r=this.list[n]; if(r==='owner') return 'You can\'t moderate the owner.'; if(r==='mod'&&!this.isOwner()) return 'Only the owner can moderate other moderators.'; return ''; },
+  async sanction(n,patch,label){
+    const cur=this.sanctions[n]||{};
+    const next={mutedUntil:cur.mutedUntil||0,bannedUntil:cur.bannedUntil||0,reason:cur.reason||'',...patch,by:me().name,at:firebase.database.ServerValue.TIMESTAMP};
+    try{
+      if(!next.mutedUntil&&!next.bannedUntil) await FD.ref('sanctions/'+n).remove(); else await FD.ref('sanctions/'+n).set(next);
+      toast(label,'good'); return true;
+    }catch(e){ toast('Couldn\'t do that: '+e.message,'bad'); return false; }
+  },
+  modModal(pre=''){
+    const m=modal(`<h3>🛡️ Moderate a player</h3><label>Username<input class="input" data-u value="${esc(pre)}" placeholder="Player name"></label>
+      <label>Reason (optional)<input class="input" data-why maxlength="80" placeholder="Spam, rude, etc."></label><div class="err" data-e></div>
+      <div class="card col" style="margin-top:10px"><b>⏱️ Timeout from chat</b><div class="row"><select data-tm>
+        <option value="1">1 minute</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="360">6 hours</option><option value="1440">1 day</option><option value="10080">1 week</option></select>
+        <button class="btn" data-mute>Time out</button><button class="btn ghost" data-unmute>End timeout</button></div></div>
+      <div class="card col" style="margin-top:10px"><b>⛔ Ban from Quizzle</b><div class="row"><select data-bn>
+        <option value="60">1 hour</option><option value="1440" selected>1 day</option><option value="4320">3 days</option><option value="10080">1 week</option><option value="43200">30 days</option><option value="-1">Permanent</option></select>
+        <button class="btn bad" data-ban>Ban</button><button class="btn ghost" data-unban>Unban</button></div></div>
+      <div class="tiny muted" data-st style="margin-top:8px"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-n>Close</button></div>`);
+    const uI=$('[data-u]',m.el), err=$('[data-e]',m.el), st=$('[data-st]',m.el), why=()=>$('[data-why]',m.el).value.trim();
+    const show=()=>{ const n=this.realName(uI.value); if(!n){ st.textContent=''; return; } const a=this.active(this.sanctions[n]);
+      st.textContent=`${n}: `+[a.muted?'timed out '+this.when(a.muted):'',a.banned?'banned '+this.when(a.banned):''].filter(Boolean).join(', ')||`${n}: no active timeouts or bans.`; };
+    uI.oninput=show; show();
+    const go=async(fn)=>{ const n=this.realName(uI.value), bad=this.canAct(n); if(bad) return err.textContent=bad; err.textContent=''; await fn(n); show(); };
+    $('[data-mute]',m.el).onclick=()=>go(n=>{ const min=+$('[data-tm]',m.el).value; return this.sanction(n,{mutedUntil:MP.now()+min*60000,reason:why()},`🔇 ${n} timed out for ${$('[data-tm]',m.el).selectedOptions[0].text}`); });
+    $('[data-unmute]',m.el).onclick=()=>go(n=>this.sanction(n,{mutedUntil:0},`🔊 ${n}'s timeout ended`));
+    $('[data-ban]',m.el).onclick=()=>go(async n=>{ const v=+$('[data-bn]',m.el).value, label=$('[data-bn]',m.el).selectedOptions[0].text;
+      if(!await confirmBox(`Ban ${n} ${v===-1?'permanently':'for '+label}?`,'Ban')) return;
+      return this.sanction(n,{bannedUntil:v===-1?-1:MP.now()+v*60000,reason:why()},`⛔ ${n} banned ${v===-1?'permanently':'for '+label}`); });
+    $('[data-unban]',m.el).onclick=()=>go(n=>this.sanction(n,{bannedUntil:0},`✅ ${n} was unbanned`));
+    $('[data-n]',m.el).onclick=()=>m.close();
+  },
+  listModal(){
+    const rows=Object.entries(this.sanctions).map(([n,s])=>[n,s,this.active(s)]).filter(([,,a])=>a.muted||a.banned);
+    const m=modal(`<h3>📋 Active timeouts and bans</h3><div class="col">${rows.map(([n,s,a])=>`<div class="row between"><div><b>${esc(n)}</b><div class="tiny muted">${[a.muted?'🔇 timed out '+this.when(a.muted):'',a.banned?'⛔ banned '+this.when(a.banned):''].filter(Boolean).join(' · ')} · by ${esc(s.by||'?')}${s.reason?' · '+esc(s.reason):''}</div></div><button class="btn sm" data-ed="${esc(n)}">Edit</button></div>`).join('')||'<p class="muted">Nobody is timed out or banned.</p>'}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-n>Close</button></div>`);
+    $$('[data-ed]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.modModal(b.dataset.ed); });
+    $('[data-n]',m.el).onclick=()=>m.close();
+  },
+
+  /* ---------- settings card ---------- */
+  renderCard(){
+    const card=$('#staff-card'); if(!card) return;
+    const r=this.role, badge=r==='owner'?'<span class="tag" style="background:var(--gold)">👑 Owner</span>':r==='mod'?'<span class="tag" style="background:var(--acc)">🛡️ Moderator</span>':'';
+    card.innerHTML=`<h3>🛡️ Staff ${badge}</h3>
+      ${!r?`<p class="tiny muted">For the Quizzle owner and moderators only. Each mode needs its own password.</p>
+        <div class="row"><button class="btn" data-sm="owner">👑 Owner mode</button><button class="btn" data-sm="mod">🛡️ Moderator mode</button></div>`:''}
+      ${r==='owner'?`<div class="row"><button class="btn pri" data-sa="skins">🎁 Get all blooks</button><button class="btn pri" data-sa="coins">🪙 Give me coins</button><button class="btn" data-sa="title">🏷️ Give a title</button></div>`:''}
+      ${r?`<div class="row"><button class="btn" data-sa="mod">🛡️ Moderate a player</button><button class="btn" data-sa="list">📋 Timeouts and bans</button></div>
+        <p class="tiny muted">In any chat, hover a message to delete it (🗑️), time the sender out (⏱️) or ban them (⛔).</p>
+        ${r==='mod'?'<button class="btn sm" data-sm="owner" style="width:max-content">👑 Switch to Owner mode</button>':''}
+        <button class="btn sm ghost" data-sa="off" style="width:max-content">Turn off staff mode</button>`:''}`;
+    $$('[data-sm]',card).forEach(b=>b.onclick=()=>this.enable(b.dataset.sm));
+    $$('[data-sa]',card).forEach(b=>b.onclick=()=>({skins:()=>this.unlockAll(),coins:()=>this.giveCoins(),title:()=>this.titleModal(),mod:()=>this.modModal(),list:()=>this.listModal(),off:()=>this.disable()})[b.dataset.sa]());
+  }
+};
+
+/* Settings page: add the Staff card */
+const _settingsStaff=Views.settings;
+Views.settings=function(el,arg){
+  const r=_settingsStaff.apply(this,arguments);
+  const acct=$('#st-out',el); const grid=acct&&acct.closest('.card')&&acct.closest('.card').parentElement;
+  if(grid){ grid.appendChild(h('<div class="card col" id="staff-card"></div>')); Staff.renderCard(); }
+  return r;
+};
+
+/* Chat: titles, staff badges and staff tools on every message */
+const _msgHTMLStaff=Chat.msgHTML;
+Chat.msgHTML=function(msg,m){
+  let html=_msgHTMLStaff.call(this,msg,m);
+  if(msg.sys) return html;
+  const role=Staff.list[msg.user], title=Staff.titles[msg.user], mine=msg.user===me().name;
+  const extra=(role==='owner'?' <span class="tag" style="background:var(--gold);color:#1d1a2f" title="Quizzle owner">👑 Owner</span>':role==='mod'?' <span class="tag" style="background:var(--acc);color:#1d1a2f" title="Quizzle moderator">🛡️ Mod</span>':'')
+    +(title?` <span class="tag">${esc(title)}</span>`:'');
+  if(extra) html=html.replace(/(<div class="who">[^<]*)/,'$1'+extra);
+  if(Staff.isStaff()){
+    const hasDel=/data-a="del"/.test(html);
+    const tools=(hasDel?'':'<button data-a="sdel" title="Delete (staff)">🗑️</button>')+(mine?'':'<button data-a="stime" title="Time out (staff)">⏱️</button><button data-a="sban" title="Ban (staff)">⛔</button>');
+    html=html.replace(/<div class="acts">/,'<div class="acts">'+tools);
+  }
+  return html;
+};
+
+/* Chat: block sending while timed out, and staff message actions */
+const _pushStaff=Chat.push;
+Chat.push=function(room,msg,ephemeral){
+  if(!msg.sys&&msg.user===me().name){ const a=Staff.mine();
+    if(a.banned){ Staff.checkBan(); return; }
+    if(a.muted){ const s=Math.ceil((a.muted-MP.now())/1000); this.mounts.forEach(mm=>mm.room===room&&mm.add({id:uid(),sys:1,text:`⏱️ You're timed out from chat for ${s>90?Math.ceil(s/60)+' more minutes':s+'s'}.`,ts:Date.now()})); return; } }
+  return _pushStaff.call(this,room,msg,ephemeral);
+};
+const _mountStaff=Chat.mount;
+Chat.mount=function(container,room,o={}){
+  const m=_mountStaff.call(this,container,room,o);
+  const log=$('.chat-log',container);
+  if(log) log.addEventListener('click',async e=>{
+    const b=e.target.closest('[data-a^="s"]'); if(!b||!Staff.isStaff()) return;
+    const id=b.closest('.msg').dataset.id, msg=m.msgs.find(x=>x.id===id); if(!msg) return;
+    if(b.dataset.a==='sdel'){ if(o.ephemeral){ m.msgs=m.msgs.filter(x=>x.id!==id); m.render(); } else Chat.remove(room,id); }
+    else Staff.modModal(msg.user);
+  });
+  return m;
+};
+
+/* Start listening once logged in */
+const _startAppStaff=startApp;
+startApp=function(){ _startAppStaff(); Staff.start(); };
 ;
 </script></body></html>
