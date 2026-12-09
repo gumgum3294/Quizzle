@@ -285,6 +285,57 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.9em}
   .side{position:static}
 }
 @media print{#topbar,.chat,#toasts{display:none}}
+
+
+/* ---- Christmas (limited) ---- */
+.theme-christmas{--paper:#fff6f4;--card:#ffffff;--ink:#3a0a10;--muted:#8a5a5a;--pri:#d62839;--pri2:#1f8a4c;--acc:#f4c430;--gold:#f4c430;
+  --line:3px solid #7a0010;--shadow:4px 4px 0 #7a0010}
+body.theme-christmas{background-color:#fff6f4;
+  background-image:radial-gradient(circle at 50% -10%,rgba(214,40,57,.16),transparent 55%),
+    radial-gradient(#f3c7cc 1.4px,transparent 1.6px),radial-gradient(#f3c7cc 1px,transparent 1.2px);
+  background-size:100% 100%,34px 34px,34px 34px;background-position:0 0,0 0,17px 17px;background-attachment:fixed}
+/* top bar: deep red velvet, candy-cane trim and twinkling lights */
+.theme-christmas #topbar{background:linear-gradient(180deg,#c8102e,#9e0b1f);color:#fff;border-bottom:0;margin-bottom:30px;box-shadow:0 6px 0 #7a0010}
+.theme-christmas #topbar::after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:8px;background:repeating-linear-gradient(135deg,#fff 0 9px,#d62839 9px 18px);animation:xm-cane 1.2s linear infinite}
+.theme-christmas #topbar::before{content:'';position:absolute;left:0;right:0;bottom:-26px;height:16px;pointer-events:none;
+  background-image:radial-gradient(circle at 50% 70%,#ff3b4f 4px,transparent 5.5px),radial-gradient(circle at 50% 70%,#ffd23d 4px,transparent 5.5px),radial-gradient(circle at 50% 70%,#35e07f 4px,transparent 5.5px),radial-gradient(circle at 50% 70%,#55b8ff 4px,transparent 5.5px),
+    radial-gradient(ellipse 60% 40% at 50% 0,transparent 70%,#3a5a2a 72%,transparent 78%);
+  background-size:120px 16px,120px 16px,120px 16px,120px 16px,30px 16px;background-position:0 0,30px 0,60px 0,90px 0,0 0;
+  filter:drop-shadow(0 0 4px rgba(255,240,180,.9));animation:xm-twinkle 1.6s steps(2) infinite}
+@keyframes xm-twinkle{50%{filter:drop-shadow(0 0 1px rgba(255,240,180,.3)) brightness(.65)}}
+@keyframes xm-cane{to{background-position:25px 0}}
+.theme-christmas #topbar .logo{color:#fff;text-shadow:2px 2px 0 #5a0010;position:relative}
+.theme-christmas #topbar .logo span{color:#ffd23d;text-shadow:2px 2px 0 #1f5a33}
+.theme-christmas #topbar .logo::before{content:'🎅';position:absolute;left:-10px;top:-14px;font-size:.62em;transform:rotate(-18deg);filter:drop-shadow(1px 1px 0 #5a0010)}
+.theme-christmas #nav button{color:#ffe9ec}
+.theme-christmas #nav button:hover{border-color:#fff}
+.theme-christmas #nav button.on{background:#fff;color:#b3001b;border-color:#ffd23d;box-shadow:0 0 0 2px #ffd23d}
+.theme-christmas .pill{border-color:#5a0010}
+/* cards with a candy-cane top edge */
+.theme-christmas .card{background-image:repeating-linear-gradient(135deg,#d62839 0 10px,#fff 10px 20px);background-size:100% 7px;background-repeat:no-repeat;padding-top:24px}
+.theme-christmas .modal.card{padding-top:24px}
+.theme-christmas .btn{box-shadow:3px 3px 0 #7a0010}
+.theme-christmas .btn.pri{background:linear-gradient(180deg,#e63946,#b3001b);color:#fff;text-shadow:1px 1px 0 #5a0010}
+.theme-christmas .btn.pri:hover{background:repeating-linear-gradient(135deg,#d62839 0 12px,#b3001b 12px 24px);background-size:200% 100%;animation:xm-cane 1s linear infinite}
+.theme-christmas .btn.ok{background:#1f8a4c}
+.theme-christmas h1{color:#b3001b;text-shadow:2px 2px 0 #ffd6db,3px 3px 0 #7a0010}
+.theme-christmas h2,.theme-christmas h3{color:#7a0010}
+.theme-christmas .tag{border-color:#7a0010}
+.theme-christmas input[type=range]{accent-color:#d62839}
+.theme-christmas ::selection{background:#d62839;color:#fff}
+
+/* home page snow, drifts and banner */
+#snow{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#snow i{position:absolute;top:-14px;border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(150,175,210,.9);animation:snowfall linear infinite}
+#snow .drift{position:absolute;left:0;right:0;bottom:0;height:46px;background:radial-gradient(ellipse 90px 34px at 10% 100%,#fff 98%,transparent),radial-gradient(ellipse 140px 40px at 32% 100%,#fff 98%,transparent),radial-gradient(ellipse 110px 30px at 55% 100%,#fff 98%,transparent),radial-gradient(ellipse 150px 44px at 78% 100%,#fff 98%,transparent),radial-gradient(ellipse 100px 32px at 97% 100%,#fff 98%,transparent);filter:drop-shadow(0 -2px 3px rgba(120,150,190,.35))}
+@keyframes snowfall{to{transform:translateY(105vh) translateX(var(--dx))}}
+body.reduce #snow i{display:none}
+.xmas-banner{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:14px 18px;border-radius:var(--r);border:3px solid #7a0010;box-shadow:4px 4px 0 #7a0010;color:#fff;
+  background:radial-gradient(circle at 15% 50%,rgba(255,255,255,.18),transparent 30%),linear-gradient(135deg,#c8102e,#8a0a1c);font-family:var(--font-display);font-weight:900;font-size:1.25em;text-shadow:2px 2px 0 #5a0010;position:relative;z-index:2}
+.xmas-banner .orn{display:inline-block;font-size:1.4em;animation:xm-sway 2.4s ease-in-out infinite;transform-origin:50% 0}
+.xmas-banner .orn:nth-child(3){animation-delay:-1.2s}
+.xmas-banner small{display:block;font-size:.55em;font-weight:700;opacity:.9;text-shadow:none;letter-spacing:.08em;text-transform:uppercase}
+@keyframes xm-sway{50%{transform:rotate(12deg)}}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -325,6 +376,7 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.9em}
       <button data-go="arcade">🕹️ Arcade</button>
       <button data-go="floor">🎰 The Floor</button>
       <button data-go="shop">🛍️ Shop</button>
+      <button data-go="trades">🔁 Trades</button>
       <button data-go="chat">💬 Chat</button>
       <button data-go="friends">👥 Friends</button>
       <button data-go="settings">⚙️ Settings</button>
@@ -954,7 +1006,7 @@ Net.flush=function(){
   const u=me(); if(!u||!Net.uid) return;
   FD.ref('users/'+Net.uid).set(clean(u)).catch(e=>console.warn('save user',e));
   const pub=(u.sets||[]).filter(s=>s.public).map(s=>({...s,owner:u.name}));
-  FD.ref('profiles/'+u.name).update(clean({uid:Net.uid,skin:u.equipped,bio:u.bio||'',wins:u.stats.wins,games:u.stats.games,sets:pub,seen:Date.now()})).catch(e=>console.warn('save profile',e));
+  FD.ref('profiles/'+u.name).update(clean({uid:Net.uid,skin:u.equipped,owned:Object.keys(u.skins).join(','),bio:u.bio||'',wins:u.stats.wins,games:u.stats.games,sets:pub,seen:Date.now()})).catch(e=>console.warn('save profile',e));
   for(const [id,s] of Object.entries(db.servers)){ const j=JSON.stringify(s); if(Net.lastServers[id]!==j){ Net.lastServers[id]=j; FD.ref('servers/'+id).set(clean(s)).catch(e=>console.warn('save server',e)); } }
   for(const id of Object.keys(Net.lastServers)) if(!db.servers[id]){ delete Net.lastServers[id]; FD.ref('servers/'+id).remove(); }
   const ids=new Set(db.reports.map(r=>r.id));
@@ -2016,7 +2068,7 @@ FG.limbo=c=>{
   c.stage.innerHTML=`<div class="big-num" id="lb-n">1.00×</div><label style="width:200px">Target multiplier<input class="input" type="number" min="1.01" step="0.01" value="2" id="lb-t"></label><span class="tag" id="lb-ch"></span><button class="btn pri big" id="lb-go">🚀 Launch</button>`;
   const t=$('#lb-t',c.stage); const upd=()=>$('#lb-ch',c.stage).textContent=`Win chance ${(99/Math.max(1.01,+t.value||1.01)).toFixed(2)}%`; t.oninput=upd; upd(); let busy=false;
   $('#lb-go',c.stage).onclick=async()=>{ if(busy) return; const tg=Math.max(1.01,+t.value||2); const b=c.take(); if(!b) return; busy=true;
-    const res=Math.max(1,Math.floor(99/(Math.random()*100+1e-9))/100*1); const final=Math.min(res,1e6); const n=$('#lb-n',c.stage);
+    const res=Math.max(1,Math.floor(99/(1-Math.random()))/100); const final=Math.min(res,1e6); const n=$('#lb-n',c.stage);
     for(let i=1;i<=20;i++){ n.textContent=(1+(final-1)*i/20).toFixed(2)+'×'; await sleep(25); } busy=false;
     n.style.color=final>=tg?'var(--ok)':'var(--bad)';
     if(final>=tg){ c.pay(b*tg); c.res(`${final.toFixed(2)}× beat your ${tg}× · +${fmt(b*tg-b)}`,'win'); } else c.res(`Crashed at ${final.toFixed(2)}×.`,'lose'); };
@@ -2117,7 +2169,7 @@ FG.crash=c=>{
     <div class="row"><label style="width:150px">Auto cash out at<input class="input" id="cr-a" type="number" step="0.01" min="1.01" placeholder="off"></label><button class="btn pri big" id="cr-b">Bet</button></div>
     <div class="card" style="width:min(620px,100%);padding:10px"><b>Your bet this round</b><div id="cr-p" class="tiny" style="columns:2"></div></div>`;
   const cv=$('#cr-c',c.stage), g=cv.getContext('2d'), mEl=$('#cr-m',c.stage), btn=$('#cr-b',c.stage);
-  const newRound=()=>{ phase='wait'; t0=performance.now(); my=my&&my.next?{bet:my.next,cashed:0}:null; const u=Math.random(); crashAt=Math.max(1,Math.floor(99/(u*100+1e-9))/100);
+  const newRound=()=>{ phase='wait'; t0=performance.now(); my=my&&my.next?{bet:my.next,cashed:0}:null; const u=Math.random(); crashAt=Math.max(1,Math.floor(99/(1-u))/100);
     others=[]; };
   newRound();
   btn.onclick=()=>{
@@ -2232,7 +2284,7 @@ Views.settings=(el)=>{
   const u=me(), s=u.settings;
   const opt=(key,list)=>`<div class="row">${list.map(([v,l])=>`<button class="btn sm ${s[key]===v?'pri':''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
   el.innerHTML=`<h1>⚙️ Settings</h1><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">
-    <div class="card col"><h3>🎨 Theme</h3>${opt('theme',[['sunny','☀️ Sunny'],['bubblegum','🍬 Bubblegum'],['mint','🌿 Mint'],['ocean','🌊 Ocean'],['grape','🍇 Grape'],['lava','🌋 Lava'],['midnight','🌙 Midnight']])}
+    <div class="card col"><h3>🎨 Theme</h3>${opt('theme',[['sunny','☀️ Sunny'],['bubblegum','🍬 Bubblegum'],['mint','🌿 Mint'],['ocean','🌊 Ocean'],['grape','🍇 Grape'],['lava','🌋 Lava'],['midnight','🌙 Midnight'],['christmas','🎄 Christmas <span class="tag" style="background:#d62839;color:#fff;font-size:.7em">LIMITED</span>']])}
       <h3>🖼️ Background</h3>${opt('bg',[['dots','Dots'],['grid','Grid'],['stripes','Stripes'],['waves','Waves'],['confetti','Confetti'],['gradient','Gradient'],['plain','Plain']])}
       <h3>🔠 Text size</h3>${opt('fs',[['s','Small'],['m','Medium'],['l','Large']])}</div>
     <div class="card col"><h3>🖱️ Mouse cursor</h3>${opt('cursor',Object.keys(CURSORS).map(k=>[k,{default:'Default',pointer:'👆 Pointer',crosshair:'➕ Crosshair'}[k]||CURSORS[k]+' '+k[0].toUpperCase()+k.slice(1)]))}
@@ -3158,5 +3210,144 @@ Chat.mount=function(container,room,o={}){
 /* Start listening once logged in */
 const _startAppStaff=startApp;
 startApp=function(){ _startAppStaff(); Staff.start(); };
+;
+/* =========================================================
+   Christmas snow, owner gifts and skin trading
+   ========================================================= */
+
+/* ---------- Snow: Christmas theme, home page only ---------- */
+const Snow={
+  on(){ if($('#snow')) return; const box=h('<div id="snow"></div>');
+    for(let i=0;i<60;i++){ const f=document.createElement('i'); 
+      const sz=3+Math.random()*6; f.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz}px;opacity:${.5+Math.random()*.5};animation-duration:${6+Math.random()*9}s;animation-delay:${-Math.random()*15}s;--dx:${Math.random()*80-40}px`;
+      box.appendChild(f); }
+    box.appendChild(h('<div class="drift"></div>')); document.body.appendChild(box); },
+  off(){ const s=$('#snow'); if(s) s.remove(); },
+  sync(){ const u=me(), x=u&&u.settings.theme==='christmas'&&currentView==='home'; x?this.on():this.off();
+    const v=$('#view'), b=v&&$('.xmas-banner',v); if(x&&v&&!b) v.prepend(h('<div class="xmas-banner"><span class="orn">🎄</span><div style="text-align:center">Merry Christmas from Quizzle!<small>Limited holiday theme</small></div><span class="orn">🎁</span></div>')); else if(!x&&b) b.remove(); }
+};
+const _goSnow=go;
+go=function(name,arg){ const r=_goSnow.apply(this,arguments); Snow.sync(); return r; };
+const _applySnow=applySettings;
+applySettings=function(){ const r=_applySnow.apply(this,arguments); Snow.sync(); return r; };
+
+/* ---------- helpers ---------- */
+const uidOf=async name=>{ const r=Staff.realName(name)||name; const s=await FD.ref('usernames/'+r.toLowerCase()).once('value'); return s.val()?{uid:s.val(),name:Net.profiles&&Net.profiles[r]?r:(Staff.realName(r)||r)}:null; };
+const skinOpts=(ids,sel)=>{ const groups=['starter',...PACKS.map(p=>p.id)];
+  return groups.map(g=>{ const list=SKINS.filter(s=>s.pack===g&&(!ids||ids.includes(s.id))); if(!list.length) return '';
+    return `<optgroup label="${esc(g==='starter'?'Starter':PACKS.find(p=>p.id===g).name)}">${list.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${s.emoji} ${esc(s.name)} (${s.rarity})</option>`).join('')}</optgroup>`; }).join(''); };
+
+/* ---------- Owner: gift coins or a skin to anyone ---------- */
+Staff.giftModal=function(pre=''){
+  const m=modal(`<h3>🎁 Gift a player</h3><label>Username<input class="input" data-u value="${esc(pre)}" placeholder="Player name"></label>
+    <label>Coins (optional)<input class="input" data-c type="number" min="0" placeholder="0"></label>
+    <label>Skin (optional)<select class="input" data-s><option value="">No skin</option>${skinOpts(SKINS.filter(s=>s.id!=='blob').map(s=>s.id))}</select></label>
+    <label>Message (optional)<input class="input" data-msg maxlength="60" placeholder="Merry Christmas!"></label><div class="err" data-e></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Send gift</button></div>`);
+  const err=$('[data-e]',m.el);
+  $('[data-n]',m.el).onclick=()=>m.close();
+  $('[data-y]',m.el).onclick=async()=>{
+    const c=Math.floor(Number(($('[data-c]',m.el).value||'0').replace(/[, ]/g,''))), sk=$('[data-s]',m.el).value, note=$('[data-msg]',m.el).value.trim();
+    if(!isFinite(c)||c<0) return err.textContent='Coins must be 0 or more.'; if(c>1e12) return err.textContent='Max is 1,000,000,000,000 coins.';
+    if(!c&&!sk) return err.textContent='Pick some coins, a skin, or both.';
+    if(note&&moderateText(note).flagged) return err.textContent='That message isn\'t allowed.';
+    const who=await uidOf($('[data-u]',m.el).value.trim()); if(!who) return err.textContent='No player with that name.';
+    try{ await FD.ref('gifts/'+who.uid).push({coins:c,skin:sk||'',from:me().name,note,at:firebase.database.ServerValue.TIMESTAMP});
+      toast(`🎁 Sent to ${who.name}: ${[c?fmt(c)+' coins':'',sk?SKIN(sk).name:''].filter(Boolean).join(' + ')}`,'good'); m.close(); }
+    catch(e){ err.textContent=/permission/i.test(e.message)?'Only the owner can send gifts. Turn on Owner mode first.':e.message; }
+  };
+};
+const _cardGift=Staff.renderCard;
+Staff.renderCard=function(){ _cardGift.call(this); const c=$('#staff-card'); if(!c||!this.isOwner()) return;
+  const row=$('[data-sa="title"]',c); if(row){ const b=h('<button class="btn pri">🎁 Gift a player</button>'); b.onclick=()=>this.giftModal(); row.parentElement.appendChild(b); } };
+
+const Gifts={ ref:null,
+  start(){ this.stop(); if(!Net.uid) return; this.ref=FD.ref('gifts/'+Net.uid);
+    this.ref.on('child_added',snap=>{ const g=snap.val(); if(!g) return;
+      snap.ref.remove().then(()=>{ const u=me(), got=[];
+        if(g.coins>0){ u.coins+=g.coins; got.push('🪙 '+fmt(g.coins)); }
+        if(g.skin&&SKINS.some(s=>s.id===g.skin)){ if(u.skins[g.skin]) got.push(SKIN(g.skin).name+' (you already had it)'); else { u.skins[g.skin]=1; got.push(SKIN(g.skin).emoji+' '+SKIN(g.skin).name); } }
+        save(); refreshWallet(); sfx('win');
+        modal(`<div style="text-align:center"><div style="font-size:3em">🎁</div><h2>You got a gift!</h2><p><b>${esc(g.from||'The owner')}</b> sent you:</p><h3>${got.map(esc).join('<br>')}</h3>${g.note?`<p class="muted">"${esc(g.note)}"</p>`:''}${g.skin&&SKINS.some(s=>s.id===g.skin)?skinHTML(g.skin,90):''}</div>`);
+      }).catch(e=>console.warn('gift',e)); }); },
+  stop(){ if(this.ref) this.ref.off(); this.ref=null; }
+};
+
+/* ---------- Skin trading ---------- */
+const Trades={ list:{}, refs:[],
+  start(){ this.stop(); if(!Net.uid) return;
+    ['fromUid','toUid'].forEach(k=>{ const q=FD.ref('trades').orderByChild(k).equalTo(Net.uid);
+      const cb=s=>{ Object.keys(this.list).forEach(id=>{ if(this.list[id][k]===Net.uid) delete this.list[id]; }); Object.assign(this.list,s.val()||{}); this.finish(); this.badge(); if(currentView==='trades') this.render(); };
+      q.on('value',cb,e=>console.warn('trades',e)); this.refs.push([q,cb]); }); },
+  stop(){ this.refs.forEach(([q,cb])=>q.off('value',cb)); this.refs=[]; this.list={}; },
+  incoming(){ return Object.entries(this.list).filter(([,t])=>t.toUid===Net.uid&&t.status==='pending'); },
+  badge(){ const b=$('#nav [data-go="trades"]'); if(b) b.textContent='🔁 Trades'+(this.incoming().length?` (${this.incoming().length})`:''); },
+  swap(give,get){ const u=me(); Object.keys(give||{}).forEach(id=>delete u.skins[id]); Object.keys(get||{}).forEach(id=>{ if(SKINS.some(s=>s.id===id)) u.skins[id]=1; });
+    if(!u.skins[u.equipped]){ u.equipped='blob'; u.skins.blob=1; } save(); refreshWallet(); },
+  /* the sender finishes their half once the other player accepts */
+  finish(){ Object.entries(this.list).forEach(([id,t])=>{ if(t.fromUid!==Net.uid||t.status!=='accepted') return;
+    FD.ref('trades/'+id+'/status').transaction(s=>s==='accepted'?'done':undefined,(e,ok)=>{ if(e||!ok) return;
+      this.swap(t.give,t.get); sfx('win'); toast(`🔁 ${t.to} accepted your trade!`,'good'); },false); }); },
+  async accept(id){ const t=this.list[id]; if(!t) return; const u=me();
+    const missing=Object.keys(t.get||{}).filter(s=>!u.skins[s]); if(missing.length) return toast('You no longer have '+missing.map(s=>SKIN(s).name).join(', '),'bad');
+    FD.ref('trades/'+id+'/status').transaction(s=>s==='pending'?'accepted':undefined,(e,ok)=>{
+      if(e) return toast('Couldn\'t accept: '+e.message,'bad'); if(!ok) return toast('That trade is no longer open.','bad');
+      this.swap(t.get,t.give); sfx('win'); toast('🔁 Trade complete!','good'); },false); },
+  setStatus(id,from,to,msg){ FD.ref('trades/'+id+'/status').transaction(s=>s===from?to:undefined,(e,ok)=>{ if(e) toast(e.message,'bad'); else if(ok) toast(msg); },false); },
+  row(id,t){ const mine=t.fromUid===Net.uid, other=mine?t.to:t.from;
+    const side=(obj)=>Object.keys(obj||{}).map(s=>`<span title="${esc(SKIN(s).name)}">${skinHTML(s,44)}</span>`).join('')||'<span class="tiny muted">nothing</span>';
+    const st={pending:'⏳ Waiting',accepted:'✅ Done',done:'✅ Done',declined:'❌ Declined',cancelled:'🚫 Cancelled'}[t.status]||t.status;
+    return `<div class="card col" style="padding:12px"><div class="row between"><b>${mine?'You → '+esc(other):esc(other)+' → you'}</b><span class="tag">${st}</span></div>
+      <div class="row" style="align-items:center"><div class="col"><span class="tiny muted">${mine?'You give':esc(other)+' gives'}</span><div class="row">${side(t.give)}</div></div>
+      <div style="font-size:1.6em">⇄</div><div class="col"><span class="tiny muted">${mine?'You get':'You give'}</span><div class="row">${side(t.get)}</div></div></div>
+      ${t.status==='pending'?`<div class="row">${mine?`<button class="btn sm" data-tc="${id}">Cancel</button>`:`<button class="btn pri sm" data-ta="${id}">Accept</button><button class="btn sm" data-td="${id}">Decline</button>`}</div>`:''}</div>`; },
+  render(){ const el=$('#view'); if(!el||currentView!=='trades') return;
+    const all=Object.entries(this.list).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+    const inc=all.filter(([,t])=>t.toUid===Net.uid&&t.status==='pending'), out=all.filter(([,t])=>t.fromUid===Net.uid&&t.status==='pending'), past=all.filter(([,t])=>t.status!=='pending').slice(0,15);
+    el.innerHTML=`<div class="row between"><h1>🔁 Skin trades</h1><button class="btn pri" id="tr-new">➕ New trade</button></div>
+      <p class="muted">Swap skins with other players. Both of you have to agree, and the swap happens instantly when they accept.</p>
+      <h2>📥 Offers for you</h2><div class="grid">${inc.map(([i,t])=>this.row(i,t)).join('')||'<p class="muted">No offers right now.</p>'}</div>
+      <h2>📤 Your offers</h2><div class="grid">${out.map(([i,t])=>this.row(i,t)).join('')||'<p class="muted">You haven\'t sent any offers.</p>'}</div>
+      <h2>🕘 History</h2><div class="grid">${past.map(([i,t])=>this.row(i,t)).join('')||'<p class="muted">No finished trades yet.</p>'}</div>`;
+    $('#tr-new',el).onclick=()=>this.newModal();
+    $$('[data-ta]',el).forEach(b=>b.onclick=()=>this.accept(b.dataset.ta));
+    $$('[data-td]',el).forEach(b=>b.onclick=()=>this.setStatus(b.dataset.td,'pending','declined','Trade declined'));
+    $$('[data-tc]',el).forEach(b=>b.onclick=()=>this.setStatus(b.dataset.tc,'pending','cancelled','Trade cancelled'));
+  },
+  newModal(pre=''){
+    const u=me(), mine=Object.keys(u.skins).filter(s=>s!=='blob'&&SKINS.some(x=>x.id===s));
+    const give=new Set(), get=new Set(); let them=null, theirs=[];
+    const m=modal(`<h3>🔁 New trade</h3><label>Trade with<input class="input" data-u value="${esc(pre)}" placeholder="Player name"></label><div class="err" data-e></div>
+      <b>You give (pick up to 6)</b><div class="row" data-g style="max-height:170px;overflow:auto;gap:6px"></div>
+      <b style="margin-top:10px">You get (pick up to 6)</b><div class="row" data-w style="max-height:170px;overflow:auto;gap:6px"><span class="tiny muted">Type a player name to see their skins.</span></div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Send offer</button></div>`);
+    const err=$('[data-e]',m.el), uI=$('[data-u]',m.el);
+    const pickers=(box,ids,set)=>{ box.innerHTML=ids.map(s=>`<button class="btn sm ${set.has(s)?'pri':''}" data-p="${s}" title="${esc(SKIN(s).name)} (${SKIN(s).rarity})" style="padding:4px">${skinHTML(s,40)}</button>`).join('')||'<span class="tiny muted">No skins to trade.</span>';
+      $$('[data-p]',box).forEach(b=>b.onclick=()=>{ const s=b.dataset.p; if(set.has(s)) set.delete(s); else if(set.size<6) set.add(s); else return toast('Up to 6 skins per side','bad'); pickers(box,ids,set); }); };
+    pickers($('[data-g]',m.el),mine,give);
+    let tmr; const look=()=>{ clearTimeout(tmr); tmr=setTimeout(async()=>{ const n=Staff.realName(uI.value)||uI.value.trim(); them=null; get.clear(); if(!n) return;
+      const s=await FD.ref('profiles/'+n).once('value').catch(()=>null), p=s&&s.val();
+      if(!p||!p.uid){ $('[data-w]',m.el).innerHTML='<span class="tiny muted">No player with that name.</span>'; return; }
+      if(p.uid===Net.uid){ $('[data-w]',m.el).innerHTML='<span class="tiny muted">That\'s you!</span>'; return; }
+      them={name:n,uid:p.uid}; theirs=(p.owned||'').split(',').filter(x=>x&&x!=='blob'&&SKINS.some(k=>k.id===x));
+      if(!p.owned) $('[data-w]',m.el).innerHTML='<span class="tiny muted">This player needs to log in once with the new version before you can see their skins.</span>'; else pickers($('[data-w]',m.el),theirs,get); },350); };
+    uI.oninput=look; if(pre) look();
+    $('[data-n]',m.el).onclick=()=>m.close();
+    $('[data-y]',m.el).onclick=async()=>{
+      if(!them) return err.textContent='Pick a player to trade with.'; if(!give.size&&!get.size) return err.textContent='Pick at least one skin.';
+      if(Staff.mine().banned) return;
+      const obj=s=>[...s].reduce((o,k)=>(o[k]=1,o),{});
+      try{ await FD.ref('trades').push({from:u.name,fromUid:Net.uid,to:them.name,toUid:them.uid,give:obj(give),get:obj(get),status:'pending',at:firebase.database.ServerValue.TIMESTAMP});
+        sfx('pop'); toast('Offer sent to '+them.name,'good'); m.close(); }
+      catch(e){ err.textContent='Couldn\'t send: '+e.message; }
+    };
+  }
+};
+Views.trades=el=>{ el.innerHTML='<p class="muted">Loading trades...</p>'; Trades.render(); };
+
+/* Trade button on profiles and the friends list */
+const _memberTrade=window.memberModal;
+const _startAppExtras=startApp;
+startApp=function(){ _startAppExtras(); Gifts.start(); Trades.start(); Snow.sync(); };
 ;
 </script></body></html>
