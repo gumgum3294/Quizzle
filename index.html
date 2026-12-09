@@ -3230,7 +3230,7 @@ const Snow={
       box.appendChild(f); }
     document.body.appendChild(box); },
   off(){ const s=$('#snow'); if(s) s.remove(); },
-  sync(){ const u=me(), x=u&&u.settings.theme==='christmas'&&currentView==='home'; x?this.on():this.off();
+  sync(){ const u=me(), x=u&&u.settings.theme==='christmas'&&Season.on&&currentView==='home'; x?this.on():this.off();
     const v=$('#view'), b=v&&$('.xmas-banner',v); if(x&&v&&!b) v.prepend(h('<div class="xmas-banner"><span class="orn">🎄</span><div style="text-align:center">Merry Christmas from Quizzle!<small>Limited holiday theme</small></div><span class="orn">🎁</span></div>')); else if(!x&&b) b.remove(); }
 };
 const _goSnow=go;
@@ -3398,5 +3398,36 @@ const DMNotes={ refs:{}, t0:0, timer:null,
 
 const _startAppExtras=startApp;
 startApp=function(){ _startAppExtras(); Gifts.start(); Trades.start(); Snow.sync(); DMNotes.start(); };
+
+/* ---------- Seasonal themes: owner turns Christmas on/off for everyone ---------- */
+const Season={ on:false, ref:null,
+  start(){ if(this.ref) this.ref.off(); this.ref=FD.ref('config/christmas');
+    this.ref.on('value',s=>{ const was=this.on; this.on=s.val()===true; if(was===this.on) return;
+      applySettings(); if(currentView==='settings'&&!$('#modal-root').children.length) go('settings'); else if(currentView==='settings') Staff.renderCard(); },e=>console.warn('season',e)); },
+  async toggle(){ const next=!this.on;
+    if(!await confirmBox(next?'Turn on the Christmas theme for everyone?':'Turn off the Christmas theme for everyone? Players using it go back to Sunny until you turn it on again.',next?'Turn on':'Turn off')) return;
+    try{ await FD.ref('config/christmas').set(next); toast(next?'🎄 Christmas theme is now available to everyone':'Christmas theme turned off',next?'gold':''); }
+    catch(e){ toast(/permission/i.test(e.message)?'Only the owner can do that.':e.message,'bad'); } }
+};
+/* when the season is off, anyone with Christmas picked sees Sunny (their choice is kept for next year) */
+const _applySeason=applySettings;
+applySettings=function(){ const u=me(), s=u&&u.settings;
+  if(s&&s.theme==='christmas'&&!Season.on){ s.theme='sunny'; try{ return _applySeason.apply(this,arguments); } finally{ s.theme='christmas'; } }
+  return _applySeason.apply(this,arguments); };
+/* hide the Christmas button in Settings while it's off */
+const _settingsSeason=Views.settings;
+Views.settings=function(el){ const r=_settingsSeason.apply(this,arguments);
+  if(!Season.on){ const b=$('[data-k="theme"][data-v="christmas"]',el); if(b) b.remove();
+    if(me().settings.theme==='christmas'){ const sb=$('[data-k="theme"][data-v="sunny"]',el); if(sb) sb.classList.add('pri'); } }
+  return r; };
+/* owner switch in the Staff card */
+const _cardSeason=Staff.renderCard;
+Staff.renderCard=function(){ _cardSeason.call(this); const c=$('#staff-card'); if(!c||!this.isOwner()) return;
+  const box=h(`<div class="card col" style="padding:12px;margin-top:6px"><b>🎄 Christmas theme <span class="tag" style="background:${Season.on?'var(--ok)':'var(--paper)'};${Season.on?'color:#fff':''}">${Season.on?'On for everyone':'Off'}</span></b>
+    <span class="tiny muted">${Season.on?'Everyone can pick it in Settings → Theme.':'Hidden from everyone. Turn it on when the holidays come around.'}</span>
+    <button class="btn ${Season.on?'':'pri'}" style="width:max-content">${Season.on?'Turn off Christmas theme':'🎄 Turn on Christmas theme'}</button></div>`);
+  $('button',box).onclick=()=>Season.toggle(); c.appendChild(box); };
+const _startAppSeason=startApp;
+startApp=function(){ Season.start(); _startAppSeason(); };
 ;
 </script></body></html>
