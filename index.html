@@ -1088,7 +1088,7 @@ Net.flush=function(){
   const u=me(); if(!u||!Net.uid) return;
   FD.ref('users/'+Net.uid).set(clean(u)).catch(e=>console.warn('save user',e));
   const pub=(u.sets||[]).filter(s=>s.public).map(s=>({...s,owner:u.name}));
-  FD.ref('profiles/'+u.name).update(clean({uid:Net.uid,skin:u.equipped,owned:Object.keys(u.skins).join(','),bio:u.bio||'',wins:u.stats.wins,games:u.stats.games,sets:pub,seen:Date.now()})).catch(e=>console.warn('save profile',e));
+  FD.ref('profiles/'+u.name).update(clean({uid:Net.uid,skin:u.equipped,owned:Object.keys(u.skins).join(','),friends:(u.friends||[]).join(','),bio:u.bio||'',wins:u.stats.wins,games:u.stats.games,sets:pub,seen:Date.now()})).catch(e=>console.warn('save profile',e));
   for(const [id,s] of Object.entries(db.servers)){ const j=JSON.stringify(s); if(Net.lastServers[id]!==j){ Net.lastServers[id]=j; FD.ref('servers/'+id).set(clean(s)).catch(e=>console.warn('save server',e)); } }
   for(const id of Object.keys(Net.lastServers)) if(!db.servers[id]){ delete Net.lastServers[id]; FD.ref('servers/'+id).remove(); }
   const ids=new Set(db.reports.map(r=>r.id));
@@ -3553,14 +3553,15 @@ const DMCall={ watch:new Map(),
     ref.on('value',cb,e=>console.warn('dm call',e)); W.ref=ref; W.cb=cb; this.watch.set(m,W); this.btn(m);
     m.callBtn.onclick=async()=>{ if(Voice.room===k){ await Voice.leave(); this.btn(m); return; }
       const others=Object.keys(this.occ(m)).filter(u=>u!==Net.uid).length;
-      const ok=await Voice.joinKey(k,'Call with '+friend); if(!ok) return; this.btn(m);
+      const ok=await Voice.joinKey(k,friend); if(!ok) return; this.btn(m);
       if(!others) Chat.push(m.room,{id:uid(),user:me().name,skin:me().equipped,text:'📞 started a voice call. Press "Join call" at the top of this chat to talk!',gif:null,ts:Date.now()}); };
     const d=m.destroy; m.destroy=()=>{ ref.off('value',cb); this.watch.delete(m); d&&d(); }; },
   refreshAll(){ this.watch.forEach((_,m)=>this.btn(m)); }
 };
 const _mountCall=Chat.mount;
 Chat.mount=function(container,room,o={}){ const m=_mountCall.apply(this,arguments);
-  if(m&&String(room).startsWith('dm:')&&!o.ephemeral){ m.box=m.box||container; const pair=room.slice(3).split('|'), friend=pair.find(n=>n!==me().name)||pair[0]; DMCall.attach(m,friend); }
+  if(m&&!o.ephemeral&&String(room).startsWith('dm:')){ m.box=m.box||container; const pair=room.slice(3).split('|'), friend=pair.find(n=>n!==me().name)||pair[0]; DMCall.attach(m,'Call with '+friend); }
+  else if(m&&!o.ephemeral&&String(room).startsWith('grp:')){ m.box=m.box||container; DMCall.attach(m,o.callLabel||'Group call'); }
   return m; };
 const _barCall=Voice.bar.bind(Voice); Voice.bar=function(){ _barCall(); DMCall.refreshAll(); };
 const _leaveCall=Voice.leave.bind(Voice); Voice.leave=async function(q){ const r=await _leaveCall(q); DMCall.refreshAll(); return r; };
@@ -3743,7 +3744,7 @@ const DMNotes={ refs:{}, t0:0, timer:null,
       const cb=s=>{ const m=s.val(); if(!m||m.sys||m.user===u.name||m.uid===Net.uid) return;
         if((m.ts||0)<this.t0-5000||this.isOpen(room)) return;
         const txt=m.gif?'Sent a GIF':(m.text||'').slice(0,80);
-        notify('💌','Message from '+m.user,txt||'New message',()=>openDM(f)); };
+        notify('💌','Message from '+nickOf(m.user),txt||'New message',()=>openDM(f)); };
       r.on('child_added',cb,e=>console.warn('dm notify',e)); this.refs[f]=[r,cb]; });
     Object.keys(this.refs).forEach(f=>{ if(!fr.includes(f)){ const [r,cb]=this.refs[f]; r.off('child_added',cb); delete this.refs[f]; } }); },
   stop(){ clearInterval(this.timer); Object.values(this.refs).forEach(([r,cb])=>r.off('child_added',cb)); this.refs={}; }
@@ -3792,5 +3793,146 @@ Staff.renderCard=function(){ _cardHoliday.call(this); const c=$('#staff-card'); 
   $$('[data-hol]',box).forEach(b=>b.onclick=()=>Holidays.toggle(HOLIDAYS.find(x=>x.id===b.dataset.hol))); c.appendChild(box); };
 const _startAppHoliday=startApp;
 startApp=function(){ Holidays.start(); _startAppHoliday(); };
+;
+/* =========================================================
+   Group chats + group calls with friends.
+   Everyone in a group must have everyone else added as a friend.
+   ========================================================= */
+const GROUP_MAX=8;
+const Groups={ list:{}, ref:null, subs:{}, msgRefs:{}, t0:0,
+  start(){ this.stop(); if(!Net.uid) return; this.t0=MP.now();
+    this.ref=FD.ref('mygroups/'+Net.uid);
+    this.ref.on('value',s=>{ const ids=Object.keys(s.val()||{});
+      Object.keys(this.subs).forEach(g=>{ if(!ids.includes(g)) this.unsub(g); });
+      ids.forEach(g=>{ if(!this.subs[g]) this.sub(g); });
+      if(!ids.length&&currentView==='friends') this.paint(); },e=>console.warn('groups',e)); },
+  sub(g){ const r=FD.ref('groups/'+g), cb=s=>{ const v=s.val();
+      if(!v||!v.uids||!v.uids[Net.uid]){ delete this.list[g]; FD.ref('mygroups/'+Net.uid+'/'+g).remove().catch(()=>{}); }
+      else { this.list[g]=v; this.watchMsgs(g); }
+      if(currentView==='friends') this.paint(); };
+    r.on('value',cb,()=>{ delete this.list[g]; FD.ref('mygroups/'+Net.uid+'/'+g).remove().catch(()=>{}); if(currentView==='friends') this.paint(); });
+    this.subs[g]=[r,cb]; },
+  unsub(g){ const x=this.subs[g]; if(x) x[0].off('value',x[1]); delete this.subs[g]; delete this.list[g];
+    const m=this.msgRefs[g]; if(m) m[0].off('child_added',m[1]); delete this.msgRefs[g]; },
+  stop(){ if(this.ref) this.ref.off(); this.ref=null; Object.keys(this.subs).forEach(g=>this.unsub(g)); this.list={}; },
+  room(g){ return 'grp:'+g; },
+  names(G){ return Object.values(G.uids||{}); },
+  /* top-right notification for new group messages */
+  watchMsgs(g){ if(this.msgRefs[g]) return; const room=this.room(g), r=FD.ref('messages/'+Net.key(room)).limitToLast(1);
+    const cb=s=>{ const m=s.val(), G=this.list[g]; if(!m||!G||m.sys||m.uid===Net.uid||m.user===me().name) return;
+      if((m.ts||0)<this.t0-5000||DMNotes.isOpen(room)) return;
+      notify('👪',(G.name||'Group')+' · '+nickOf(m.user),m.gif?'Sent a GIF':(m.text||'New message').slice(0,80),()=>this.open(g)); };
+    r.on('child_added',cb,e=>console.warn('group msgs',e)); this.msgRefs[g]=[r,cb]; },
+
+  /* fresh friend lists from profiles */
+  async friendsOf(names){ const out={}; await Promise.all(names.map(async n=>{ const s=await FD.ref('profiles/'+n).once('value').catch(()=>null), p=s&&s.val();
+      out[n]=p?{uid:p.uid,friends:p.friends==null?null:String(p.friends).split(',').filter(Boolean)}:null; })); return out; },
+  /* every pair must have each other added */
+  problems(names,info){ const all=[me().name,...names], bad=[];
+    const fr=n=>n===me().name?(me().friends||[]):info[n]&&info[n].friends;
+    names.forEach(n=>{ if(!info[n]) bad.push(`${n} couldn't be found.`); else if(info[n].friends==null) bad.push(`${n} needs to log in once with the new version first.`); });
+    if(bad.length) return bad;
+    for(let i=0;i<all.length;i++) for(let j=0;j<all.length;j++){ if(i===j) continue; const a=all[i], b=all[j];
+      if(!fr(a).includes(b)) bad.push(`${a===me().name?'You haven\'t':a+' hasn\'t'} added ${b===me().name?'you':b}.`); }
+    return bad; },
+
+  createModal(){
+    const u=me(), fr=(u.friends||[]).filter(f=>Net.profiles[f]); const pick=new Set();
+    if(fr.length<2) return toast('You need at least 2 friends to make a group.','bad');
+    const m=modal(`<h3>👪 New group chat</h3><label>Group name<input class="input" data-n maxlength="24" placeholder="The Squad"></label>
+      <b style="margin-top:8px">Pick friends (up to ${GROUP_MAX-1})</b><div class="col" data-f style="max-height:240px;overflow:auto;gap:4px"></div>
+      <div class="tiny" data-chk style="min-height:1.2em"></div><div class="err" data-e></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-x>Cancel</button><button class="btn pri" data-y>Create group</button></div>`);
+    const box=$('[data-f]',m.el), chk=$('[data-chk]',m.el), err=$('[data-e]',m.el); let info={}, seq=0;
+    box.innerHTML=fr.map(f=>`<label class="row" style="flex-direction:row;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" value="${esc(f)}">${skinHTML((Net.profiles[f]||{}).skin||'blob',28)}<b>${esc(f)}</b></label>`).join('');
+    const check=async()=>{ const my=++seq, names=[...pick]; err.textContent='';
+      if(names.length<2){ chk.innerHTML='<span class="muted">Pick at least 2 friends.</span>'; return; }
+      chk.innerHTML='<span class="muted">Checking that everyone has each other added...</span>';
+      info=await this.friendsOf(names); if(my!==seq) return; const bad=this.problems(names,info);
+      chk.innerHTML=bad.length?`<div style="color:var(--bad);font-weight:700">Everyone in a group has to have each other added:</div>${bad.slice(0,6).map(b=>'• '+esc(b)).join('<br>')}${bad.length>6?'<br>• ...and more':''}`:'<span style="color:var(--ok);font-weight:800">✅ Everyone has each other added.</span>'; };
+    $$('input[type=checkbox]',box).forEach(c=>c.onchange=()=>{ if(c.checked){ if(pick.size>=GROUP_MAX-1){ c.checked=false; return toast(`Groups can have up to ${GROUP_MAX} people`,'bad'); } pick.add(c.value); } else pick.delete(c.value); check(); });
+    $('[data-x]',m.el).onclick=()=>m.close();
+    $('[data-y]',m.el).onclick=async()=>{ const names=[...pick], btn=$('[data-y]',m.el); if(names.length<2) return err.textContent='Pick at least 2 friends.';
+      let name=$('[data-n]',m.el).value.trim()||[me().name,...names].slice(0,3).join(', ');
+      if(moderateText(name).flagged) return err.textContent='That name isn\'t allowed.';
+      btn.disabled=true; info=await this.friendsOf(names); const bad=this.problems(names,info);
+      if(bad.length){ btn.disabled=false; check(); return err.textContent='Not everyone has each other added yet.'; }
+      const g='g_'+uid(), uids={[Net.uid]:me().name}; names.forEach(n=>uids[info[n].uid]=n);
+      try{ await FD.ref('groups/'+g).set({name:name.slice(0,24),uids,by:me().name,at:firebase.database.ServerValue.TIMESTAMP});
+        await Promise.all(Object.keys(uids).map(x=>FD.ref('mygroups/'+x+'/'+g).set(true)));
+        Chat.push(this.room(g),{id:uid(),user:me().name,skin:me().equipped,text:`👪 made the group with ${names.join(', ')}`,gif:null,ts:Date.now()});
+        sfx('win'); toast('Group created!','good'); m.close(); this.list[g]=this.list[g]||{name,uids}; this.open(g); }
+      catch(e){ btn.disabled=false; err.textContent=/permission/i.test(e.message)?'Firebase blocked this. Paste the new rules (see setup steps).':e.message; } };
+  },
+  open(g){ const G=this.list[g]; if(!G) return toast('That group is gone.','bad');
+    const others=this.names(G).filter(n=>n!==me().name);
+    const m=modal(`<div style="height:440px" id="grp"></div><div class="row between" style="margin-top:8px"><button class="btn sm ghost" data-l>Leave group</button><button class="btn sm" data-x>Close</button></div>`);
+    const c=Chat.mount($('#grp',m.el),this.room(g),{title:'👪 '+esc(G.name||'Group'),sub:esc(others.map(nickOf).join(', ')),bots:[],callLabel:(G.name||'Group')+' call'});
+    $('[data-x]',m.el).onclick=()=>{ c.destroy(); m.close(); };
+    $('[data-l]',m.el).onclick=async()=>{ if(!(await confirmBox('Leave '+(G.name||'this group')+'?','Leave'))) return;
+      Chat.push(this.room(g),{id:uid(),user:me().name,skin:me().equipped,text:'👋 left the group',gif:null,ts:Date.now()});
+      if(Voice.room===DMCall.key(this.room(g))) await Voice.leave(true);
+      try{ await FD.ref('groups/'+g+'/uids/'+Net.uid).remove(); await FD.ref('mygroups/'+Net.uid+'/'+g).remove(); }catch(e){ console.warn(e); }
+      c.destroy(); m.close(); toast('You left the group'); };
+  },
+  paint(){ const box=$('#grp-card'); if(!box) return; const ids=Object.keys(this.list);
+    box.innerHTML=`<div class="row between"><h3 style="margin:0">👪 Group chats</h3><button class="btn sm pri" data-new>＋ New group</button></div>
+      <p class="tiny muted" style="margin:4px 0 8px">Chat and call with 3 to ${GROUP_MAX} friends. Everyone has to have each other added.</p>
+      ${ids.length?ids.map(g=>{ const G=this.list[g], n=this.names(G), live=n.filter(x=>x!==me().name&&Net.isOnline(x)).length;
+        return `<div class="row" style="padding:6px 0;border-bottom:2px dashed color-mix(in srgb,var(--ink) 15%,transparent);align-items:center"><div style="font-size:1.6em">👪</div><div class="grow" style="min-width:0"><b>${esc(G.name||'Group')}</b><div class="tiny muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.map(nickOf).join(', '))}${live?` · <span style="color:var(--ok)">${live} online</span>`:''}</div></div><button class="btn sm" data-og="${g}">💬 Open</button></div>`; }).join(''):'<p class="muted">No groups yet.</p>'}`;
+    $('[data-new]',box).onclick=()=>this.createModal();
+    $$('[data-og]',box).forEach(b=>b.onclick=()=>this.open(b.dataset.og)); }
+};
+const _friendsGroups=Views.friends;
+Views.friends=function(el){ const r=_friendsGroups.apply(this,arguments);
+  const col=$('.game-wrap > .col',el)||$('.game-wrap',el)||el; col.appendChild(h('<div class="card" id="grp-card"></div>')); Groups.paint(); return r; };
+const _startAppGroups=startApp;
+startApp=function(){ _startAppGroups(); Groups.start(); };
+;
+/* =========================================================
+   Friend nicknames (private: only you see them)
+   ========================================================= */
+function nickOf(n){ const u=me(), k=u&&u.nicknames&&u.nicknames[n]; return k||n; }
+const Nick={
+  set(name,nick){ const u=me(); u.nicknames=u.nicknames||{}; nick=(nick||'').trim().slice(0,20);
+    if(nick&&nick!==name) u.nicknames[name]=nick; else delete u.nicknames[name]; save(); },
+  edit(name,after){ const cur=(me().nicknames||{})[name]||'';
+    const m=modal(`<h3>✏️ Nickname for ${esc(name)}</h3><p class="tiny muted" style="margin:0">Only you can see this. It shows instead of their username in your friends list and chats.</p>
+      <input class="input" maxlength="20" value="${esc(cur)}" placeholder="${esc(name)}"><div class="err" data-e></div>
+      <div class="row between" style="margin-top:14px">${cur?'<button class="btn ghost" data-r>Remove nickname</button>':'<span></span>'}<div class="row"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Save</button></div></div>`);
+    const inp=$('input',m.el), err=$('[data-e]',m.el); inp.focus(); inp.select();
+    const ok=()=>{ const v=inp.value.trim(); if(v&&moderateText(v).flagged) return err.textContent='That nickname isn\'t allowed.';
+      Nick.set(name,v); toast(v?`${name} is now "${v}" for you`:'Nickname removed','good'); m.close(); after&&after(); };
+    $('[data-y]',m.el).onclick=ok; inp.onkeydown=e=>{ if(e.key==='Enter') ok(); }; $('[data-n]',m.el).onclick=()=>m.close();
+    const r=$('[data-r]',m.el); if(r) r.onclick=()=>{ Nick.set(name,''); toast('Nickname removed'); m.close(); after&&after(); }; },
+  label(n){ const k=nickOf(n); return k===n?esc(n):`${esc(k)} <span class="tiny muted" style="font-weight:600">(${esc(n)})</span>`; }
+};
+
+/* friends list: show nicknames and a ✏️ button */
+const _friendsNick=Views.friends;
+Views.friends=function(el){ const r=_friendsNick.apply(this,arguments);
+  $$('[data-dm]',el).forEach(b=>{ const n=b.dataset.dm, row=b.closest('.row'); if(!row) return; const nm=$('b.grow',row); if(nm) nm.innerHTML=Nick.label(n);
+    const e=h(`<button class="btn sm ghost" title="Nickname">✏️</button>`); e.onclick=()=>Nick.edit(n,()=>go('friends')); b.before(e); });
+  return r; };
+
+/* chat messages: nickname in place of the username */
+const _msgNick=Chat.msgHTML;
+Chat.msgHTML=function(msg,m){ let html=_msgNick.call(this,msg,m); if(msg.sys||!msg.user) return html;
+  const k=nickOf(msg.user); if(k===msg.user) return html;
+  return html.replace('<div class="who">'+esc(msg.user),`<div class="who"><span title="${esc(msg.user)}">${esc(k)}</span>`); };
+
+/* private chat title */
+const _mountNick=Chat.mount;
+Chat.mount=function(container,room,o={}){ const m=_mountNick.apply(this,arguments);
+  if(m&&String(room).startsWith('dm:')){ const pair=room.slice(3).split('|'), f=pair.find(n=>n!==me().name)||pair[0], k=nickOf(f);
+    const t=$('.chat-head > span',container); if(t&&k!==f) t.innerHTML='💌 '+Nick.label(f); }
+  return m; };
+
+/* server member list */
+const _chatNick=Views.chat;
+Views.chat=function(el){ const r=_chatNick.apply(this,arguments);
+  const fix=()=>$$('#c-mem [data-m]',el).forEach(d=>{ const n=d.dataset.m, k=nickOf(n), s=$('span.grow',d); if(s&&k!==n&&!s.dataset.nk){ s.dataset.nk=1; s.textContent=k; s.title=n; } });
+  fix(); const mem=$('#c-mem',el), mo=new MutationObserver(fix); if(mem) mo.observe(mem,{childList:true,subtree:true});
+  return typeof r==='function'?()=>{ mo.disconnect(); r(); }:r; };
 ;
 </script></body></html>
