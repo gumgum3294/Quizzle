@@ -343,6 +343,42 @@ body.reduce #snow i{display:none}
 .xmas-banner .orn:nth-child(3){animation-delay:-1.2s}
 .xmas-banner small{display:block;font-size:.55em;font-weight:700;opacity:.9;text-shadow:none;letter-spacing:.08em;text-transform:uppercase}
 @keyframes xm-sway{50%{transform:rotate(12deg)}}
+
+/* ---- Valentine's Day (limited) ---- */
+.theme-valentine{--paper:#fff0f5;--card:#ffffff;--ink:#4a0d2b;--muted:#9a5a78;--pri:#e0115f;--pri2:#ff7aa8;--acc:#b51d6b;--gold:#ffc2d9;
+  --line:3px solid #8a0f45;--shadow:4px 4px 0 #8a0f45}
+body.theme-valentine{background-color:#fff0f5;
+  background-image:radial-gradient(circle at 50% -10%,rgba(255,77,141,.22),transparent 55%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 40s-11-6.6-11-14a6 6 0 0 1 11-3.3A6 6 0 0 1 39 26c0 7.4-11 14-11 14z' fill='%23ffc9dc'/%3E%3Cpath d='M6 12s-4-2.4-4-5a2.2 2.2 0 0 1 4-1.2A2.2 2.2 0 0 1 10 7c0 2.6-4 5-4 5z' fill='%23ffd9e6'/%3E%3C/svg%3E");
+  background-size:100% 100%,56px 56px;background-attachment:fixed}
+.theme-valentine #topbar{background:linear-gradient(180deg,#ff4d8d,#d10f5a);color:#fff;border-bottom:0;margin-bottom:26px;box-shadow:0 6px 0 #8a0f45}
+.theme-valentine #topbar::after{content:'';position:absolute;left:0;right:0;bottom:-24px;height:20px;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='20'%3E%3Cpath d='M0 2 Q15 12 30 2 T60 2' stroke='%23ffffff' stroke-width='2' fill='none' opacity='.8'/%3E%3Cpath d='M30 17s-5-3-5-6.3a2.7 2.7 0 0 1 5-1.5 2.7 2.7 0 0 1 5 1.5C35 14 30 17 30 17z' fill='%23ff4d8d' stroke='%238a0f45' stroke-width='1'/%3E%3C/svg%3E");
+  background-size:60px 20px;animation:vd-beat 1.4s ease-in-out infinite}
+@keyframes vd-beat{0%,100%{transform:scale(1)}15%{transform:scaleY(1.12)}30%{transform:scale(1)}}
+.theme-valentine #topbar .logo{color:#fff;text-shadow:2px 2px 0 #8a0f45;position:relative}
+.theme-valentine #topbar .logo span{color:#ffe0ec;text-shadow:2px 2px 0 #b51d6b}
+.theme-valentine #topbar .logo::before{content:'💘';position:absolute;left:-12px;top:-12px;font-size:.55em;transform:rotate(-15deg)}
+.theme-valentine #nav button{color:#ffe8f0}
+.theme-valentine #nav button:hover{border-color:#fff}
+.theme-valentine #nav button.on{background:#fff;color:#d10f5a;border-color:#ffc2d9;box-shadow:0 0 0 2px #ffc2d9}
+.theme-valentine .pill{border-color:#8a0f45}
+.theme-valentine .card{background-image:linear-gradient(90deg,#ff4d8d,#ffb3cc 50%,#ff4d8d);background-size:100% 6px;background-repeat:no-repeat;padding-top:22px}
+.theme-valentine .btn{box-shadow:3px 3px 0 #8a0f45}
+.theme-valentine .btn.pri{background:linear-gradient(180deg,#ff4d8d,#d10f5a);color:#fff;text-shadow:1px 1px 0 #8a0f45}
+.theme-valentine .btn.pri:hover{filter:brightness(1.08);transform:translateY(-1px) scale(1.02)}
+.theme-valentine h1{color:#d10f5a;text-shadow:2px 2px 0 #ffd0e0,3px 3px 0 #8a0f45}
+.theme-valentine h2,.theme-valentine h3{color:#8a0f45}
+.theme-valentine .tag{border-color:#8a0f45}
+.theme-valentine input[type=range]{accent-color:#e0115f}
+.theme-valentine ::selection{background:#e0115f;color:#fff}
+.theme-valentine .toast.notif{border-left-color:#e0115f}
+/* floating hearts on the home page */
+#snow.fx-valentine i{border-radius:0;background:none;box-shadow:none;top:auto;bottom:-30px;text-shadow:0 0 6px rgba(255,255,255,.8);animation-name:heartrise;animation-timing-function:ease-in-out}
+@keyframes heartrise{0%{transform:translateY(0) translateX(0) rotate(-8deg)}50%{transform:translateY(-55vh) translateX(var(--dx)) rotate(8deg)}100%{transform:translateY(-110vh) translateX(0) rotate(-8deg)}}
+.theme-valentine .xmas-banner{border-color:#8a0f45;box-shadow:4px 4px 0 #8a0f45;text-shadow:2px 2px 0 #8a0f45;
+  background:radial-gradient(circle at 15% 50%,rgba(255,255,255,.25),transparent 30%),linear-gradient(135deg,#ff4d8d,#c2185b)}
+.theme-valentine .xmas-banner .orn{animation:vd-beat 1.4s ease-in-out infinite}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -2291,7 +2327,7 @@ Views.settings=(el)=>{
   const u=me(), s=u.settings;
   const opt=(key,list)=>`<div class="row">${list.map(([v,l])=>`<button class="btn sm ${s[key]===v?'pri':''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
   el.innerHTML=`<h1>⚙️ Settings</h1><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">
-    <div class="card col"><h3>🎨 Theme</h3>${opt('theme',[['sunny','☀️ Sunny'],['bubblegum','🍬 Bubblegum'],['mint','🌿 Mint'],['ocean','🌊 Ocean'],['grape','🍇 Grape'],['lava','🌋 Lava'],['midnight','🌙 Midnight'],['christmas','🎄 Christmas <span class="tag" style="background:#d62839;color:#fff;font-size:.7em">LIMITED</span>']])}
+    <div class="card col"><h3>🎨 Theme</h3>${opt('theme',[['sunny','☀️ Sunny'],['bubblegum','🍬 Bubblegum'],['mint','🌿 Mint'],['ocean','🌊 Ocean'],['grape','🍇 Grape'],['lava','🌋 Lava'],['midnight','🌙 Midnight'],['christmas','🎄 Christmas <span class="tag" style="background:#d62839;color:#fff;font-size:.7em">LIMITED</span>'],['valentine','💘 Valentine’s <span class="tag" style="background:#e0115f;color:#fff;font-size:.7em">LIMITED</span>']])}
       <h3>🖼️ Background</h3>${opt('bg',[['dots','Dots'],['grid','Grid'],['stripes','Stripes'],['waves','Waves'],['confetti','Confetti'],['gradient','Gradient'],['plain','Plain']])}
       <h3>🔠 Text size</h3>${opt('fs',[['s','Small'],['m','Medium'],['l','Large']])}</div>
     <div class="card col"><h3>🖱️ Mouse cursor</h3>${opt('cursor',Object.keys(CURSORS).map(k=>[k,{default:'Default',pointer:'👆 Pointer',crosshair:'➕ Crosshair'}[k]||CURSORS[k]+' '+k[0].toUpperCase()+k.slice(1)]))}
@@ -3222,16 +3258,22 @@ startApp=function(){ _startAppStaff(); Staff.start(); };
    Christmas snow, owner gifts and skin trading
    ========================================================= */
 
-/* ---------- Snow: Christmas theme, home page only ---------- */
-const Snow={
-  on(){ if($('#snow')) return; const box=h('<div id="snow"></div>');
-    for(let i=0;i<60;i++){ const f=document.createElement('i'); 
-      const sz=3+Math.random()*6; f.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz}px;opacity:${.5+Math.random()*.5};animation-duration:${6+Math.random()*9}s;animation-delay:${-Math.random()*15}s;--dx:${Math.random()*80-40}px`;
-      box.appendChild(f); }
+/* ---------- Holiday effects on the home page only (snow, hearts) ---------- */
+const FX={
+  christmas:{banner:['🎄','Merry Christmas from Quizzle!','🎁'], make(f){ const sz=3+Math.random()*6;
+    f.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz}px;opacity:${.5+Math.random()*.5};animation-duration:${6+Math.random()*9}s;animation-delay:${-Math.random()*15}s;--dx:${Math.random()*80-40}px`; }},
+  valentine:{banner:['💘','Happy Valentine\'s Day from Quizzle!','💌'], make(f){ f.className='heart'; f.textContent=pick(['♥','♥','♥','❤','💗']); const sz=10+Math.random()*18;
+    f.style.cssText=`left:${Math.random()*100}%;font-size:${sz}px;color:${pick(['#ff4d8d','#ff7aa8','#e0115f','#ffb3cc'])};opacity:${.45+Math.random()*.5};animation-duration:${8+Math.random()*9}s;animation-delay:${-Math.random()*17}s;--dx:${Math.random()*90-45}px`; }}
+};
+const Snow={ kind:null,
+  on(k){ if(this.kind===k&&$('#snow')) return; this.off(); this.kind=k; const box=h(`<div id="snow" class="fx-${k}"></div>`);
+    for(let i=0;i<(k==='valentine'?34:60);i++){ const f=document.createElement('i'); FX[k].make(f); box.appendChild(f); }
     document.body.appendChild(box); },
-  off(){ const s=$('#snow'); if(s) s.remove(); },
-  sync(){ const u=me(), x=u&&u.settings.theme==='christmas'&&Season.on&&currentView==='home'; x?this.on():this.off();
-    const v=$('#view'), b=v&&$('.xmas-banner',v); if(x&&v&&!b) v.prepend(h('<div class="xmas-banner"><span class="orn">🎄</span><div style="text-align:center">Merry Christmas from Quizzle!<small>Limited holiday theme</small></div><span class="orn">🎁</span></div>')); else if(!x&&b) b.remove(); }
+  off(){ const s=$('#snow'); if(s) s.remove(); this.kind=null; },
+  sync(){ const u=me(), t=u&&u.settings.theme, k=FX[t]&&Holidays.isOn(t)&&currentView==='home'?t:null; k?this.on(k):this.off();
+    const v=$('#view'), b=v&&$('.xmas-banner',v);
+    if(b&&b.dataset.k!==k) b.remove();
+    if(k&&v&&!$('.xmas-banner',v)){ const [a,txt,c]=FX[k].banner; v.prepend(h(`<div class="xmas-banner" data-k="${k}"><span class="orn">${a}</span><div style="text-align:center">${txt}<small>Limited holiday theme</small></div><span class="orn">${c}</span></div>`)); } }
 };
 const _goSnow=go;
 go=function(name,arg){ const r=_goSnow.apply(this,arguments); Snow.sync(); return r; };
@@ -3402,7 +3444,8 @@ startApp=function(){ _startAppExtras(); Gifts.start(); Trades.start(); Snow.sync
 /* ---------- Holiday themes: the owner turns each one on/off for everyone ----------
    To add a holiday later: add a .theme-<id> block in style.css, a Settings button, and one line below. */
 const HOLIDAYS=[
-  {id:'christmas', icon:'🎄', name:'Christmas', when:'December'}
+  {id:'christmas', icon:'🎄', name:'Christmas', when:'December'},
+  {id:'valentine', icon:'💘', name:'Valentine\'s Day', when:'February'}
 ];
 const Holidays={ live:{}, ref:null,
   isOn(id){ return this.live[id]===true; },
