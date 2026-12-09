@@ -3399,35 +3399,44 @@ const DMNotes={ refs:{}, t0:0, timer:null,
 const _startAppExtras=startApp;
 startApp=function(){ _startAppExtras(); Gifts.start(); Trades.start(); Snow.sync(); DMNotes.start(); };
 
-/* ---------- Seasonal themes: owner turns Christmas on/off for everyone ---------- */
-const Season={ on:false, ref:null,
-  start(){ if(this.ref) this.ref.off(); this.ref=FD.ref('config/christmas');
-    this.ref.on('value',s=>{ const was=this.on; this.on=s.val()===true; if(was===this.on) return;
-      applySettings(); if(currentView==='settings'&&!$('#modal-root').children.length) go('settings'); else if(currentView==='settings') Staff.renderCard(); },e=>console.warn('season',e)); },
-  async toggle(){ const next=!this.on;
-    if(!await confirmBox(next?'Turn on the Christmas theme for everyone?':'Turn off the Christmas theme for everyone? Players using it go back to Sunny until you turn it on again.',next?'Turn on':'Turn off')) return;
-    try{ await FD.ref('config/christmas').set(next); toast(next?'🎄 Christmas theme is now available to everyone':'Christmas theme turned off',next?'gold':''); }
-    catch(e){ toast(/permission/i.test(e.message)?'Only the owner can do that.':e.message,'bad'); } }
+/* ---------- Holiday themes: the owner turns each one on/off for everyone ----------
+   To add a holiday later: add a .theme-<id> block in style.css, a Settings button, and one line below. */
+const HOLIDAYS=[
+  {id:'christmas', icon:'🎄', name:'Christmas', when:'December'}
+];
+const Holidays={ live:{}, ref:null,
+  isOn(id){ return this.live[id]===true; },
+  start(){ if(this.ref) this.ref.off(); this.ref=FD.ref('config/holidays');
+    this.ref.on('value',s=>{ const before=JSON.stringify(this.live); this.live=s.val()||{}; if(before===JSON.stringify(this.live)) return;
+      applySettings(); if(currentView==='settings'){ if(!$('#modal-root').children.length) go('settings'); else Staff.renderCard(); } },e=>console.warn('holidays',e)); },
+  async toggle(x){ const next=!this.isOn(x.id);
+    if(!await confirmBox(next?`Turn on the ${x.name} theme for everyone?`:`Turn off the ${x.name} theme for everyone? Players using it see Sunny until you turn it back on.`,next?'Turn on':'Turn off')) return;
+    try{ await FD.ref('config/holidays/'+x.id).set(next); toast(next?`${x.icon} ${x.name} theme is now on for everyone`:`${x.name} theme turned off`,next?'gold':''); }
+    catch(e){ if(!/permission/i.test(e.message)) return toast(e.message,'bad');
+      if(Staff.isOwner()) modal(`<h3>⚠️ Firebase blocked this</h3><p>You <b>are</b> in Owner mode, but your Firebase rules don't have the <code>"config"</code> part yet.</p><p>Go to Firebase → Realtime Database → <b>Rules</b>, paste the updated rules, click <b>Publish</b>, then try again.</p>`);
+      else toast('Only the owner can do that. Turn on Owner mode first.','bad'); } }
 };
-/* when the season is off, anyone with Christmas picked sees Sunny (their choice is kept for next year) */
-const _applySeason=applySettings;
-applySettings=function(){ const u=me(), s=u&&u.settings;
-  if(s&&s.theme==='christmas'&&!Season.on){ s.theme='sunny'; try{ return _applySeason.apply(this,arguments); } finally{ s.theme='christmas'; } }
-  return _applySeason.apply(this,arguments); };
-/* hide the Christmas button in Settings while it's off */
-const _settingsSeason=Views.settings;
-Views.settings=function(el){ const r=_settingsSeason.apply(this,arguments);
-  if(!Season.on){ const b=$('[data-k="theme"][data-v="christmas"]',el); if(b) b.remove();
-    if(me().settings.theme==='christmas'){ const sb=$('[data-k="theme"][data-v="sunny"]',el); if(sb) sb.classList.add('pri'); } }
+const Season={ get on(){ return Holidays.isOn('christmas'); } };
+/* a holiday theme that's switched off shows as Sunny (the player's choice is kept for next time) */
+const _applyHoliday=applySettings;
+applySettings=function(){ const u=me(), s=u&&u.settings, hol=s&&HOLIDAYS.find(x=>x.id===s.theme);
+  if(hol&&!Holidays.isOn(hol.id)){ const keep=s.theme; s.theme='sunny'; try{ return _applyHoliday.apply(this,arguments); } finally{ s.theme=keep; } }
+  return _applyHoliday.apply(this,arguments); };
+/* hide holiday themes that are off in Settings */
+const _settingsHoliday=Views.settings;
+Views.settings=function(el){ const r=_settingsHoliday.apply(this,arguments); const cur=me().settings.theme;
+  HOLIDAYS.forEach(x=>{ if(Holidays.isOn(x.id)) return; const b=$(`[data-k="theme"][data-v="${x.id}"]`,el); if(b) b.remove();
+    if(cur===x.id){ const sb=$('[data-k="theme"][data-v="sunny"]',el); if(sb) sb.classList.add('pri'); } });
   return r; };
-/* owner switch in the Staff card */
-const _cardSeason=Staff.renderCard;
-Staff.renderCard=function(){ _cardSeason.call(this); const c=$('#staff-card'); if(!c||!this.isOwner()) return;
-  const box=h(`<div class="card col" style="padding:12px;margin-top:6px"><b>🎄 Christmas theme <span class="tag" style="background:${Season.on?'var(--ok)':'var(--paper)'};${Season.on?'color:#fff':''}">${Season.on?'On for everyone':'Off'}</span></b>
-    <span class="tiny muted">${Season.on?'Everyone can pick it in Settings → Theme.':'Hidden from everyone. Turn it on when the holidays come around.'}</span>
-    <button class="btn ${Season.on?'':'pri'}" style="width:max-content">${Season.on?'Turn off Christmas theme':'🎄 Turn on Christmas theme'}</button></div>`);
-  $('button',box).onclick=()=>Season.toggle(); c.appendChild(box); };
-const _startAppSeason=startApp;
-startApp=function(){ Season.start(); _startAppSeason(); };
+/* owner switches in the Staff card */
+const _cardHoliday=Staff.renderCard;
+Staff.renderCard=function(){ _cardHoliday.call(this); const c=$('#staff-card'); if(!c||!this.isOwner()) return;
+  const box=h(`<div class="card col" style="padding:12px;margin-top:6px"><b>🎉 Holiday themes</b><span class="tiny muted">Turn a holiday on and everyone can pick it in Settings → Theme. Turn it off and it's hidden again.</span>
+    ${HOLIDAYS.map(x=>{ const on=Holidays.isOn(x.id); return `<div class="row between" style="align-items:center;border-top:2px dashed color-mix(in srgb,var(--ink) 20%,transparent);padding-top:8px">
+      <div><b>${x.icon} ${esc(x.name)}</b> <span class="tag" style="${on?'background:var(--ok);color:#fff':''}">${on?'On for everyone':'Off'}</span><div class="tiny muted">${esc(x.when)}</div></div>
+      <button class="btn sm ${on?'':'pri'}" data-hol="${x.id}">${on?'Turn off':'Turn on'}</button></div>`; }).join('')}</div>`);
+  $$('[data-hol]',box).forEach(b=>b.onclick=()=>Holidays.toggle(HOLIDAYS.find(x=>x.id===b.dataset.hol))); c.appendChild(box); };
+const _startAppHoliday=startApp;
+startApp=function(){ Holidays.start(); _startAppHoliday(); };
 ;
 </script></body></html>
