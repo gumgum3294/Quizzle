@@ -235,8 +235,8 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.9em}
 .simon{display:grid;grid-template-columns:repeat(2,130px);gap:12px}
 .simon div{height:130px;border:var(--line);border-radius:20px;cursor:pointer;opacity:.55;transition:opacity .1s,transform .1s}
 .simon div.lit{opacity:1;transform:scale(1.05);box-shadow:0 0 24px currentColor}
-.mrun{display:grid;gap:6px}
-.mrun div{width:54px;height:54px;border:var(--line);border-radius:12px;background:var(--card);cursor:pointer;transition:background .15s}
+.mrun{display:grid;gap:6px;max-width:100%;box-sizing:border-box}
+.mrun div{width:auto;height:auto;aspect-ratio:1;min-width:0;box-sizing:border-box;border:var(--line);border-radius:12px;background:var(--card);cursor:pointer;transition:background .15s}
 .mrun div.lit{background:var(--acc)} .mrun div.good{background:var(--ok)} .mrun div.badd{background:var(--bad)} .mrun div.start{outline:3px dashed var(--pri);outline-offset:-6px}
 
 /* cards */
@@ -379,6 +379,20 @@ body.theme-valentine{background-color:#fff0f5;
 .theme-valentine .xmas-banner{border-color:#8a0f45;box-shadow:4px 4px 0 #8a0f45;text-shadow:2px 2px 0 #8a0f45;
   background:radial-gradient(circle at 15% 50%,rgba(255,255,255,.25),transparent 30%),linear-gradient(135deg,#ff4d8d,#c2185b)}
 .theme-valentine .xmas-banner .orn{animation:vd-beat 1.4s ease-in-out infinite}
+
+/* ---- Voice channels ---- */
+.vchan{display:flex;align-items:center;gap:4px}
+.vchan.on{background:var(--ok);color:#fff}
+.vocc{display:flex;flex-direction:column;gap:2px;margin:0 0 4px 18px}
+.vperson{display:flex;align-items:center;gap:6px;font-size:.82em;font-weight:700;padding:2px 4px;border-radius:6px}
+#voice-bar{position:fixed;left:16px;bottom:16px;z-index:250;display:flex;align-items:center;gap:8px;background:var(--card);border:var(--line);border-radius:14px;box-shadow:var(--shadow);padding:8px 10px;max-width:calc(100vw - 32px)}
+#voice-bar .vb-dot{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:vb-pulse 1.6s infinite}
+#voice-bar .vb-tx{display:flex;flex-direction:column;min-width:0}
+#voice-bar .vb-tx span{font-size:.8em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+@keyframes vb-pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (max-width:520px){ .mrun{gap:4px} .mrun div{border-width:2px;border-radius:8px} .board-card{padding-left:10px;padding-right:10px} }
+#music-btn{position:fixed;right:16px;bottom:16px;z-index:240;box-shadow:var(--shadow)}
+@media (max-width:700px){ #music-btn{bottom:auto;top:70px;right:10px} }
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -948,10 +962,13 @@ Views.chat=(el)=>{
     $$('[data-j]',m.el).forEach(b=>b.onclick=()=>{ m.close(); joinServer(b.dataset.j); });
   }
   function serverForm(edit){
-    const s=edit||{name:'',icon:'⭐',channels:['general','chill'],rules:'Be kind. No spam.',filter:[],slow:0,public:true};
+    const s=edit||{name:'',icon:'⭐',channels:['general','chill'],voice:['hangout'],rules:'Be kind. No spam.',filter:[],slow:0,public:true};
+    const canLock=!(edit&&edit.id==='lounge'), typed={}, cleared={};
     const m=modal(`<h2>${edit?'⚙️ Server settings':'＋ Create a server'}</h2><div class="col">
       <div class="row"><label style="width:80px">Icon<input class="input" id="sf-i" value="${esc(s.icon)}" maxlength="4"></label><label class="grow">Name<input class="input" id="sf-n" value="${esc(s.name)}" maxlength="28"></label></div>
-      <label>Channels (comma separated)<input class="input" id="sf-c" value="${esc(s.channels.join(', '))}"></label>
+      <label>Text channels (comma separated)<input class="input" id="sf-c" value="${esc(s.channels.join(', '))}"></label>
+      <label>🔊 Voice channels (comma separated, leave blank for none)<input class="input" id="sf-v" value="${esc(voiceList(s).join(', '))}"></label>
+      ${canLock?`<div class="card col" style="padding:10px;background:var(--paper)"><b>🔒 Passcode locks</b><span class="tiny muted">Give a channel a passcode and only people who know it can get in. Leave a box blank for no lock. You and your mods never need the code.</span><div id="sf-locks" class="col" style="gap:6px"></div></div>`:''}
       <label>Rules<textarea class="input" id="sf-r" rows="2">${esc(s.rules)}</textarea></label>
       <label>Extra blocked words for AutoMod (comma separated)<input class="input" id="sf-f" value="${esc((s.filter||[]).join(', '))}"></label>
       <div class="row"><label>Slow mode (seconds)<input class="input" type="number" min="0" max="60" id="sf-s" value="${s.slow||0}"></label><label class="row" style="flex-direction:row;margin-top:18px"><input type="checkbox" id="sf-p" ${s.public?'checked':''}> Public (shows in Discover)</label></div>
@@ -967,13 +984,24 @@ Views.chat=(el)=>{
       $('#sf-addmod',m.el).onclick=()=>{ if(edit.owner!==me().name) return toast('Only the owner can add mods','bad'); const v=$('#sf-mod',m.el).value.trim(); if(!v) return; edit.mods=edit.mods||[]; if(!edit.mods.includes(v)) edit.mods.push(v); save(); m.close(); serverForm(edit); };
       const del=$('#sf-del',m.el); if(del) del.onclick=async()=>{ if(!(await confirmBox('Delete '+edit.name+' forever?','Delete'))) return; delete db.servers[edit.id]; Object.values(db.users).forEach(u=>u.joined&&(u.joined=u.joined.filter(x=>x!==edit.id))); save(); m.close(); srvId='lounge'; renderAll(); };
     }
-    $('#sf-go',m.el).onclick=()=>{
+    const splitCh=(v,max)=>[...new Set(v.split(',').map(x=>x.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-')).filter(Boolean))].slice(0,max);
+    const lockKeys=()=>[...splitCh($('#sf-c',m.el).value,10).map(c=>['t:'+c,'# '+c]),...splitCh($('#sf-v',m.el).value,5).map(c=>['v:'+c,'🔊 '+c])];
+    const paintLocks=()=>{ const box=$('#sf-locks',m.el); if(!box) return;
+      box.innerHTML=lockKeys().map(([k,l])=>{ const was=s.locks&&s.locks[k]&&!cleared[k];
+        return `<div class="row" style="flex-wrap:nowrap;align-items:center"><span style="min-width:120px;font-weight:700">${was?'🔒 ':''}${esc(l)}</span><input class="input grow" type="password" data-lk="${esc(k)}" value="${esc(typed[k]||'')}" placeholder="${was?'Locked (blank keeps the same code)':'No lock'}" maxlength="20" autocomplete="new-password">${was?`<button class="btn sm" data-ul="${esc(k)}" type="button">Remove lock</button>`:''}</div>`; }).join('')||'<span class="tiny muted">Add a channel first.</span>';
+      $$('[data-lk]',box).forEach(i=>i.oninput=()=>{ typed[i.dataset.lk]=i.value; });
+      $$('[data-ul]',box).forEach(b=>b.onclick=()=>{ cleared[b.dataset.ul]=true; delete typed[b.dataset.ul]; paintLocks(); }); };
+    paintLocks(); $('#sf-c',m.el).addEventListener('input',paintLocks); $('#sf-v',m.el).addEventListener('input',paintLocks);
+    $('#sf-go',m.el).onclick=async()=>{
       const name=$('#sf-n',m.el).value.trim(); if(name.length<2) return $('#sf-err',m.el).textContent='Give your server a name.';
       if(moderateText(name).flagged) return $('#sf-err',m.el).textContent='That name isn\'t allowed.';
-      const chans=$('#sf-c',m.el).value.split(',').map(x=>x.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-')).filter(Boolean).slice(0,10);
-      const data={name,icon:$('#sf-i',m.el).value.trim()||'⭐',channels:chans.length?chans:['general'],rules:$('#sf-r',m.el).value.trim(),filter:$('#sf-f',m.el).value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),slow:clamp(parseInt($('#sf-s',m.el).value)||0,0,60),public:$('#sf-p',m.el).checked};
+      const chans=splitCh($('#sf-c',m.el).value,10), voice=splitCh($('#sf-v',m.el).value,5);
+      const bad=Object.entries(typed).find(([k,v])=>v.trim()&&v.trim().length<3); if(bad) return $('#sf-err',m.el).textContent='Passcodes need at least 3 characters.';
+      const id=edit?edit.id:'s_'+uid(), locks={};
+      if(canLock) for(const [k] of lockKeys()){ const code=(typed[k]||'').trim(); if(code) locks[k]=await Locks.hash(id,k,code); else if(s.locks&&s.locks[k]&&!cleared[k]) locks[k]=s.locks[k]; }
+      const data={name,icon:$('#sf-i',m.el).value.trim()||'⭐',channels:chans.length?chans:['general'],voice,locks,rules:$('#sf-r',m.el).value.trim(),filter:$('#sf-f',m.el).value.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),slow:clamp(parseInt($('#sf-s',m.el).value)||0,0,60),public:$('#sf-p',m.el).checked};
       if(edit){ Object.assign(edit,data); }
-      else { const id='s_'+uid(); db.servers[id]={id,...data,owner:me().name,mods:[],banned:[],muted:{},members:[me().name],bots:[],code:Math.random().toString(36).slice(2,8).toUpperCase(),created:Date.now()}; me().joined.push(id); srvId=id; chan=null; toast('Server created! Invite code: '+db.servers[id].code,'good'); }
+      else { db.servers[id]={id,...data,owner:me().name,mods:[],banned:[],muted:{},members:[me().name],bots:[],code:Math.random().toString(36).slice(2,8).toUpperCase(),created:Date.now()}; me().joined.push(id); srvId=id; chan=null; toast('Server created! Invite code: '+db.servers[id].code,'good'); }
       save(); m.close(); renderAll();
     };
   }
@@ -1006,12 +1034,17 @@ Views.chat=(el)=>{
     chan=chan&&s.channels.includes(chan)?chan:s.channels[0];
     renderServers();
     const reps=db.reports.filter(r=>r.server===s.id).length;
+    const lockIc=k=>Locks.of(s,k)?(Locks.open(s,k)?' 🔓':' 🔒'):'';
     $('#c-chan',el).innerHTML=`<div class="row between"><b>${esc(s.icon)} ${esc(s.name)}</b></div><div class="tiny muted">${esc(s.rules||'')}</div>
-      ${s.channels.map(c=>`<div class="chan ${c===chan?'on':''}" data-c="${c}"># ${esc(c)}</div>`).join('')}
+      <div class="tiny muted" style="margin-top:6px;font-weight:800">TEXT</div>
+      ${s.channels.map(c=>`<div class="chan ${c===chan?'on':''}" data-c="${c}"># ${esc(c)}${lockIc('t:'+c)}</div>`).join('')}
+      ${voiceList(s).length?`<div class="tiny muted" style="margin-top:8px;font-weight:800">VOICE</div>${voiceList(s).map(v=>`<div class="chan vchan ${Voice.isIn(s.id,v)?'on':''}" data-vc="${esc(v)}" title="${Voice.isIn(s.id,v)?'You are here':'Click to join voice'}">🔊 ${esc(v)}${lockIc('v:'+v)}</div><div class="vocc" data-vocc="${Voice.key(s.id,v)}"></div>`).join('')}`:''}
       <div style="flex:1"></div>${mod?`<button class="btn sm" id="c-set">⚙️ Settings</button><button class="btn sm" id="c-rep">🚩 Reports (${reps})</button>`:''}
       ${s.code?`<span class="tiny">Invite: <b>${esc(s.code)}</b></span>`:''}${s.slow?`<span class="tiny">🐢 Slow mode ${s.slow}s</span>`:''}
       ${s.owner!==u.name?'<button class="btn sm ghost" id="c-leave">Leave server</button>':''}`;
     $$('[data-c]',$('#c-chan',el)).forEach(d=>d.onclick=()=>{ chan=d.dataset.c; renderAll(); });
+    $$('[data-vc]',$('#c-chan',el)).forEach(d=>d.onclick=async()=>{ const v=d.dataset.vc; if(Voice.isIn(s.id,v)) return; await Voice.join(s,v); renderAll(true); });
+    Voice.watchServer(s);
     $('#c-set',el)&&($('#c-set',el).onclick=()=>serverForm(s)); $('#c-rep',el)&&($('#c-rep',el).onclick=()=>reportsModal(s));
     $('#c-leave',el)&&($('#c-leave',el).onclick=async()=>{ if(!(await confirmBox('Leave '+s.name+'?','Leave'))) return; u.joined=u.joined.filter(x=>x!==s.id); save(); srvId=u.joined[0]||'lounge'; if(!u.joined.length){u.joined=['lounge'];save();} renderAll(); });
     const people=[...new Set([s.owner,...(s.mods||[]),...(s.bots||[]),...(s.members||[])])].filter(n=>n!=='Quizzle'&&!(s.banned||[]).includes(n));
@@ -1019,6 +1052,7 @@ Views.chat=(el)=>{
       return `<div class="mem" data-m="${esc(n)}" style="cursor:pointer"><span class="dot ${on?'on':''}"></span>${skinHTML(sk,24)}<span class="grow">${esc(n)}</span>${s.owner===n?'👑':(s.mods||[]).includes(n)?'🛡️':''}${s.muted&&s.muted[n]>Date.now()?'🔇':''}</div>`}).join('')}`;
     $$('[data-m]',$('#c-mem',el)).forEach(d=>d.onclick=()=>memberModal(d.dataset.m));
     const room='srv:'+s.id+':'+chan;
+    if(!Locks.open(s,'t:'+chan)){ chat&&chat.destroy(); chat=null; Locks.screen($('#c-main',el),s,'t:'+chan,'#'+chan,()=>renderAll()); return; }
     if(keepChat&&chat&&chat.room===room){ chat.render(); return; }
     chat&&chat.destroy();
     const online=[];
@@ -1030,7 +1064,7 @@ Views.chat=(el)=>{
     $('[data-x]',m.el).onclick=()=>{c.destroy();m.close();}; }
   window.openDM=openDM;
   renderAll();
-  return ()=>{ T.clear(); chat&&chat.destroy(); };
+  return ()=>{ T.clear(); chat&&chat.destroy(); Voice.unwatch(); };
 };
 ;
 /* ============ NET: Firebase auth, cloud saves, shared chat/servers, presence, Giphy ============ */
@@ -1385,7 +1419,7 @@ Views.memoryrun=(el)=>{
     return [0];
   }
   async function round(){
-    size=level>=8?7:level>=5?6:5; g.style.gridTemplateColumns=`repeat(${size},54px)`;
+    size=level>=8?7:level>=5?6:5; g.style.gridTemplateColumns=`repeat(${size},minmax(0,1fr))`; g.style.width=`min(100%,${size*60}px)`;
     g.innerHTML=Array.from({length:size*size},(_,i)=>`<div data-i="${i}"></div>`).join('');
     path=makePath(2+level); step=0; accepting=false; msg.textContent='Watch the path...'; $('#mr-l',el).textContent='Level '+level;
     const cells=$$('div',g); await sleep(600);
@@ -2507,7 +2541,7 @@ MP.joinCode=async code=>{
   const r=v&&Object.values(v).filter(x=>x.status==='lobby').sort((a,b)=>(b.created||0)-(a.created||0))[0];
   if(!r) return toast('No open game with that code','bad'); MP.join(r.id);
 };
-MP.start=id=>RR(id).transaction(r=>{
+MP.start=id=>{ MP.startErr=null; try{ return RR(id).transaction(r=>{ try{
   if(!r) return r; if(r.status!=='lobby'||r.hostUid!==Net.uid) return;
   const G=MP.games[r.game]; const ps=Object.entries(r.players||{}).filter(([,p])=>p.name&&p.online!==false).sort((a,b)=>a[1].joined-b[1].joined);
   if(ps.length<G.min) return;
@@ -2515,7 +2549,7 @@ MP.start=id=>RR(id).transaction(r=>{
   const p=ps.map(([uid,x])=>({uid,name:x.name,skin:x.skin}));
   const S=G.init(p.length,r.opts||{},p); S.g=r.game; S.p=p; S.v=0;
   r.state=JSON.stringify(S); r.status='play'; r.sc=null; return r;
-},null,false);
+  }catch(e){ console.error('start',e); MP.startErr=e; return; } },null,false); }catch(e){ console.error('start',e); return Promise.reject(e); } };
 MP.act=(id,a,seat)=>RR(id+'/state').transaction(str=>{
   if(str==null) return str; const S=JSON.parse(str); if(!S||S.over) return;
   const G=MP.games[S.g], s=a.as!=null?a.as:seat; let ok;
@@ -2592,9 +2626,10 @@ Views.room=(el,id)=>{
       <button class="btn sm" id="rm-copy">🔗 Copy invite link</button>
       <div class="card" style="width:100%;padding:10px"><b>Invite friends</b> <span class="tiny muted">(online now)</span><div class="row" style="margin-top:6px">${fr.length?fr.map(f=>`<button class="btn sm" data-inv="${esc(f)}">✉️ ${esc(f)}</button>`).join(''):'<span class="tiny muted">No friends online right now. Share the code or link instead.</span>'}</div></div>`;
     const st=$('#rm-start',main); st&&(st.onclick=()=>{ st.disabled=true; st.textContent='Starting...';
-      const tryStart=(n)=>MP.start(id).then(r=>{ if(!r.committed){ toast('Couldn\'t start. Make sure enough players are online.','bad'); lobby(); } })
+      const tryStart=(n)=>MP.start(id).then(r=>{ if(!r.committed){ toast(MP.startErr?'Couldn\'t start: '+MP.startErr.message:'Couldn\'t start. Make sure enough players are online.','bad'); lobby(); } })
         .catch(e=>{ if(n<2) return setTimeout(()=>tryStart(n+1),400); toast('Couldn\'t start: '+e.message,'bad'); lobby(); });
-      tryStart(0); });
+      tryStart(0);
+      setTimeout(()=>{ if(alive&&room&&room.status==='lobby'&&st.isConnected&&st.disabled){ toast('Starting took too long. Try again.','bad'); lobby(); } },12000); });
     $('#rm-copy',main).onclick=async()=>{ const link=location.origin+location.pathname+'#join='+room.code; try{ await navigator.clipboard.writeText(link); toast('Invite link copied!','good'); }catch(e){ promptBox('Copy this link',link); } };
     $$('[data-inv]',main).forEach(b=>b.onclick=()=>{ b.disabled=true; MP.invite(id,b.dataset.inv,G.name); });
   }
@@ -2676,12 +2711,28 @@ hostSetup=function(set){
     <label class="grow hidden" id="hs-time-w">Time limit<select id="hs-time"><option value="90">1.5 min</option><option value="150" selected>2.5 min</option><option value="240">4 min</option></select></label></div>
     <label class="row" style="flex-direction:row"><input type="checkbox" id="hs-shuf" checked> Shuffle questions and answers</label>
     <label class="row" style="flex-direction:row"><input type="checkbox" id="hs-pub" checked> Public (shows in the public games list)</label>
+    <div class="card col" style="padding:10px;background:var(--paper)"><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label class="grow">🎵 Music<select id="hs-mus">
+      <option value="groove">Quizzle Groove (default)</option><option value="chill">Chill Thinking</option><option value="rush">Arcade Rush</option><option value="mp3">⬆️ Upload my own MP3</option><option value="none">No music</option></select></label>
+      <button class="btn sm" id="hs-prev" type="button">▶ Preview</button></div>
+      <div id="hs-mp3w" class="col hidden"><input type="file" id="hs-mp3" accept=".mp3,audio/mpeg,audio/mp3"><span class="tiny muted">MP3 up to 4 MB. Everyone in your game hears it, and it's deleted when you leave.</span></div>
+      <div class="tiny" id="hs-prog"></div></div>
     <p class="tiny muted">Share the game code so people can join. You can start alone to practice. Spins are only for winning against other players.</p>
     <button class="btn pri big" id="hs-go">Open lobby</button></div>`);
   $('#hs-mode',m.el).onchange=e=>{ const g=e.target.value==='gold'; $('#hs-goal-w',m.el).classList.toggle('hidden',g); $('#hs-time-w',m.el).classList.toggle('hidden',!g); };
-  $('#hs-go',m.el).onclick=()=>{ const mode=$('#hs-mode',m.el).value, goal=+$('#hs-goal',m.el).value, time=+$('#hs-time',m.el).value;
+  const mus=$('#hs-mus',m.el), mp3=$('#hs-mp3',m.el), prog=$('#hs-prog',m.el);
+  mus.value=me().settings.quizMusic||'groove';
+  const showMp3=()=>$('#hs-mp3w',m.el).classList.toggle('hidden',mus.value!=='mp3'); showMp3();
+  mus.onchange=()=>{ showMp3(); Music.stop(); };
+  $('#hs-prev',m.el).onclick=()=>Music.preview(mus.value,mp3.files[0]);
+  $('#hs-go',m.el).onclick=async()=>{ const mode=$('#hs-mode',m.el).value, goal=+$('#hs-goal',m.el).value, time=+$('#hs-time',m.el).value, btn=$('#hs-go',m.el);
+    Music.stop(); let music={type:mus.value};
+    if(mus.value==='mp3'){ const f=mp3.files[0]; if(!f) return toast('Choose an MP3 file, or pick a different music option.','bad');
+      btn.disabled=true; btn.textContent='Uploading music...';
+      try{ music=await Music.upload(f,p=>prog.textContent=`Uploading music... ${Math.round(p*100)}%`); }
+      catch(e){ btn.disabled=false; btn.textContent='Open lobby'; prog.textContent=''; return toast(/permission/i.test(e.message)?'Firebase blocked the upload.':e.message,'bad'); } }
+    me().settings.quizMusic=mus.value; save();
     const s=clean({title:set.title,icon:set.icon,color:set.color,questions:set.questions.map(q=>({q:q.q,a:q.a,c:q.c,t:q.t||20,img:q.img||''}))});
-    MP.create('quiz',{max:+$('#hs-n',m.el).value,public:$('#hs-pub',m.el).checked,cfg:{set:s,mode,goal,time,shuffle:$('#hs-shuf',m.el).checked,label:set.title+' · '+(mode==='race'?'Speed Race':'Treasure Hunt')}}); };
+    MP.create('quiz',{max:+$('#hs-n',m.el).value,public:$('#hs-pub',m.el).checked,cfg:{set:s,mode,goal,time,music,shuffle:$('#hs-shuf',m.el).checked,label:set.title+' · '+(mode==='race'?'Speed Race':'Treasure Hunt')}}); };
 };
 const _playView=Views.play;
 Views.play=el=>{ _playView(el);
@@ -2801,7 +2852,7 @@ MP.games.quiz={name:'Question Game',icon:'🎯',min:1,max:30,cat:'quiz',
     if(!L.started){ L.started=true; quizRun(L); } }
 };
 function quizRun(L){
-  const ids=[]; let qTimer=null, alive=true; L.stop=()=>{ alive=false; ids.forEach(clearTimeout); clearInterval(qTimer); clearInterval(L.clock); };
+  const ids=[]; let qTimer=null, alive=true; L.stop=()=>{ alive=false; ids.forEach(clearTimeout); clearInterval(qTimer); clearInterval(L.clock); Music.stop(); };
   const later=(f,ms)=>ids.push(setTimeout(()=>alive&&f(),ms));
   const X=()=>L.x, o=X().room.opts, set=o.set, my=RR(X().id+'/sc/'+X().seat);
   const prep=()=>{ const list=set.questions.map(q=>{ const ans=(q.a||[]).map((t,i)=>({t,ok:i===q.c})).filter(a=>String(a.t||'').trim()); return {...q,ans:o.shuffle?shuffle(ans):ans}; }); return o.shuffle?shuffle(list):list; };
@@ -2840,7 +2891,7 @@ function quizRun(L){
       else if(r<.38){ out.textContent='📦 Empty chest.'; }
       else { const g=pick([10,15,20,25,30,40,50,75,100]); await add('s',g); out.textContent=`🪙 +${g} gold`; }
       sfx('coin'); later(ask,1000); }); }
-  my.update({s:0,c:0,a:0}).then(()=>countdown()).catch(e=>{ main().innerHTML='<p class="err">Couldn\'t join the scoreboard: '+esc(e.message)+'</p>'; });
+  Music.play(o.music||{type:'groove'}); my.update({s:0,c:0,a:0}).then(()=>countdown()).catch(e=>{ main().innerHTML='<p class="err">Couldn\'t join the scoreboard: '+esc(e.message)+'</p>'; });
 }
 ;
 /* ============ LIVE GAMES 2: Riftcards, Go Fish, Crazy Eights, Old Maid ============ */
@@ -2995,16 +3046,16 @@ MP.games.h_war={name:'War Royale',icon:'⚔️',min:2,max:10,cat:'party',
     const b=$('#w-f',x.hand); b&&(b.onclick=()=>act({t:'flip'})); } };
 
 /* ---- Hi-Lo Survival ---- */
-function hlResolve(S){ const live=liveSeats(S); live.forEach(i=>{ if(!S.g[i]) S.g[i]=pick(['hi','lo']); });
-  const nx=pick(deck52()), res=nx.r>S.cur.r?'hi':nx.r<S.cur.r?'lo':'eq', losers=res==='eq'?[]:live.filter(i=>S.g[i]!==res), r=survHit(S,losers);
-  S.lastG=S.g; S.g={}; S.last=lossMsg(S,r,losers,`Next card ${rl(nx.r)}${nx.s}. `+(res==='eq'?'Same rank! ':'')); S.cur=nx; if(!survEnd(S)){ S.rd++; S.dl=MP.now()+ROUND_MS; } }
+function hlResolve(S){ const live=liveSeats(S); live.forEach(i=>{ if(!S.gs[i]) S.gs[i]=pick(['hi','lo']); });
+  const nx=pick(deck52()), res=nx.r>S.cur.r?'hi':nx.r<S.cur.r?'lo':'eq', losers=res==='eq'?[]:live.filter(i=>S.gs[i]!==res), r=survHit(S,losers);
+  S.lastG=S.gs; S.gs={}; S.last=lossMsg(S,r,losers,`Next card ${rl(nx.r)}${nx.s}. `+(res==='eq'?'Same rank! ':'')); S.cur=nx; if(!survEnd(S)){ S.rd++; S.dl=MP.now()+ROUND_MS; } }
 MP.games.h_hilo={name:'Hi-Lo Survival',icon:'↕️',min:2,max:10,cat:'party',
-  init(n){ return {...survInit(n,2),cur:pick(deck52()),g:{},lastG:{}}; },
+  init(n){ return {...survInit(n,2),cur:pick(deck52()),gs:{},lastG:{}}; },
   apply(S,a,s){ if(a.t==='tick'){ if(MP.now()<S.dl) return false; hlResolve(S); return true; }
-    if(a.t!=='guess'||isOut(S,s)||S.g[s]||!['hi','lo'].includes(a.g)) return false; S.g[s]=a.g; if(liveSeats(S).every(i=>S.g[i])) hlResolve(S); return true; },
+    if(a.t!=='guess'||isOut(S,s)||S.gs[s]||!['hi','lo'].includes(a.g)) return false; S.gs[s]=a.g; if(liveSeats(S).every(i=>S.gs[i])) hlResolve(S); return true; },
   tick:survTick, onLeave:survLeave(hlResolve,'g'),
-  view(x){ const {S,seat,act}=x; survView(x,{seat:i=>S.g[i]?'<b>✅ locked in</b>':S.lastG&&S.lastG[i]?`<b>${S.lastG[i]==='hi'?'⬆️':'⬇️'}</b>`:'',mid:`<div class="row center">${pc(S.cur)}</div>`},
-    S.g[seat]?`<p>You guessed <b>${S.g[seat]==='hi'?'⬆️ higher':'⬇️ lower'}</b>. Waiting for everyone...</p>`:'<p>Will the next card be higher or lower?</p><div class="row"><button class="btn ok big" data-g="hi">⬆️ Higher</button><button class="btn bad big" data-g="lo">⬇️ Lower</button></div>');
+  view(x){ const {S,seat,act}=x; survView(x,{seat:i=>S.gs[i]?'<b>✅ locked in</b>':S.lastG&&S.lastG[i]?`<b>${S.lastG[i]==='hi'?'⬆️':'⬇️'}</b>`:'',mid:`<div class="row center">${pc(S.cur)}</div>`},
+    S.gs[seat]?`<p>You guessed <b>${S.gs[seat]==='hi'?'⬆️ higher':'⬇️ lower'}</b>. Waiting for everyone...</p>`:'<p>Will the next card be higher or lower?</p><div class="row"><button class="btn ok big" data-g="hi">⬆️ Higher</button><button class="btn bad big" data-g="lo">⬇️ Lower</button></div>');
     $$('[data-g]',x.hand).forEach(b=>b.onclick=()=>act({t:'guess',g:b.dataset.g})); } };
 
 /* ---- Speed 21 + Blackjack Battle ---- */
@@ -3015,7 +3066,7 @@ function bjResolve(S){ const live=liveSeats(S), v=i=>bjVal(S.hands[i]); let lose
   else { losers=live.filter(i=>v(i)>21); const ok=live.filter(i=>v(i)<=21); if(ok.length>1){ const mn=Math.min(...ok.map(v)); if(ok.some(i=>v(i)>mn)) losers.push(...ok.filter(i=>v(i)===mn)); } }
   const r=survHit(S,losers); S.prev={hands:S.hands,dealer:S.dealer}; S.last=lossMsg(S,r,losers,pre); if(!survEnd(S)){ S.rd++; bjDeal(S); } }
 function bjGame(mode,name,icon,lives){ return {name,icon,min:2,max:10,cat:'party',
-  init(n){ const S={...survInit(n,lives),mode}; bjDeal(S); return S; },
+  init(n,o,p){ const S={p,...survInit(n,lives),mode}; bjDeal(S); return S; },
   apply(S,a,s){ if(a.t==='tick'){ if(MP.now()<S.dl) return false; bjResolve(S); return true; }
     if(isOut(S,s)||S.done[s]||!S.hands[s]) return false;
     if(a.t==='hit'){ S.hands[s].push(pick(deck52())); if(bjVal(S.hands[s])>=21) S.done[s]=true; }
@@ -3053,6 +3104,111 @@ MP.games.h_snap={name:'Snap Rush',icon:'👏',min:2,max:6,cat:'party',
 /* ---- link party tables ---- */
 ['rift','fish'].forEach(k=>{ MP.games[k].desc=PARTY[k].desc; });
 Object.keys(HOUSE).forEach(k=>{ const G=MP.games['h_'+k]; if(G){ G.name=HOUSE[k].name; G.icon=HOUSE[k].icon; G.max=HOUSE[k].max; } });
+;
+/* =========================================================
+   Question game music: built-in tracks made with Web Audio,
+   plus custom MP3s the host uploads (shared through Firebase)
+   ========================================================= */
+const MUSIC_MEL={
+  groove:[72,0,0,74,0,76,0,0,79,0,76,0,74,0,72,0, 71,0,0,74,0,79,0,0,74,0,71,0,67,0,0,0,
+          72,0,0,76,0,81,0,0,79,0,76,0,72,0,76,0, 77,0,76,0,74,0,72,0,69,0,72,0,74,0,0,0]
+};
+const TRACKS={
+  groove:{name:'Quizzle Groove',bpm:124,chords:[[60,64,67],[55,59,62],[57,60,64],[53,57,60]],
+    play(M,ch,i,t,spb,s){ if(i%4===0) M.kick(t,.9); if(i%4===2) M.hat(t,.22);
+      if(i===0||i===6||i===8||i===14) M.note(ch[0]-24,t,spb*1.8,'triangle',.5);
+      const arp=[0,1,2,1,0,2,1,2]; if(i%2===0) M.note(ch[arp[(i/2)%8]]+12,t,spb*1.5,'square',.1);
+      const mel=MUSIC_MEL.groove[s%64]; if(mel) M.note(mel,t,spb*2.5,'triangle',.26); }},
+  chill:{name:'Chill Thinking',bpm:80,chords:[[57,60,64,67],[53,57,60,64],[48,55,59,64],[55,59,62,65]],
+    play(M,ch,i,t,spb){ if(i===0){ ch.forEach(n=>M.note(n,t,spb*15,'sine',.1)); M.note(ch[0]-12,t,spb*14,'triangle',.32); }
+      if(i===0||i===10) M.kick(t,.45); if(i%4===2) M.hat(t,.07);
+      if(i%3===0) M.note(ch[Math.floor(i/3)%ch.length]+12,t,spb*2,'triangle',.1); }},
+  rush:{name:'Arcade Rush',bpm:150,chords:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],
+    play(M,ch,i,t,spb){ if(i%4===0) M.kick(t,1); if(i%2===1) M.hat(t,.18);
+      M.note(ch[0]-12+(i%2?12:0),t,spb*.9,'square',.14);
+      if(i%4===0||i%4===3) M.note(ch[(i>>2)%3]+24,t,spb*1.2,'square',.07); }}
+};
+
+const Music={ ctx:null, master:null, timer:null, step:0, next:0, audio:null, want:null, cache:{}, mine:new Set(), noise:null,
+  enabled(){ const u=me(); return !(u&&u.settings&&u.settings.music===false); },
+  vol(){ const u=me(); const v=u&&u.settings?u.settings.volume:.5; return v==null?.5:v; },
+  ensureCtx(){ if(!this.ctx){ const C=window.AudioContext||window.webkitAudioContext; if(!C) return null; this.ctx=new C(); }
+    if(this.ctx.state==='suspended') this.ctx.resume().catch(()=>{}); return this.ctx; },
+  unlockLater(){ if(this._ul) return; this._ul=true;
+    const f=()=>{ this._ul=false; document.removeEventListener('pointerdown',f,true); if(this.ctx) this.ctx.resume().catch(()=>{}); if(this.audio&&this.audio.paused) this.audio.play().catch(()=>{}); };
+    document.addEventListener('pointerdown',f,true); },
+
+  async play(m){ m=m&&m.type?m:{type:'groove'}; this.stop(true); this.want=m; this.showBtn();
+    if(m.type==='none'||!this.enabled()) return;
+    if(m.type==='mp3'){
+      try{ const url=await this.load(m); if(this.want!==m||!this.enabled()) return; this.playUrl(url); return; }
+      catch(e){ console.warn('music',e); if(this.want!==m) return; toast('Couldn\'t load the host\'s music, so the default is playing.','bad'); return this.synth('groove'); } }
+    this.synth(m.type); },
+  playUrl(url){ const a=new Audio(url); a.loop=true; a.volume=Math.min(1,this.vol()*.6); this.audio=a; a.play().catch(()=>this.unlockLater()); },
+  stop(keepWant){ clearInterval(this.timer); this.timer=null; clearTimeout(this.pt);
+    if(this.master){ const g=this.master; try{ g.gain.setTargetAtTime(0,this.ctx.currentTime,.05); }catch(e){} setTimeout(()=>{ try{ g.disconnect(); }catch(e){} },400); this.master=null; }
+    if(this.audio){ this.audio.pause(); this.audio=null; }
+    if(!keepWant){ this.want=null; this.hideBtn(); } },
+
+  synth(id){ const T=TRACKS[id]||TRACKS.groove, c=this.ensureCtx(); if(!c) return; if(c.state==='suspended') this.unlockLater();
+    const g=c.createGain(); g.gain.value=this.vol()*.11; g.connect(c.destination); this.master=g; this.step=0; this.next=c.currentTime+.1;
+    const spb=60/T.bpm/4;
+    this.timer=setInterval(()=>{ if(!this.master) return; while(this.next<c.currentTime+.25){
+      const s=this.step, ch=T.chords[Math.floor(s/16)%T.chords.length]; try{ T.play(this,ch,s%16,this.next,spb,s); }catch(e){}
+      this.next+=spb; this.step++; } },60); },
+  note(n,t,d,type,v){ const c=this.ctx, o=c.createOscillator(), e=c.createGain(); o.type=type; o.frequency.value=440*Math.pow(2,(n-69)/12);
+    e.gain.setValueAtTime(.0001,t); e.gain.exponentialRampToValueAtTime(v,t+.01); e.gain.exponentialRampToValueAtTime(.0001,t+d);
+    o.connect(e); e.connect(this.master); o.start(t); o.stop(t+d+.05); },
+  hat(t,v){ const c=this.ctx; if(!this.noise){ const b=c.createBuffer(1,Math.floor(c.sampleRate*.05),c.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; this.noise=b; }
+    const s=c.createBufferSource(), f=c.createBiquadFilter(), e=c.createGain(); s.buffer=this.noise; f.type='highpass'; f.frequency.value=7000;
+    e.gain.setValueAtTime(v,t); e.gain.exponentialRampToValueAtTime(.0001,t+.04); s.connect(f); f.connect(e); e.connect(this.master); s.start(t); },
+  kick(t,v){ const c=this.ctx, o=c.createOscillator(), e=c.createGain(); o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(45,t+.12);
+    e.gain.setValueAtTime(v,t); e.gain.exponentialRampToValueAtTime(.0001,t+.15); o.connect(e); e.connect(this.master); o.start(t); o.stop(t+.2); },
+
+  /* custom MP3: split into chunks so it fits in the realtime database */
+  async upload(file,onProg){
+    if(!/audio|mpeg|mp3/i.test(file.type)&&!/\.mp3$/i.test(file.name)) throw new Error('Pick an MP3 file.');
+    if(file.size>4*1024*1024) throw new Error('That file is too big. Use an MP3 under 4 MB.');
+    const buf=new Uint8Array(await file.arrayBuffer()), CH=240*1024, n=Math.ceil(buf.length/CH), id='m_'+uid(), ref=FD.ref('games/music/'+id);
+    ref.onDisconnect().remove();
+    await ref.child('meta').set({n,type:file.type||'audio/mpeg',name:file.name.slice(0,60),by:Net.uid,at:firebase.database.ServerValue.TIMESTAMP});
+    for(let i=0;i<n;i++){ const part=buf.subarray(i*CH,(i+1)*CH); let s=''; for(let j=0;j<part.length;j+=0x8000) s+=String.fromCharCode.apply(null,part.subarray(j,j+0x8000));
+      await ref.child('c/'+i).set(btoa(s)); onProg&&onProg((i+1)/n); }
+    this.mine.add(id); this.cache[id]=URL.createObjectURL(file);
+    return {type:'mp3',id,name:file.name.slice(0,60)}; },
+  async load(m){ if(this.cache[m.id]) return this.cache[m.id];
+    const ref=FD.ref('games/music/'+m.id), meta=(await ref.child('meta').once('value')).val(); if(!meta) throw new Error('Music not found');
+    const parts=await Promise.all(Array.from({length:meta.n},async(_,i)=>{ const s=(await ref.child('c/'+i).once('value')).val(); if(s==null) throw new Error('Music is incomplete');
+      const b=atob(s), a=new Uint8Array(b.length); for(let j=0;j<b.length;j++) a[j]=b.charCodeAt(j); return a; }));
+    return this.cache[m.id]=URL.createObjectURL(new Blob(parts,{type:meta.type||'audio/mpeg'})); },
+  cleanup(){ this.mine.forEach(id=>FD.ref('games/music/'+id).remove().catch(()=>{})); this.mine.clear(); },
+
+  preview(type,file){ this.stop(); this.want={type:'preview'};
+    if(type==='mp3'){ if(!file) return toast('Choose an MP3 first','bad'); this.playUrl(URL.createObjectURL(file)); }
+    else if(type!=='none') this.synth(type);
+    this.pt=setTimeout(()=>this.stop(),8000); },
+
+  showBtn(){ if(!this.want||['none','preview'].includes(this.want.type)) return this.hideBtn();
+    let b=$('#music-btn'); if(!b){ b=h('<button id="music-btn" class="btn sm" type="button" title="Turn game music on or off"></button>'); b.onclick=()=>this.toggle(); document.body.appendChild(b); }
+    b.textContent=this.enabled()?'🎵 Music on':'🔇 Music off'; },
+  hideBtn(){ const b=$('#music-btn'); if(b) b.remove(); },
+  toggle(){ const u=me(); u.settings.music=!this.enabled(); save(); const w=this.want; if(this.enabled()) this.play(w); else this.stop(true); this.showBtn(); }
+};
+
+/* leaving a game stops the music and deletes any MP3 you uploaded */
+const _goMusic=go;
+go=function(name){ const from=currentView, r=_goMusic.apply(this,arguments);
+  if(from==='room'&&name!=='room'){ Music.stop(); Music.cleanup(); } return r; };
+/* volume slider changes apply right away */
+const _applyMusic=applySettings;
+applySettings=function(){ const r=_applyMusic.apply(this,arguments);
+  if(Music.master) Music.master.gain.value=Music.vol()*.11; if(Music.audio) Music.audio.volume=Math.min(1,Music.vol()*.6); return r; };
+/* Settings: music on/off */
+const _settingsMusic=Views.settings;
+Views.settings=function(el){ const r=_settingsMusic.apply(this,arguments); const snd=$('#st-snd',el);
+  if(snd){ const lab=h(`<label class="row" style="flex-direction:row"><input type="checkbox" id="st-mus" ${Music.enabled()?'checked':''}> Music in question games</label>`);
+    snd.closest('label').after(lab); $('#st-mus',lab).onchange=e=>{ me().settings.music=e.target.checked; save(); if(Music.want){ e.target.checked?Music.play(Music.want):Music.stop(true); Music.showBtn(); } }; }
+  return r; };
 ;
 /* =========================================================
    Staff: Owner + Moderator modes
@@ -3253,6 +3409,122 @@ Chat.mount=function(container,room,o={}){
 /* Start listening once logged in */
 const _startAppStaff=startApp;
 startApp=function(){ _startAppStaff(); Staff.start(); };
+;
+/* =========================================================
+   Voice channels (WebRTC, peer to peer, signalled through Firebase)
+   and passcode-locked channels
+   ========================================================= */
+
+/* ---------- Passcode locks ---------- */
+const Locks={
+  store(){ try{ return JSON.parse(localStorage.getItem('qz_unlock')||'{}'); }catch(e){ return {}; } },
+  async hash(sid,k,code){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('quizzle|'+sid+'|'+k+'|'+code));
+    return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); },
+  of(s,k){ return s&&s.id!=='lounge'&&s.locks&&s.locks[k]||null; },
+  bypass(s){ const n=me().name; return s.owner===n||isMod(s,n)||(typeof Staff!=='undefined'&&Staff.isStaff()); },
+  open(s,k){ const h=this.of(s,k); if(!h||this.bypass(s)) return true; return this.store()[s.id+'|'+k]===h; },
+  async tryCode(s,k,code){ const h=await this.hash(s.id,k,code); if(h!==this.of(s,k)) return false;
+    const st=this.store(); st[s.id+'|'+k]=h; localStorage.setItem('qz_unlock',JSON.stringify(st)); return true; },
+  ask(s,k,label){ return new Promise(res=>{ let done=false;
+    const m=modal(`<h3>🔒 ${esc(label)} is locked</h3><p class="muted">Ask the server owner for the passcode.</p><input class="input" type="password" placeholder="Passcode" autocomplete="off" maxlength="20"><div class="err" data-e></div>
+      <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Unlock</button></div>`,{onClose:()=>{ if(!done) res(false); }});
+    const inp=$('input',m.el), err=$('[data-e]',m.el); inp.focus();
+    const go=async()=>{ if(!inp.value) return; if(await this.tryCode(s,k,inp.value)){ done=true; sfx('win'); res(true); m.close(); } else { sfx('lose'); err.textContent='Wrong passcode.'; inp.select(); } };
+    $('[data-y]',m.el).onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter') go(); }; $('[data-n]',m.el).onclick=()=>m.close(); }); },
+  /* lock screen shown in place of a locked text channel */
+  screen(box,s,k,label,onOpen){
+    box.innerHTML=`<div class="card col" style="height:100%;align-items:center;justify-content:center;text-align:center;gap:10px"><div style="font-size:3em">🔒</div><h2 style="margin:0">${esc(label)} is locked</h2>
+      <p class="muted" style="margin:0">Enter the passcode to read and send messages here.</p>
+      <div class="row" style="flex-wrap:nowrap"><input class="input" type="password" placeholder="Passcode" autocomplete="off" maxlength="20" style="max-width:200px"><button class="btn pri">Unlock</button></div><div class="err"></div></div>`;
+    const inp=$('input',box), err=$('.err',box);
+    const go=async()=>{ if(!inp.value) return; if(await this.tryCode(s,k,inp.value)){ sfx('win'); onOpen(); } else { sfx('lose'); err.textContent='Wrong passcode.'; inp.select(); } };
+    $('button',box).onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter') go(); }; }
+};
+
+/* ---------- Voice ---------- */
+const DEFAULT_VOICE={lounge:['hangout','gaming'],arcade:['game-night'],study:['study-room']};
+const voiceList=s=>{ if(!s) return []; const v=Array.isArray(s.voice)?s.voice:s.voice?Object.values(s.voice):null; return v||DEFAULT_VOICE[s.id]||[]; };
+const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']}]};
+
+const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, chain:Promise.resolve(), occ:{}, watchers:[], wsig:'',
+  key(sid,v){ return Net.key('vc:'+sid+':'+v); },
+  isIn(sid,v){ return this.room===this.key(sid,v); },
+  async join(s,v){
+    const key=this.key(s.id,v); if(this.room===key) return;
+    const st=typeof Staff!=='undefined'?Staff.mine():{}; if(st.banned) return; if(st.muted) return toast('You\'re timed out, so you can\'t join voice right now.','bad');
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection) return toast('Voice chat doesn\'t work in this browser.','bad');
+    if(!Locks.open(s,'v:'+v)&&!(await Locks.ask(s,'v:'+v,'🔊 '+v))) return;
+    let stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); }
+    catch(e){ return toast(e.name==='NotAllowedError'?'Quizzle needs microphone access for voice. Click the icon in the address bar and allow the microphone.':'Couldn\'t use your microphone: '+e.message,'bad'); }
+    await this.leave(true);
+    this.stream=stream; this.muted=false; this.room=key; this.label=v+' · '+s.name;
+    const base=this.base=FD.ref('voice/'+key);
+    try{
+      const sig=base.child('sig/'+Net.uid); await sig.remove(); sig.onDisconnect().remove();
+      const meRef=this.meRef=base.child('members/'+Net.uid); meRef.onDisconnect().remove();
+      const existing=(await base.child('members').once('value')).val()||{};
+      await meRef.set({name:me().name,skin:me().equipped,muted:false,at:firebase.database.ServerValue.TIMESTAMP});
+      const onSig=x=>{ const m=x.val(); x.ref.remove().catch(()=>{}); if(m) this.chain=this.chain.then(()=>this.signal(m)).catch(e=>console.warn('voice',e)); };
+      sig.on('child_added',onSig); this.refs.push([sig,'child_added',onSig]);
+      const mem=base.child('members'); const onRem=x=>{ if(x.key!==Net.uid) this.drop(x.key); else if(this.room===key) this.leave(); };
+      mem.on('child_removed',onRem); this.refs.push([mem,'child_removed',onRem]);
+      Object.entries(existing).forEach(([u,p])=>{ if(u!==Net.uid) this.call(u,p.name).catch(e=>console.warn('voice call',e)); });
+    }catch(e){ toast('Couldn\'t join voice: '+(/permission/i.test(e.message)?'your Firebase rules need the "voice" part (see the setup steps).':e.message),'bad'); return this.leave(true); }
+    this.bar(); sfx('pop'); toast('🔊 Joined '+v,'good');
+  },
+  peer(u,name){ if(this.peers[u]){ if(name) this.peers[u].name=name; return this.peers[u]; }
+    const pc=new RTCPeerConnection(ICE), P={pc,name:name||'',audio:null,q:[]}; this.peers[u]=P;
+    this.stream.getTracks().forEach(t=>pc.addTrack(t,this.stream));
+    pc.onicecandidate=e=>{ if(e.candidate) this.send(u,{t:'ice',c:JSON.stringify(e.candidate)}); };
+    pc.ontrack=e=>{ if(!P.audio){ P.audio=document.createElement('audio'); P.audio.autoplay=true; P.audio.setAttribute('playsinline',''); P.audio.style.display='none'; document.body.appendChild(P.audio); }
+      P.audio.srcObject=e.streams[0]; P.audio.play().catch(()=>this.needTap()); };
+    pc.onconnectionstatechange=()=>{ if(pc.connectionState==='failed'){ toast('Couldn\'t connect voice with '+(P.name||'a player')+'. Their network may block it.','bad'); } };
+    return P; },
+  async call(u,name){ const P=this.peer(u,name); const o=await P.pc.createOffer(); await P.pc.setLocalDescription(o); this.send(u,{t:'offer',sdp:o.sdp,name:me().name}); },
+  async flushIce(P){ const q=P.q; P.q=[]; for(const c of q) await P.pc.addIceCandidate(c).catch(()=>{}); },
+  async signal(m){ if(!this.room||!this.stream) return; const u=m.from; if(!u||u===Net.uid) return;
+    if(m.t==='offer'){ const P=this.peer(u,m.name);
+      if(P.pc.signalingState==='have-local-offer'){ if(Net.uid<u) return; await P.pc.setLocalDescription({type:'rollback'}); }
+      await P.pc.setRemoteDescription({type:'offer',sdp:m.sdp}); const a=await P.pc.createAnswer(); await P.pc.setLocalDescription(a); this.send(u,{t:'answer',sdp:a.sdp}); await this.flushIce(P); }
+    else if(m.t==='answer'){ const P=this.peers[u]; if(P&&P.pc.signalingState==='have-local-offer'){ await P.pc.setRemoteDescription({type:'answer',sdp:m.sdp}); await this.flushIce(P); } }
+    else if(m.t==='ice'){ const P=this.peer(u); let c; try{ c=JSON.parse(m.c); }catch(e){ return; } if(P.pc.remoteDescription) await P.pc.addIceCandidate(c).catch(()=>{}); else P.q.push(c); } },
+  send(u,d){ if(this.base) this.base.child('sig/'+u).push({...d,from:Net.uid}).catch(e=>console.warn('voice send',e)); },
+  drop(u){ const P=this.peers[u]; if(!P) return; try{ P.pc.close(); }catch(e){} if(P.audio) P.audio.remove(); delete this.peers[u]; },
+  needTap(){ if(this.tapWait) return; this.tapWait=true; toast('🔊 Click anywhere to hear voice chat');
+    const go=()=>{ this.tapWait=false; Object.values(this.peers).forEach(P=>P.audio&&P.audio.play().catch(()=>{})); document.removeEventListener('click',go,true); };
+    document.addEventListener('click',go,true); },
+  toggleMute(){ if(!this.stream) return; this.muted=!this.muted; this.stream.getAudioTracks().forEach(t=>t.enabled=!this.muted);
+    this.meRef&&this.meRef.update({muted:this.muted}).catch(()=>{}); this.bar(); },
+  async leave(quiet){
+    if(!this.room) return; const was=this.label;
+    this.refs.forEach(([r,ev,cb])=>r.off(ev,cb)); this.refs=[];
+    Object.keys(this.peers).forEach(u=>this.drop(u));
+    if(this.stream) this.stream.getTracks().forEach(t=>t.stop()); this.stream=null;
+    const mr=this.meRef, base=this.base; this.room=null; this.meRef=null; this.base=null;
+    try{ if(mr){ mr.onDisconnect().cancel(); await mr.remove(); } if(base){ const sg=base.child('sig/'+Net.uid); sg.onDisconnect().cancel(); await sg.remove(); } }catch(e){}
+    const b=$('#voice-bar'); if(b) b.remove();
+    if(!quiet){ sfx('pop'); toast('Left voice'); }
+    this.paint();
+  },
+  bar(){ let b=$('#voice-bar'); if(!this.room){ if(b) b.remove(); return; }
+    if(!b){ b=h('<div id="voice-bar"></div>'); document.body.appendChild(b); }
+    const n=Object.keys(this.peers).length;
+    b.innerHTML=`<span class="vb-dot"></span><div class="vb-tx"><b>🔊 Voice connected</b><span>${esc(this.label)}${n?' · '+(n+1)+' here':''}</span></div>
+      <button class="btn sm ${this.muted?'bad':''}" data-vm title="${this.muted?'Unmute':'Mute'}">${this.muted?'🔇':'🎙️'}</button><button class="btn sm bad" data-vl title="Leave voice">📞</button>`;
+    $('[data-vm]',b).onclick=()=>this.toggleMute(); $('[data-vl]',b).onclick=()=>this.leave(); },
+  /* who is in each voice channel of the server you're looking at */
+  watchServer(s){ const list=voiceList(s), sig=s.id+'|'+list.join(','); if(this.wsig===sig){ this.paint(); return; }
+    this.unwatch(); this.wsig=sig;
+    list.forEach(v=>{ const k=this.key(s.id,v), r=FD.ref('voice/'+k+'/members'); const cb=x=>{ this.occ[k]=x.val()||{}; this.paint(); if(this.room===k) this.bar(); };
+      r.on('value',cb,e=>console.warn('voice watch',e)); this.watchers.push([r,cb]); }); },
+  unwatch(){ this.watchers.forEach(([r,cb])=>r.off('value',cb)); this.watchers=[]; this.wsig=''; },
+  paint(){ $$('[data-vocc]').forEach(d=>{ const o=this.occ[d.dataset.vocc]||{}, ch=d.previousElementSibling; if(ch) ch.classList.toggle('on',this.room===d.dataset.vocc);
+    d.innerHTML=Object.values(o).map(p=>`<div class="vperson">${skinHTML(p.skin||'blob',18)}<span class="grow">${esc(p.name)}</span>${p.muted?'🔇':''}</div>`).join(''); }); }
+};
+window.addEventListener('beforeunload',()=>{ if(Voice.meRef) Voice.meRef.remove(); });
+/* leave voice when you get timed out or banned */
+setInterval(()=>{ if(Voice.room&&typeof Staff!=='undefined'){ const m=Staff.mine(); if(m.muted||m.banned){ Voice.leave(true); toast('You were removed from voice.','bad'); } } },5000);
+const _logoutVoice=logout; logout=async function(){ await Voice.leave(true); return _logoutVoice.apply(this,arguments); };
 ;
 /* =========================================================
    Christmas snow, owner gifts and skin trading
