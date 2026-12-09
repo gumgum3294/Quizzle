@@ -101,6 +101,14 @@ label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:.9em}
 #toasts{position:fixed;right:16px;top:76px;z-index:300;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toast{background:var(--card);border:var(--line);border-radius:12px;box-shadow:var(--shadow);padding:10px 14px;font-weight:700;animation:tin .25s;max-width:320px}
 .toast.good{background:var(--ok);color:#fff}.toast.bad{background:var(--bad);color:#fff}.toast.gold{background:var(--gold);color:#1d1a2f}
+.toast.notif{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:10px;min-width:250px;padding:10px 8px 10px 12px;border-left:7px solid var(--pri);transition:transform .15s,opacity .2s}
+.toast.notif:hover{transform:translateX(-4px)}
+.toast.notif.out{opacity:0;transform:translateX(30px)}
+.nf-ic{font-size:1.6em;line-height:1}
+.nf-tx{display:flex;flex-direction:column;flex:1;min-width:0}
+.nf-tx span{font-weight:500;font-size:.88em;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nf-x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:.9em;align-self:flex-start;padding:2px 4px}
+.nf-x:hover{color:var(--ink)}
 @keyframes tin{from{transform:translateX(40px);opacity:0}}
 .modal-back{position:fixed;inset:0;background:rgba(20,16,40,.45);z-index:200;display:grid;place-items:center;padding:16px;animation:fade .15s}
 @keyframes fade{from{opacity:0}}
@@ -3344,9 +3352,51 @@ const Trades={ list:{}, refs:[],
 };
 Views.trades=el=>{ el.innerHTML='<p class="muted">Loading trades...</p>'; Trades.render(); };
 
-/* Trade button on profiles and the friends list */
-const _memberTrade=window.memberModal;
+/* ---------- Clickable notifications (top right) ---------- */
+function notify(icon,title,body,onClick){
+  const n=h(`<div class="toast notif" role="button" tabindex="0"><div class="nf-ic">${icon}</div><div class="nf-tx"><b>${esc(title)}</b><span>${esc(body)}</span></div><button class="nf-x" title="Dismiss">✕</button></div>`);
+  let gone=false; const close=()=>{ if(gone) return; gone=true; n.classList.add('out'); setTimeout(()=>n.remove(),200); };
+  n.onclick=e=>{ close(); if(!e.target.closest('.nf-x')&&onClick) onClick(); };
+  n.onkeydown=e=>{ if(e.key==='Enter') n.click(); };
+  $('#toasts').appendChild(n); sfx('pop'); setTimeout(close,8000);
+}
+
+/* new trade offers */
+Trades.seen=null;
+const _tradeBadge=Trades.badge;
+Trades.badge=function(){ _tradeBadge.call(this);
+  const inc=this.incoming();
+  if(this.seen===null){ this.seen=new Set(inc.map(([id])=>id));
+    if(inc.length) notify('🔁',inc.length===1?'Trade from '+inc[0][1].from:'You have '+inc.length+' trade offers','Click to see '+(inc.length===1?'it':'them'),()=>go('trades'));
+    return; }
+  inc.forEach(([id,t])=>{ if(this.seen.has(id)) return; this.seen.add(id);
+    const n=Object.keys(t.give||{}).length, m=Object.keys(t.get||{}).length;
+    notify('🔁','Trade from '+t.from,`Offers ${n} skin${n===1?'':'s'} for ${m} of yours. Click to view.`,()=>go('trades')); });
+};
+const _tradeStop=Trades.stop; Trades.stop=function(){ _tradeStop.call(this); this.seen=null; };
+
+/* remember which element each chat lives in, so we know if a DM is open on screen */
+const _mountBox=Chat.mount;
+Chat.mount=function(container,room,o){ const m=_mountBox.apply(this,arguments); if(m) m.box=container; return m; };
+
+/* messages from friends */
+const DMNotes={ refs:{}, t0:0, timer:null,
+  room(f){ return 'dm:'+[me().name,f].sort().join('|'); },
+  isOpen(room){ return [...Chat.mounts].some(m=>m.room===room&&m.box&&document.body.contains(m.box)); },
+  start(){ this.stop(); this.t0=MP.now(); this.scan(); this.timer=setInterval(()=>this.scan(),10000); },
+  scan(){ const u=me(); if(!u||!Net.uid) return; const fr=u.friends||[];
+    fr.forEach(f=>{ if(this.refs[f]) return; const room=this.room(f);
+      const r=FD.ref('messages/'+Net.key(room)).limitToLast(1);
+      const cb=s=>{ const m=s.val(); if(!m||m.sys||m.user===u.name||m.uid===Net.uid) return;
+        if((m.ts||0)<this.t0-5000||this.isOpen(room)) return;
+        const txt=m.gif?'Sent a GIF':(m.text||'').slice(0,80);
+        notify('💌','Message from '+m.user,txt||'New message',()=>openDM(f)); };
+      r.on('child_added',cb,e=>console.warn('dm notify',e)); this.refs[f]=[r,cb]; });
+    Object.keys(this.refs).forEach(f=>{ if(!fr.includes(f)){ const [r,cb]=this.refs[f]; r.off('child_added',cb); delete this.refs[f]; } }); },
+  stop(){ clearInterval(this.timer); Object.values(this.refs).forEach(([r,cb])=>r.off('child_added',cb)); this.refs={}; }
+};
+
 const _startAppExtras=startApp;
-startApp=function(){ _startAppExtras(); Gifts.start(); Trades.start(); Snow.sync(); };
+startApp=function(){ _startAppExtras(); Gifts.start(); Trades.start(); Snow.sync(); DMNotes.start(); };
 ;
 </script></body></html>
