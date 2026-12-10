@@ -409,6 +409,8 @@ body:has(#video-panel) #music-btn{bottom:auto;top:76px}
 @media (max-width:700px){ #video-panel{left:10px;right:10px;width:auto;bottom:74px} #voice-bar{left:10px;right:10px;bottom:10px} }
 .vp-close{position:absolute;right:38px;top:6px;border:0;background:rgba(214,40,57,.85);color:#fff;border-radius:8px;cursor:pointer;padding:2px 7px;font-weight:800}
 .vp-close:hover{background:#d62839}
+.vp-snd{position:absolute;left:6px;top:6px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;cursor:pointer;padding:2px 7px}
+.vp-snd.off{background:rgba(214,40,57,.85)}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -712,9 +714,10 @@ Views.shop=(el,tab='packs')=>{
     if(t==='packs'){
       body.innerHTML=`<div class="grid">${PACKS.map(p=>`<div class="card tile col" style="background:${p.color};color:#fff"><div style="font-size:3.4em;text-align:center">${p.icon}</div><h2 style="text-shadow:2px 2px 0 #1d1a2f">${p.name}</h2>
         <div class="row" style="gap:4px">${p.skins.map(s=>`<span title="${s[1]} (${s[2]})" style="font-size:1.3em">${s[0]}</span>`).join('')}</div>
-        <button class="btn sec wide" data-open="${p.id}">Open for 🪙 ${p.cost}</button></div>`).join('')}</div>
+        <div class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn sec grow" data-open="${p.id}">Open for 🪙 ${p.cost}</button><button class="btn sec" data-multi="${p.id}" title="Open more than one">×N</button></div></div>`).join('')}</div>
         <div class="card" style="margin-top:16px"><h3>Drop rates</h3><div class="row">${Object.entries(RARITY).map(([r,v])=>`<span class="tag rar-${r}">${r} ${v.w}%</span>`).join('')}</div><p class="tiny muted">Duplicates are auto-sold for coins based on rarity.</p></div>`;
       $$('[data-open]',body).forEach(b=>b.onclick=()=>openPack(PACKS.find(p=>p.id===b.dataset.open)));
+      $$('[data-multi]',body).forEach(b=>b.onclick=()=>multiModal(PACKS.find(p=>p.id===b.dataset.multi)));
     } else if(t==='featured'){
       body.innerHTML=`<p>Rotates every day.</p><div class="grid">${featured().map(s=>{const own=me().skins[s.id];return `<div class="card col center" style="align-items:center">${skinHTML(s.id,90)}<h3>${s.name}</h3><span class="tag rar-${s.rarity}">${s.rarity}</span>
         <button class="btn ${own?'':'pri'}" data-buy="${s.id}" ${own?'disabled':''}>${own?'Owned':'Buy 🪙 '+fmt(directPrice(s))}</button></div>`}).join('')}</div>`;
@@ -742,6 +745,46 @@ Views.shop=(el,tab='packs')=>{
       $('[data-x]',r).onclick=()=>{m.close();render(tab);}; $('[data-a]',r).onclick=()=>{m.close();openPack(p);};
       const e=$('[data-e]',r); if(e) e.onclick=()=>{ me().equipped=id; save(); refreshWallet(); m.close(); render(tab); };
     }
+  }
+  /* open several packs at once: the whole price is checked and paid first */
+  const MULTI_MAX=50;
+  function multiModal(p){
+    const can=()=>Math.min(MULTI_MAX,Math.floor(me().coins/p.cost));
+    if(can()<1) return toast(`You need 🪙 ${fmt(p.cost)} to open ${p.name}.`,'bad');
+    const m=modal(`<h3>${p.icon} Open multiple ${esc(p.name)} packs</h3>
+      <div class="row" style="align-items:center;flex-wrap:nowrap"><button class="btn sm" data-d>−</button><input class="input" type="number" min="1" max="${MULTI_MAX}" value="${Math.min(5,can())}" style="width:90px;text-align:center"><button class="btn sm" data-u>＋</button>
+        <div class="row" style="gap:4px">${[5,10,25].map(n=>`<button class="btn sm" data-q="${n}">${n}</button>`).join('')}<button class="btn sm" data-q="max">Max</button></div></div>
+      <p data-t style="font-weight:700"></p><div class="err" data-e></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Open</button></div>`);
+    const inp=$('input',m.el), t=$('[data-t]',m.el), err=$('[data-e]',m.el), go=$('[data-y]',m.el);
+    const val=()=>Math.floor(+inp.value||0);
+    const upd2=()=>{ const n=val(), cost=n*p.cost, ok=n>=1&&n<=MULTI_MAX&&cost<=me().coins;
+      t.innerHTML=`Total: 🪙 ${fmt(cost)} <span class="muted" style="font-weight:500">(you have 🪙 ${fmt(me().coins)}, max ${can()} pack${can()===1?'':'s'})</span>`;
+      err.textContent=n<1?'Open at least 1 pack.':n>MULTI_MAX?`You can open up to ${MULTI_MAX} at a time.`:cost>me().coins?`Not enough coins. You can afford ${can()}.`:'';
+      go.disabled=!ok; go.textContent=`Open ${n>0?n:''} for 🪙 ${fmt(Math.max(0,cost))}`; };
+    inp.oninput=upd2; $('[data-d]',m.el).onclick=()=>{ inp.value=Math.max(1,val()-1); upd2(); }; $('[data-u]',m.el).onclick=()=>{ inp.value=Math.min(MULTI_MAX,val()+1); upd2(); };
+    $$('[data-q]',m.el).forEach(b=>b.onclick=()=>{ inp.value=b.dataset.q==='max'?can():Math.min(+b.dataset.q,MULTI_MAX); upd2(); });
+    $('[data-n]',m.el).onclick=()=>m.close();
+    go.onclick=()=>{ const n=val(); if(n<1||n>MULTI_MAX) return upd2();
+      if(!addCoins(-n*p.cost,'')) return upd2();          /* pays the full price up front, or nothing */
+      m.close(); openMany(p,n); };
+    upd2();
+  }
+  function openMany(p,n){
+    const res=[]; let refund=0; const u=me();
+    for(let i=0;i<n;i++){ const id=rollPack(p), s=SKIN(id), dup=!!u.skins[id];
+      if(dup){ refund+=RARITY[s.rarity].sell; } else u.skins[id]=1; res.push({id,s,dup}); }
+    u.coins+=refund; save(); refreshWallet(); upd();
+    const order=Object.keys(RARITY), news=res.filter(r=>!r.dup), best=res.slice().sort((a,b)=>order.indexOf(b.s.rarity)-order.indexOf(a.s.rarity))[0];
+    const m=modal(`<div class="col" style="align-items:center;text-align:center"><h2>Opening ${n} ${esc(p.name)} packs...</h2><div id="pk-anim" style="font-size:5em">${p.icon}</div><div id="pk-res" class="col hidden" style="align-items:center;width:100%"></div></div>`,{lock:true});
+    const a=$('#pk-anim',m.el); let k=0; const iv=setInterval(()=>{ a.textContent=pick(p.skins)[0]; a.style.transform=`rotate(${rnd(30)-15}deg) scale(${1+Math.random()*.3})`; sfx('tick'); if(++k>12){ clearInterval(iv); a.remove(); show(); } },100);
+    function show(){ sfx(['legendary','chroma','epic'].includes(best.s.rarity)?'win':'good');
+      const r=$('#pk-res',m.el); r.classList.remove('hidden');
+      r.innerHTML=`<div class="row center" style="gap:14px"><span class="tag" style="font-size:1em">✨ ${news.length} new</span><span class="tag" style="font-size:1em">♻️ ${n-news.length} duplicate${n-news.length===1?'':'s'} · +🪙 ${fmt(refund)}</span></div>
+        <p style="margin:6px 0">Best pull: <b>${esc(best.s.name)}</b> <span class="tag rar-${best.s.rarity}">${best.s.rarity}</span></p>
+        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:46vh;overflow:auto;width:100%">${res.map(x=>`<div class="card col" style="padding:6px;align-items:center;gap:2px;${x.dup?'opacity:.55':''}">${skinHTML(x.id,52)}<b class="tiny">${esc(x.s.name)}</b><span class="tag rar-${x.s.rarity}" style="font-size:.65em">${x.s.rarity}</span><span class="tiny">${x.dup?'Sold +'+RARITY[x.s.rarity].sell:'🆕 New!'}</span></div>`).join('')}</div>
+        <div class="row center" style="margin-top:10px"><button class="btn" data-x>Close</button><button class="btn sec" data-a>Open more</button></div>`;
+      $('[data-x]',r).onclick=()=>{ m.close(); render(tab); }; $('[data-a]',r).onclick=()=>{ m.close(); multiModal(p); }; }
   }
   $$('.tab',el).forEach(b=>b.onclick=()=>render(b.dataset.t));
   render(tab);
@@ -3486,13 +3529,13 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
     let stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); }
     catch(e){ return toast(e.name==='NotAllowedError'?'Quizzle needs microphone access for voice. Click the icon in the address bar and allow the microphone.':'Couldn\'t use your microphone: '+e.message,'bad'); }
     await this.leave(true);
-    this.stream=stream; this.muted=false; this.room=key; this.label=label;
+    this.stream=stream; this.muted=false; this.room=key; this.label=label; this.sstream=new MediaStream();
     const base=this.base=FD.ref('voice/'+key);
     try{
       const sig=base.child('sig/'+Net.uid); await sig.remove(); sig.onDisconnect().remove();
       const meRef=this.meRef=base.child('members/'+Net.uid); meRef.onDisconnect().remove();
       const existing=(await base.child('members').once('value')).val()||{};
-      await meRef.set({name:me().name,skin:me().equipped,muted:false,at:firebase.database.ServerValue.TIMESTAMP});
+      await meRef.set({name:me().name,skin:me().equipped,muted:false,sa:this.sstream.id,sad:false,at:firebase.database.ServerValue.TIMESTAMP});
       const onSig=x=>{ const m=x.val(); x.ref.remove().catch(()=>{}); if(m) this.chain=this.chain.then(()=>this.signal(m)).catch(e=>console.warn('voice',e)); };
       sig.on('child_added',onSig); this.refs.push([sig,'child_added',onSig]);
       const mem=base.child('members'); const onRem=x=>{ if(x.key!==Net.uid) this.drop(x.key); else if(this.room===key) this.leave(); };
@@ -3509,11 +3552,14 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
       catch(e){ console.warn('voice offer',e); } finally{ P.making=false; } };
     pc.onicecandidate=e=>{ if(e.candidate) this.send(u,{t:'ice',c:JSON.stringify(e.candidate)}); };
     pc.ontrack=e=>{ if(e.track.kind==='video'){ P.vstream=new MediaStream([e.track]); e.track.onunmute=()=>this.renderVideo(); e.track.onmute=()=>this.renderVideo(); this.renderVideo(); return; }
-      if(!P.audio){ P.audio=document.createElement('audio'); P.audio.autoplay=true; P.audio.setAttribute('playsinline',''); P.audio.style.display='none'; document.body.appendChild(P.audio); }
-      P.audio.srcObject=new MediaStream([e.track]); P.audio.play().catch(()=>this.needTap()); };
+      /* each audio stream gets its own player: mic, or screen audio (told apart by stream id) */
+      const sid=(e.streams&&e.streams[0]&&e.streams[0].id)||e.track.id; P.auds=P.auds||{};
+      let a=P.auds[sid]; if(!a){ a=document.createElement('audio'); a.autoplay=true; a.setAttribute('playsinline',''); a.style.display='none'; document.body.appendChild(a); P.auds[sid]=a; }
+      a.srcObject=new MediaStream([e.track]); a.play().catch(()=>this.needTap()); this.renderVideo(); };
     pc.onconnectionstatechange=()=>{ if(pc.connectionState==='failed'){ try{ pc.restartIce(); }catch(e){} toast('Couldn\'t connect voice with '+(P.name||'a player')+'. Their network may block it.','bad'); } };
     this.stream.getAudioTracks().forEach(t=>pc.addTrack(t,this.stream));
     if(this.vtrack) P.vsender=pc.addTrack(this.vtrack,this.stream);
+    if(this.satrack) P.asender=pc.addTrack(this.satrack,this.sstream);
     return P; },
   async signal(m){ if(!this.room||!this.stream) return; const u=m.from; if(!u||u===Net.uid) return;
     if(m.t==='sdp'){ const P=this.peer(u,m.name), pc=P.pc;
@@ -3522,16 +3568,24 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
       if(m.type==='offer'){ await pc.setLocalDescription(); this.send(u,{t:'sdp',type:pc.localDescription.type,sdp:pc.localDescription.sdp,name:me().name}); } }
     else if(m.t==='ice'){ const P=this.peer(u); let c; try{ c=JSON.parse(m.c); }catch(e){ return; } try{ await P.pc.addIceCandidate(c); }catch(e){ if(!P.ignore) console.warn('ice',e); } } },
   send(u,d){ if(this.base) this.base.child('sig/'+u).push({...d,from:Net.uid}).catch(e=>console.warn('voice send',e)); },
-  drop(u){ const P=this.peers[u]; if(!P) return; try{ P.pc.close(); }catch(e){} if(P.audio) P.audio.remove(); delete this.peers[u]; this.renderVideo(); },
+  drop(u){ const P=this.peers[u]; if(!P) return; try{ P.pc.close(); }catch(e){} Object.values(P.auds||{}).forEach(a=>a.remove()); delete this.peers[u]; delete this.smuted[u]; this.renderVideo(); },
 
   /* ---------- camera + screen share ---------- */
-  vtrack:null, vkind:null, members:{},
+  vtrack:null, vkind:null, members:{}, satrack:null, sstream:null, smuted:{},
+  async setScreenAudio(track){
+    const old=this.satrack; this.satrack=track; if(!this.sstream) this.sstream=new MediaStream();
+    for(const P of Object.values(this.peers)){
+      if(P.asender) await P.asender.replaceTrack(track).catch(e=>console.warn('replace audio',e));
+      else if(track) P.asender=P.pc.addTrack(track,this.sstream); }
+    if(old&&old!==track) old.stop();
+    this.meRef&&this.meRef.update({sa:this.sstream.id,sad:!!track}).catch(()=>{}); },
   async setVideo(track,kind){
     const old=this.vtrack; this.vtrack=track; this.vkind=track?kind:null;
     for(const P of Object.values(this.peers)){
       if(P.vsender) await P.vsender.replaceTrack(track).catch(e=>console.warn('replace',e));
       else if(track) P.vsender=P.pc.addTrack(track,this.stream); }
     if(old&&old!==track) old.stop();
+    if(this.vkind!=='screen'&&this.satrack) await this.setScreenAudio(null);
     this.meRef&&this.meRef.update({video:this.vkind}).catch(()=>{});
     this.bar(); this.renderVideo(); },
   async toggleCam(){ if(!this.room) return;
@@ -3542,36 +3596,43 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
   async toggleScreen(){ if(!this.room) return;
     if(this.vkind==='screen') return this.setVideo(null);
     if(!navigator.mediaDevices.getDisplayMedia) return toast('Screen sharing doesn\'t work on this device.','bad');
-    let s; try{ s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15}},audio:false}); }
+    let s; try{ s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},systemAudio:'include'}); }
     catch(e){ if(e.name!=='NotAllowedError'&&e.name!=='AbortError') toast('Couldn\'t share your screen: '+e.message,'bad'); return; }
-    const t=s.getVideoTracks()[0]; try{ t.contentHint='detail'; }catch(e){} t.onended=()=>{ if(this.vtrack===t) this.setVideo(null); }; this.setVideo(t,'screen'); },
+    const t=s.getVideoTracks()[0], at=s.getAudioTracks()[0]||null; try{ t.contentHint='detail'; }catch(e){} t.onended=()=>{ if(this.vtrack===t) this.setVideo(null); };
+    await this.setVideo(t,'screen'); await this.setScreenAudio(at);
+    if(at){ at.onended=()=>{ if(this.satrack===at) this.setScreenAudio(null); }; toast('🔊 Sharing your screen with sound','good'); }
+    else toast('Sharing your screen without sound. To share sound, pick a tab and turn on "Share tab audio".'); },
   hidden:{},
   renderVideo(){ let p=$('#video-panel');
     const tiles=[]; if(this.room&&this.vtrack) tiles.push({id:'me',name:'You',kind:this.vkind,stream:new MediaStream([this.vtrack]),me:true});
-    Object.keys(this.hidden).forEach(u=>{ const mm=this.members[u]; if(!this.room||!this.peers[u]||!mm||mm.video!=='screen') delete this.hidden[u]; });
-    if(this.room) Object.entries(this.peers).forEach(([u,P])=>{ const mm=this.members[u]; if(this.hidden[u]) return; if(P.vstream&&mm&&mm.video&&P.vstream.getVideoTracks()[0]&&!P.vstream.getVideoTracks()[0].muted) tiles.push({id:u,name:(typeof nickOf==='function'?nickOf(mm.name||P.name):(mm.name||P.name)),kind:mm.video,stream:P.vstream}); });
+    Object.keys(this.hidden).forEach(u=>{ const mm=this.members[u]; if(!this.room||!this.peers[u]||!mm||mm.video!==this.hidden[u]) delete this.hidden[u]; });
+    /* screen sound: muted if you muted it or closed that screen */
+    Object.entries(this.peers).forEach(([u,P])=>{ const mm=this.members[u]; if(!mm||!mm.sa||!P.auds||!P.auds[mm.sa]) return; P.auds[mm.sa].muted=!!(this.smuted[u]||this.hidden[u]==='screen'); });
+    if(this.room) Object.entries(this.peers).forEach(([u,P])=>{ const mm=this.members[u]; if(this.hidden[u]) return; if(P.vstream&&mm&&mm.video&&P.vstream.getVideoTracks()[0]&&!P.vstream.getVideoTracks()[0].muted) tiles.push({id:u,name:(typeof nickOf==='function'?nickOf(mm.name||P.name):(mm.name||P.name)),kind:mm.video,stream:P.vstream,sound:mm.video==='screen'&&!!mm.sad}); });
     const nHid=Object.keys(this.hidden).length;
     if(!tiles.length&&!nHid){ if(p) p.remove(); return; }
     if(!p){ p=h('<div id="video-panel"><div class="vp-head"><b>📹 Video</b><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm hidden" data-unhide></button><button class="btn sm ghost" data-min title="Shrink or grow">▁</button></div></div><div class="vp-grid"></div></div>'); document.body.appendChild(p);
       $('[data-min]',p).onclick=()=>p.classList.toggle('mini');
       $('[data-unhide]',p).onclick=()=>{ this.hidden={}; this.renderVideo(); }; }
-    const ub=$('[data-unhide]',p); ub.classList.toggle('hidden',!nHid); ub.textContent=`👁️ Show ${nHid} closed screen${nHid===1?'':'s'}`;
+    const ub=$('[data-unhide]',p); ub.classList.toggle('hidden',!nHid); ub.textContent=`👁️ Show ${nHid} closed video${nHid===1?'':'s'}`;
     const grid=$('.vp-grid',p), keep=new Set(tiles.map(t=>t.id));
     $$('.vp-tile',grid).forEach(el=>{ if(!keep.has(el.dataset.id)) el.remove(); });
     tiles.forEach(t=>{ let el=$(`.vp-tile[data-id="${CSS.escape(t.id)}"]`,grid);
-      if(!el){ el=h(`<div class="vp-tile" data-id="${esc(t.id)}"><video autoplay playsinline muted></video><span class="vp-name"></span><button class="vp-full" title="Full screen">⛶</button><button class="vp-close hidden" title="Close this screen">✕</button></div>`); grid.appendChild(el);
+      if(!el){ el=h(`<div class="vp-tile" data-id="${esc(t.id)}"><video autoplay playsinline muted></video><span class="vp-name"></span><button class="vp-full" title="Full screen">⛶</button><button class="vp-close hidden" title="Close">✕</button><button class="vp-snd hidden"></button></div>`); grid.appendChild(el);
         $('.vp-full',el).onclick=e=>{ e.stopPropagation(); const v=$('video',el); (v.requestFullscreen||v.webkitEnterFullscreen||function(){}).call(v); };
-        $('.vp-close',el).onclick=async e=>{ e.stopPropagation(); const u=el.dataset.id, mm=this.members[u]||{}, P=this.peers[u]||{};
-          const who=typeof nickOf==='function'?nickOf(mm.name||P.name||'this person'):(mm.name||P.name||'this person');
-          if(!(await confirmBox(`Are you sure you want to close ${who}'s screen?`,'Close screen'))) return;
-          this.hidden[u]=true; this.renderVideo(); toast(`Closed ${who}'s screen. Only you stopped seeing it.`); };
+        $('.vp-close',el).onclick=async e=>{ e.stopPropagation(); const u=el.dataset.id, mm=this.members[u]||{}, P=this.peers[u]||{}, kind=mm.video;
+          const who=typeof nickOf==='function'?nickOf(mm.name||P.name||'this person'):(mm.name||P.name||'this person'), what=kind==='screen'?'screen':'camera';
+          if(!kind||!(await confirmBox(`Are you sure you want to close ${who}'s ${what}?`,'Close '+what))) return;
+          this.hidden[u]=kind; this.renderVideo(); toast(`Closed ${who}'s ${what}. Only you stopped seeing it.`); };
+        $('.vp-snd',el).onclick=e=>{ e.stopPropagation(); const u=el.dataset.id; this.smuted[u]=!this.smuted[u]; this.renderVideo(); };
         el.onclick=()=>{ const on=!el.classList.contains('big'); $$('.vp-tile',grid).forEach(x=>x.classList.remove('big')); el.classList.toggle('big',on); }; }
-      $('.vp-close',el).classList.toggle('hidden',!!t.me||t.kind!=='screen');
+      const cl=$('.vp-close',el); cl.classList.toggle('hidden',!!t.me); cl.title=t.kind==='screen'?'Close this screen':'Close this camera';
+      const sb=$('.vp-snd',el), sm=!!this.smuted[t.id]; sb.classList.toggle('hidden',!t.sound); sb.textContent=sm?'🔇':'🔊'; sb.title=sm?'Unmute screen sound':'Mute screen sound'; sb.classList.toggle('off',sm);
       const v=$('video',el); if(v.srcObject!==t.stream&&(!v.srcObject||v.srcObject.getVideoTracks()[0]!==t.stream.getVideoTracks()[0])){ v.srcObject=t.stream; v.play().catch(()=>{}); }
       el.classList.toggle('mirror',!!t.me&&t.kind==='cam');
       $('.vp-name',el).textContent=(t.kind==='screen'?'🖥️ ':'📷 ')+t.name+(t.kind==='screen'?"'s screen":''); }); },
   needTap(){ if(this.tapWait) return; this.tapWait=true; toast('🔊 Click anywhere to hear voice chat');
-    const go=()=>{ this.tapWait=false; Object.values(this.peers).forEach(P=>P.audio&&P.audio.play().catch(()=>{})); document.removeEventListener('click',go,true); };
+    const go=()=>{ this.tapWait=false; Object.values(this.peers).forEach(P=>Object.values(P.auds||{}).forEach(a=>a.play().catch(()=>{}))); document.removeEventListener('click',go,true); };
     document.addEventListener('click',go,true); },
   toggleMute(){ if(!this.stream) return; this.muted=!this.muted; this.stream.getAudioTracks().forEach(t=>t.enabled=!this.muted);
     this.meRef&&this.meRef.update({muted:this.muted}).catch(()=>{}); this.bar(); },
@@ -3579,7 +3640,7 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
     if(!this.room) return; const was=this.label;
     this.refs.forEach(([r,ev,cb])=>r.off(ev,cb)); this.refs=[];
     Object.keys(this.peers).forEach(u=>this.drop(u));
-    if(this.vtrack){ this.vtrack.stop(); this.vtrack=null; this.vkind=null; } this.members={}; this.hidden={};
+    if(this.vtrack){ this.vtrack.stop(); this.vtrack=null; this.vkind=null; } if(this.satrack){ this.satrack.stop(); this.satrack=null; } this.sstream=null; this.members={}; this.hidden={}; this.smuted={};
     if(this.stream) this.stream.getTracks().forEach(t=>t.stop()); this.stream=null;
     const mr=this.meRef, base=this.base; this.room=null; this.meRef=null; this.base=null;
     try{ if(mr){ mr.onDisconnect().cancel(); await mr.remove(); } if(base){ const sg=base.child('sig/'+Net.uid); sg.onDisconnect().cancel(); await sg.remove(); } }catch(e){}
