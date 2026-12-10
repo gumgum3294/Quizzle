@@ -411,6 +411,7 @@ body:has(#video-panel) #music-btn{bottom:auto;top:76px}
 .vp-close:hover{background:#d62839}
 .vp-snd{position:absolute;left:6px;top:6px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;cursor:pointer;padding:2px 7px}
 .vp-snd.off{background:rgba(214,40,57,.85)}
+.chest.heist{filter:hue-rotate(150deg)}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -684,6 +685,16 @@ const PACKS=[
   {id:'xmas',name:'Christmas Cheer',cost:240,color:'#d62839',icon:'🎄',skins:[['🧦','Stocking','common'],['🍪','Cookie','common'],['🔔','Jingle Bell','common'],['❄️','Snowflake','uncommon'],['☃️','Snowman','uncommon'],['🦌','Reindeer','rare'],['🎄','Christmas Tree','epic'],['🎅','Santa','legendary'],['🌟','North Star','chroma']]},
   {id:'sports',name:'Sports Stars',cost:190,color:'#1fa35b',icon:'🏆',skins:[['⚾','Baseball','common'],['🎾','Tennis Ball','common'],['🏐','Volleyball','common'],['🏈','Football','uncommon'],['🏀','Basketball','uncommon'],['⚽','Soccer Ball','rare'],['🥊','Boxing Glove','epic'],['🏅','Gold Medal','legendary'],['🏆','Champion Cup','chroma']]},
   {id:'safari',name:'Safari Trek',cost:210,color:'#d9a21b',icon:'🦁',skins:[['🦓','Zebra','common'],['🦒','Giraffe','common'],['🐒','Monkey','common'],['🦛','Hippo','uncommon'],['🐘','Elephant','uncommon'],['🦏','Rhino','rare'],['🐆','Leopard','epic'],['🦁','Lion King','legendary'],['🐯','Golden Tiger','chroma']]},
+  {id:'farm',name:'Farm Friends',cost:150,color:'#8bc34a',icon:'🚜',skins:[['🐔','Chicken','common'],['🐑','Sheep','common'],['🐖','Pig','common'],['🐄','Cow','uncommon'],['🐐','Goat','uncommon'],['🐴','Horse','rare'],['🦃','Turkey','epic'],['🐓','Rooster King','legendary'],['🦚','Prize Peacock','chroma']]},
+  {id:'dino',name:'Dino Age',cost:260,color:'#4e7d3a',icon:'🦖',skins:[['🥚','Dino Egg','common'],['🦴','Bone','common'],['🌋','Volcano','common'],['🦎','Raptor Pup','uncommon'],['🐊','Swamp Croc','uncommon'],['🦕','Longneck','rare'],['🐲','Sky Dino','epic'],['🦖','T-Rex','legendary'],['☄️','Meteor','chroma']]},
+  {id:'bugs',name:'Bug Club',cost:140,color:'#9ccc65',icon:'🐞',skins:[['🐜','Ant','common'],['🐛','Caterpillar','common'],['🪲','Beetle','common'],['🐌','Snail','uncommon'],['🦗','Cricket','uncommon'],['🐝','Bee','rare'],['🐞','Ladybug','epic'],['🦋','Butterfly','legendary'],['🪷','Lotus Spirit','chroma']]},
+  {id:'sweets',name:'Candy Land',cost:180,color:'#ff8fc8',icon:'🍭',skins:[['🍬','Candy','common'],['🍫','Chocolate','common'],['🍪','Cookie','common'],['🍮','Pudding','uncommon'],['🥧','Pie','uncommon'],['🍡','Dango','rare'],['🍭','Lollipop','epic'],['🍨','Sundae','legendary'],['🧁','Rainbow Cupcake','chroma']]},
+  {id:'music',name:'Music Mania',cost:200,color:'#7c4dff',icon:'🎸',skins:[['🎵','Note','common'],['🥁','Drum','common'],['🪇','Maracas','common'],['🎺','Trumpet','uncommon'],['🎻','Violin','uncommon'],['🎷','Saxophone','rare'],['🎹','Piano','epic'],['🎸','Rock Guitar','legendary'],['🎤','Golden Mic','chroma']]},
+  {id:'tech',name:'Tech Lab',cost:230,color:'#26a6c9',icon:'💻',skins:[['🖱️','Mouse','common'],['⌨️','Keyboard','common'],['🔋','Battery','common'],['📱','Phone','uncommon'],['💾','Floppy Disk','uncommon'],['🎮','Controller','rare'],['💻','Laptop','epic'],['🕹️','Arcade Stick','legendary'],['💎','Quantum Chip','chroma']]},
+  {id:'weather',name:'Wild Weather',cost:190,color:'#5c9ded',icon:'⛈️',skins:[['☁️','Cloud','common'],['🌧️','Rain','common'],['🌬️','Wind','common'],['☀️','Sunshine','uncommon'],['🌈','Rainbow','uncommon'],['⚡','Lightning','rare'],['🌪️','Tornado','epic'],['⛈️','Thunderstorm','legendary'],['🌀','Hurricane','chroma']]},
+  {id:'garden',name:'Secret Garden',cost:170,color:'#43a047',icon:'🌻',skins:[['🌱','Sprout','common'],['🍀','Clover','common'],['🌼','Daisy','common'],['🌷','Tulip','uncommon'],['🌵','Cactus','uncommon'],['🌹','Rose','rare'],['🍄','Mushroom','epic'],['🌻','Sunflower','legendary'],['🌸','Cherry Blossom','chroma']]},
+  {id:'royal',name:'Royal Court',cost:350,color:'#b8860b',icon:'🏰',skins:[['🪙','Gold Coin','common'],['📜','Scroll','common'],['🗝️','Old Key','common'],['💍','Ring','uncommon'],['🏹','Archer','uncommon'],['🤴','Prince','rare'],['👸','Princess','epic'],['🏰','Castle','legendary'],['💎','Crown Jewel','chroma']]},
+  {id:'deep',name:'Deep Sea',cost:280,color:'#0d3b66',icon:'🤿',skins:[['🐚','Shell','common'],['🦐','Shrimp','common'],['🪸','Coral','common'],['🦞','Lobster','uncommon'],['🪼','Jellyfish','uncommon'],['🦭','Seal','rare'],['🐋','Blue Whale','epic'],['🧜','Merfolk','legendary'],['🔱','Sea Trident','chroma']]},
 ];
 const GRADS={common:['#e9ecf2','#cdd3de'],uncommon:['#c9f7d5','#7fe0a0'],rare:['#c7ddff','#7aa8ff'],epic:['#ead2ff','#b77bff'],legendary:['#ffe6a8','#ffb238'],chroma:['#ff9ad5','#7cf0ff']};
 const SKINS=[{id:'blob',emoji:'🙂',name:'Blob',rarity:'common',pack:'starter'}];
@@ -977,10 +988,8 @@ const Chat={
       const b=e.target.closest('[data-a]'); if(!b) return; const id=b.closest('.msg').dataset.id; const msg=m.msgs.find(x=>x.id===id); if(!msg) return; const s=m.server();
       if(b.dataset.a==='del'){ if(o.ephemeral){ m.msgs=m.msgs.filter(x=>x.id!==id); m.render(); } else Chat.remove(room,id); }
       if(b.dataset.a==='report'){ const why=await promptBox('Report '+msg.user+'? Why?','','Spam, rude, inappropriate...'); if(why===null) return;
-        db.reports.push({id:uid(),room,msgId:id,user:msg.user,text:msg.text,by:me().name,why,server:s?s.id:null,ts:Date.now()}); save();
-        toast('Report sent to moderators. Thank you!','good');
-        if(!s||!isMod(s,me().name)){ m.T.set(()=>{ const bad=/\*{3,}/.test(msg.text||'')||/spam|rude|mean|bad|inappropriate/i.test(why);
-          if(bad){ o.ephemeral?(m.msgs=m.msgs.filter(x=>x.id!==id),m.render()):Chat.remove(room,id); m.system('🛡️ A moderator removed a reported message.'); } },2500); } }
+        db.reports.push({id:uid(),room,msgId:id,user:msg.user,text:msg.text||'',gif:msg.gif||'',uidOf:msg.uid||'',by:me().name,why,server:s?s.id:null,ts:Date.now()}); save();
+        toast('Report sent to moderators. Thank you!','good'); }
       if(b.dataset.a==='mute'&&s){ s.muted=s.muted||{}; s.muted[msg.user]=Date.now()+300000; save(); m.system(`🔇 ${msg.user} muted for 5 min by ${me().name}`); }
       if(b.dataset.a==='ban'&&s){ if(await confirmBox('Ban '+msg.user+' from '+s.name+'?','Ban')){ s.banned=s.banned||[]; if(!s.banned.includes(msg.user)) s.banned.push(msg.user); save(); m.system(`⛔ ${msg.user} was banned`); } }
     };
@@ -2773,10 +2782,11 @@ partySetup=(game,sub)=>MP.browse(sub?'h_'+sub:game);
 hostSetup=function(set){
   if(!set||set.questions.length<1) return toast('That set has no questions','bad');
   const m=modal(`<h2>Host: ${esc(set.title)}</h2><div class="col">
-    <label>Game mode<select id="hs-mode"><option value="race">🏁 Speed Race · first to the goal wins</option><option value="gold">💰 Treasure Hunt · most gold when time runs out</option></select></label>
+    <label>Game mode<select id="hs-mode">${Object.entries(QZ_MODES).map(([k,v])=>`<option value="${k}">${v.icon} ${v.name} · ${v.desc}</option>`).join("")}</select></label>
     <div class="row"><label class="grow">Max players<select id="hs-n">${[2,4,6,8,10,15,20,30].map(n=>`<option ${n===10?'selected':''}>${n}</option>`).join('')}</select></label>
-    <label class="grow" id="hs-goal-w">Goal (correct answers)<select id="hs-goal"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
-    <label class="grow hidden" id="hs-time-w">Time limit<select id="hs-time"><option value="90">1.5 min</option><option value="150" selected>2.5 min</option><option value="240">4 min</option></select></label></div>
+    <label class="grow" id="hs-goal-w"><span id="hs-goal-l">Goal (correct answers)</span><select id="hs-goal"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
+    <label class="grow hidden" id="hs-time-w">Time limit<select id="hs-time"><option value="90">1.5 min</option><option value="150" selected>2.5 min</option><option value="240">4 min</option></select></label>
+    <label class="grow hidden" id="hs-lives-w">Hearts<select id="hs-lives"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label></div>
     <label class="row" style="flex-direction:row"><input type="checkbox" id="hs-shuf" checked> Shuffle questions and answers</label>
     <label class="row" style="flex-direction:row"><input type="checkbox" id="hs-pub" checked> Public (shows in the public games list)</label>
     <div class="card col" style="padding:10px;background:var(--paper)"><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label class="grow">🎵 Music<select id="hs-mus">
@@ -2786,7 +2796,7 @@ hostSetup=function(set){
       <div class="tiny" id="hs-prog"></div></div>
     <p class="tiny muted">Share the game code so people can join. You can start alone to practice. Spins are only for winning against other players.</p>
     <button class="btn pri big" id="hs-go">Open lobby</button></div>`);
-  $('#hs-mode',m.el).onchange=e=>{ const g=e.target.value==='gold'; $('#hs-goal-w',m.el).classList.toggle('hidden',g); $('#hs-time-w',m.el).classList.toggle('hidden',!g); };
+  $('#hs-mode',m.el).onchange=e=>{ const v=e.target.value; $('#hs-goal-w',m.el).classList.toggle('hidden',!QZ_GOAL.includes(v)); $('#hs-time-w',m.el).classList.toggle('hidden',!QZ_TIMED.includes(v)); $('#hs-lives-w',m.el).classList.toggle('hidden',v!=='survival'); $('#hs-goal-l',m.el).textContent=v==='tower'?'Tower height (floors)':'Goal (correct answers)'; };
   const mus=$('#hs-mus',m.el), mp3=$('#hs-mp3',m.el), prog=$('#hs-prog',m.el);
   mus.value=me().settings.quizMusic||'groove';
   const showMp3=()=>$('#hs-mp3w',m.el).classList.toggle('hidden',mus.value!=='mp3'); showMp3();
@@ -2800,7 +2810,7 @@ hostSetup=function(set){
       catch(e){ btn.disabled=false; btn.textContent='Open lobby'; prog.textContent=''; return toast(/permission/i.test(e.message)?'Firebase blocked the upload.':e.message,'bad'); } }
     me().settings.quizMusic=mus.value; save();
     const s=clean({title:set.title,icon:set.icon,color:set.color,questions:set.questions.map(q=>({q:q.q,a:q.a,c:q.c,t:q.t||20,img:q.img||''}))});
-    MP.create('quiz',{max:+$('#hs-n',m.el).value,public:$('#hs-pub',m.el).checked,cfg:{set:s,mode,goal,time,music,shuffle:$('#hs-shuf',m.el).checked,label:set.title+' · '+(mode==='race'?'Speed Race':'Treasure Hunt')}}); };
+    MP.create('quiz',{max:+$('#hs-n',m.el).value,public:$('#hs-pub',m.el).checked,cfg:{set:s,mode,goal,time,lives:+$('#hs-lives',m.el).value,music,shuffle:$('#hs-shuf',m.el).checked,label:set.title+' · '+QZ_MODES[mode].name}}); };
 };
 const _playView=Views.play;
 Views.play=el=>{ _playView(el);
@@ -2902,19 +2912,33 @@ MP.games.battleship={name:'Battleship',icon:'🚢',min:2,max:2,cat:'duel',turnMs
     hand.innerHTML=''; } };
 
 /* ---- Question Game (Speed Race / Treasure Hunt) ---- */
+const QZ_MODES={
+  race:{icon:'🏁',name:'Speed Race',desc:'first to the goal wins'},
+  gold:{icon:'💰',name:'Treasure Hunt',desc:'most gold when time runs out'},
+  tower:{icon:'🏰',name:'Tower Climb',desc:'right adds a floor, wrong knocks one off. 3 in a row = bonus floor'},
+  blitz:{icon:'⚡',name:'Speed Blitz',desc:'faster answers and streaks score more points'},
+  survival:{icon:'❤️',name:'Last One Standing',desc:'wrong answers cost a heart. Last player alive wins'},
+  heist:{icon:'💾',name:'Bit Heist',desc:'earn bits, hack other players by guessing their password. Most bits wins'}
+};
+const QZ_TIMED=['gold','blitz','heist'], QZ_GOAL=['race','tower'];
 MP.games.quiz={name:'Question Game',icon:'🎯',min:1,max:30,cat:'quiz',
-  init(n,o){ const t0=MP.now()+3500; const S={mode:o.mode,goal:o.goal,time:o.time,start:t0}; if(o.mode==='gold') S.endAt=t0+o.time*1000; return S; },
-  apply(S,a,s){ if(a.t==='win'&&S.mode==='race'){ S.over=true; S.winner=s; return true; }
-    if(a.t==='end'){ if(S.mode!=='gold'||MP.now()<S.endAt) return false; S.over=true; S.winner=a.w; return true; } return false; },
-  tick(S,now,room){ if(S.mode!=='gold'||now<S.endAt) return null; const sc=room.sc||{}; let w=-1,b=-1; S.p.forEach((p,i)=>{ if(p.left) return; const v=(sc[i]&&sc[i].s)||0; if(v>b){ b=v; w=i; } }); return {t:'end',w}; },
+  init(n,o){ const t0=MP.now()+3500; const S={mode:o.mode,goal:o.goal,time:o.time,lives:o.lives||3,start:t0}; if(QZ_TIMED.includes(o.mode)) S.endAt=t0+o.time*1000; return S; },
+  apply(S,a,s){ if(a.t==='win'&&QZ_GOAL.includes(S.mode)){ S.over=true; S.winner=s; return true; }
+    if(a.t==='end'){ if(QZ_TIMED.includes(S.mode)){ if(MP.now()<S.endAt) return false; } else if(S.mode!=='survival') return false; S.over=true; S.winner=a.w; return true; } return false; },
+  tick(S,now,room){ const sc=room.sc||{}, live=S.p.map((_,i)=>i).filter(i=>!S.p[i].left), val=i=>(sc[i]&&sc[i].s)||0;
+    if(S.mode==='survival'){ if(now<S.start+2000) return null; const lost=i=>(sc[i]&&sc[i].l)||0, alive=live.filter(i=>lost(i)<S.lives);
+      if(S.p.length>1?alive.length>1:alive.length>0) return null;
+      const pool=alive.length?alive:live; let w=-1,b=-1; pool.forEach(i=>{ if(val(i)>b){ b=val(i); w=i; } }); return {t:'end',w:S.p.length>1||alive.length?w:-1}; }
+    if(!QZ_TIMED.includes(S.mode)||now<S.endAt) return null; let w=-1,b=-1; live.forEach(i=>{ if(val(i)>b){ b=val(i); w=i; } }); return {t:'end',w}; },
   onLeave(){},
   payout({S,seat,room,won,n}){ const sc=room.sc||{}, mine=sc[seat]||{}, c=mine.c||0, multi=n>1;
     const order=S.p.map((_,i)=>i).sort((a,b)=>((sc[b]&&sc[b].s)||0)-((sc[a]&&sc[a].s)||0)), rank=order.indexOf(seat)+1;
     addCoins(15+Math.min(c*5,100)+(multi?(won?100:rank<=3?30:0):0),'from the game'); const sp=multi&&won?(n>=5?2:1):0; if(sp) addSpins(sp,'for winning!'); sfx(won?'win':'lose'); },
   view(x){ const {S,seat,room,main,hand,L}=x; L.x=x;
-    const sc=room.sc||{}, score=i=>(sc[i]&&sc[i].s)||0, corr=i=>(sc[i]&&sc[i].c)||0;
-    const order=S.p.map((_,i)=>i).sort((a,b)=>score(b)-score(a)||corr(b)-corr(a)), max=S.mode==='race'?S.goal:Math.max(1,...order.map(score));
-    hand.innerHTML=`<div class="card"><h3>Leaderboard</h3>${order.map((i,r)=>`<div class="lb-row ${i===seat?'me':''}" style="${S.p[i].left?'opacity:.4':''}"><b>${r+1}</b>${skinHTML(S.p[i].skin,30)}<div class="grow"><div class="row between"><b>${esc(S.p[i].name)}</b><span>${S.mode==='race'?score(i)+'/'+S.goal:fmt(score(i))+' 🪙'}</span></div><div class="bar" style="width:${clamp(score(i)/max*100,2,100)}%"></div></div></div>`).join('')}</div>`;
+    const sc=room.sc||{}, score=i=>(sc[i]&&sc[i].s)||0, corr=i=>(sc[i]&&sc[i].c)||0, lost=i=>(sc[i]&&sc[i].l)||0, surv=S.mode==='survival', out=i=>surv&&lost(i)>=S.lives;
+    const order=S.p.map((_,i)=>i).sort((a,b)=>(out(a)-out(b))||score(b)-score(a)||corr(b)-corr(a)), max=QZ_GOAL.includes(S.mode)?S.goal:Math.max(1,...order.map(score));
+    const shown=i=>QZ_GOAL.includes(S.mode)?score(i)+'/'+S.goal+(S.mode==='tower'?' 🧱':''):S.mode==='gold'?fmt(score(i))+' 🪙':S.mode==='blitz'?fmt(score(i))+' pts':S.mode==='heist'?fmt(score(i))+' 💾':`${'❤️'.repeat(Math.max(0,S.lives-lost(i)))||'💀'} · ${score(i)} ✓`;
+    hand.innerHTML=`<div class="card"><h3>${QZ_MODES[S.mode]?QZ_MODES[S.mode].icon+' ':''}Leaderboard</h3>${order.map((i,r)=>`<div class="lb-row ${i===seat?'me':''}" style="${S.p[i].left||out(i)?'opacity:.4':''}"><b>${r+1}</b>${skinHTML(S.p[i].skin,30)}<div class="grow"><div class="row between"><b>${esc(S.p[i].name)}</b><span>${shown(i)}</span></div><div class="bar" style="width:${clamp((surv?(S.lives-lost(i))/S.lives:score(i)/max)*100,2,100)}%"></div></div></div>`).join('')}</div>`;
     if(S.over){ L.stop&&L.stop(); if(!L.done){ L.done=true; main.innerHTML=`<h1>${S.winner===seat?'🏆 You won!':'Game over'}</h1><p>You got <b>${corr(seat)}</b> correct.</p>`; } return; }
     if(seat<0){ main.innerHTML='<p>Watching...</p>'; return; }
     if(!L.started){ L.started=true; quizRun(L); } }
@@ -2924,14 +2948,17 @@ function quizRun(L){
   const later=(f,ms)=>ids.push(setTimeout(()=>alive&&f(),ms));
   const X=()=>L.x, o=X().room.opts, set=o.set, my=RR(X().id+'/sc/'+X().seat);
   const prep=()=>{ const list=set.questions.map(q=>{ const ans=(q.a||[]).map((t,i)=>({t,ok:i===q.c})).filter(a=>String(a.t||'').trim()); return {...q,ans:o.shuffle?shuffle(ans):ans}; }); return o.shuffle?shuffle(list):list; };
-  let qs=prep(), qi=0, answered=0, correct=0;
-  const sys=t=>FD.ref('messages/'+Net.key('game:'+X().id)+'/'+uid()).set({id:uid(),sys:1,text:t,ts:Date.now(),uid:Net.uid,user:'',skin:''}).catch(()=>{});
+  let qs=prep(), qi=0, answered=0, correct=0, streak=0, lostN=0;
+  const sys=t=>FD.ref('messages/'+Net.key('game:'+X().id)+'/'+uid()).set({id:uid(),sys:1,text:t,ts:Date.now(),uid:Net.uid,user:me().name,skin:me().equipped}).catch(()=>{});
   const main=()=>X().main, add=(f,v)=>my.child(f).transaction(x=>(x||0)+v);
-  if(X().S.mode==='gold') L.clock=setInterval(()=>{ const c=$('#qg-clock',main()); if(c) c.textContent=Math.max(0,Math.ceil((X().S.endAt-MP.now())/1000))+'s'; },250);
-  function countdown(){ const left=X().S.start-MP.now(); if(left>0){ main().innerHTML=`<h2>Get ready!</h2><div class="big-num">${Math.ceil(left/1000)}</div>`; return later(countdown,200); } ask(); }
+  if(QZ_TIMED.includes(X().S.mode)) L.clock=setInterval(()=>{ const c=$('#qg-clock',main()); if(c) c.textContent=Math.max(0,Math.ceil((X().S.endAt-MP.now())/1000))+'s'; },250);
+  function countdown(){ const left=X().S.start-MP.now(); if(left>0){ const M=QZ_MODES[X().S.mode]; main().innerHTML=`<h2>Get ready!</h2>${M?`<p style="margin:0"><b>${M.icon} ${M.name}</b> · ${esc(M.desc)}</p>`:''}<div class="big-num">${Math.ceil(left/1000)}</div>`; return later(countdown,200); } ask(); }
   function ask(){
-    if(!alive||X().S.over) return; if(qi>=qs.length){ qs=prep(); qi=0; } const q=qs[qi++], t0=Date.now(), dur=(q.t||20)*1000, S=X().S;
-    main().innerHTML=`<div class="row between" style="width:100%"><span class="tag">Question ${answered+1}</span>${S.mode==='gold'?'<span class="pill coin">⏱ <span id="qg-clock"></span></span>':''}<span class="tag">${correct} correct</span></div>
+    if(!alive||X().S.over) return; const S=X().S;
+    if(S.mode==='survival'&&lostN>=S.lives){ main().innerHTML=`<h1>💀 You're out!</h1><p>You got <b>${correct}</b> right. Watching the rest of the game...</p>`; return; }
+    if(qi>=qs.length){ qs=prep(); qi=0; } const q=qs[qi++], t0=Date.now(), dur=(q.t||20)*1000;
+    const info=QZ_TIMED.includes(S.mode)?'<span class="pill coin">⏱ <span id="qg-clock"></span></span>':S.mode==='survival'?`<span class="tag">${'❤️'.repeat(S.lives-lostN)}</span>`:streak>=2?`<span class="tag">🔥 ${streak} streak</span>`:'';
+    main().innerHTML=`<div class="row between" style="width:100%"><span class="tag">Question ${answered+1}</span>${info}<span class="tag">${correct} correct</span></div>
       <div class="timer-bar"><div id="qg-tb" style="width:100%"></div></div>${q.img?`<img src="${esc(q.img)}" style="max-height:180px;border-radius:12px;border:3px solid var(--ink)" onerror="this.remove()">`:''}
       <div class="q-text">${esc(q.q)}</div><div class="answers">${q.ans.map((a,i)=>`<button class="ans c${i%4}" data-i="${i}">${esc(a.t)}</button>`).join('')}</div><div class="result" id="qg-res"></div>`;
     clearInterval(qTimer); let done=false;
@@ -2939,11 +2966,21 @@ function quizRun(L){
     $$('.ans',main()).forEach(b=>b.onclick=()=>answer(+b.dataset.i));
     function answer(i){ if(done||!alive) return; done=true; clearInterval(qTimer);
       $$('.ans',main()).forEach((b,j)=>{ b.disabled=true; b.classList.add(q.ans[j].ok?'right':'wrong'); });
-      answered++; add('a',1); const ok=i>=0&&q.ans[i].ok; sfx(ok?'good':'bad');
-      $('#qg-res',main()).innerHTML=ok?'<span class="win">✅ Correct!</span>':i<0?'<span class="lose">⏰ Time\'s up!</span>':'<span class="lose">❌ Not quite</span>';
-      if(!ok) return later(ask,1300);
-      correct++; add('c',1);
+      answered++; add('a',1); const ok=i>=0&&q.ans[i].ok; sfx(ok?'good':'bad'); const res=$('#qg-res',main());
+      res.innerHTML=ok?'<span class="win">✅ Correct!</span>':i<0?'<span class="lose">⏰ Time\'s up!</span>':'<span class="lose">❌ Not quite</span>';
+      if(!ok){ streak=0;
+        if(S.mode==='tower'){ my.child('s').transaction(x=>Math.max(0,(x||0)-1)); res.innerHTML+='<div class="lose">🧱 Lost a floor!</div>'; }
+        if(S.mode==='survival'){ lostN++; add('l',1); res.innerHTML+=lostN>=S.lives?'<div class="lose">💀 Out of hearts!</div>':`<div class="lose">💔 ${S.lives-lostN} heart${S.lives-lostN===1?'':'s'} left</div>`;
+          if(lostN>=S.lives) sys(`💀 ${S.p[X().seat].name} is out!`); }
+        return later(ask,1300); }
+      correct++; streak++; add('c',1);
       if(S.mode==='race') return add('s',1).then(r=>{ if(r.committed&&r.snapshot.val()>=S.goal) X().act({t:'win'}); later(ask,700); });
+      if(S.mode==='tower'){ const inc=streak%3===0?2:1; if(inc>1) res.innerHTML+='<div class="win">🔥 3 in a row! Bonus floor!</div>';
+        return add('s',inc).then(r=>{ if(r.committed&&r.snapshot.val()>=S.goal) X().act({t:'win'}); later(ask,800); }); }
+      if(S.mode==='blitz'){ const sp=clamp(1-(Date.now()-t0)/dur,0,1), pts=Math.round(500+500*sp)+100*Math.min(streak-1,5);
+        res.innerHTML+=`<div class="win">+${fmt(pts)} pts${streak>1?` · 🔥 ${streak} streak`:''}</div>`; return add('s',pts).then(()=>later(ask,700)); }
+      if(S.mode==='survival') return add('s',1).then(()=>later(ask,700));
+      if(S.mode==='heist') return later(heistPick,600);
       later(chests,600); } }
   function chests(){
     if(!alive||X().S.over) return;
@@ -2959,7 +2996,48 @@ function quizRun(L){
       else if(r<.38){ out.textContent='📦 Empty chest.'; }
       else { const g=pick([10,15,20,25,30,40,50,75,100]); await add('s',g); out.textContent=`🪙 +${g} gold`; }
       sfx('coin'); later(ask,1000); }); }
-  Music.play(o.music||{type:'groove'}); my.update({s:0,c:0,a:0}).then(()=>countdown()).catch(e=>{ main().innerHTML='<p class="err">Couldn\'t join the scoreboard: '+esc(e.message)+'</p>'; });
+  /* ---------- Bit Heist ---------- */
+  const PW_WORDS=['PIXEL','ROCKET','BANANA','GALAXY','TURBO','MANGO','NINJA','COMET','WAFFLE','JELLY','LASER','DRAGON','PICKLE','NOODLE','CACTUS','MARBLE','ZEBRA','TOASTER','VIOLET','GLITCH','MUFFIN','PLANET','BUBBLE','CASTLE','SPROUT','RADAR','TACO','HONEY','OTTER','SNOWY'];
+  function pickPassword(then){ const opts=shuffle(PW_WORDS.slice()).slice(0,3);
+    main().innerHTML=`<h2>🔐 Choose your password</h2><p class="muted" style="margin:0">Other players have to guess it to hack your bits. Pick one!</p>
+      <div class="row center" style="gap:10px;margin-top:10px">${opts.map(w=>`<button class="btn big" data-pw="${w}" style="font-family:monospace;letter-spacing:.08em">${w}</button>`).join('')}</div>`;
+    let done=false; const go=w=>{ if(done) return; done=true; my.update({pw:w}).catch(()=>{}); sfx('pop'); then(); };
+    $$('[data-pw]',main()).forEach(b=>b.onclick=()=>go(b.dataset.pw));
+    later(()=>go(opts[0]),Math.max(4000,X().S.start-MP.now()+1500)); }
+  function heistPick(){
+    if(!alive||X().S.over) return;
+    main().innerHTML=`<h2>💾 Pick a data drive!</h2><div class="row center" style="gap:18px">${[0,1,2].map(i=>`<button class="chest heist" data-c="${i}">💽</button>`).join('')}</div><div class="result" id="ch-res"></div>`;
+    $$('.chest',main()).forEach(b=>b.onclick=async()=>{
+      $$('.chest',main()).forEach(x=>x.disabled=true); const r=Math.random(), out=$('#ch-res',main()), sc=X().room.sc||{}, S=X().S, me_=X().seat;
+      const targets=S.p.map((_,i)=>i).filter(i=>i!==me_&&!S.p[i].left&&((sc[i]&&sc[i].s)||0)>0&&sc[i].pw);
+      if(r<.24&&targets.length){ b.textContent='🔓'; sfx('good'); return hackPick(targets); }
+      if(r<.33){ b.textContent='✨'; await my.child('s').transaction(x=>(x||0)*2); out.textContent='✨ Bit doubler! Your bits doubled!'; }
+      else if(r<.41){ b.textContent='🦠'; let lostB=0; await my.child('s').transaction(x=>{ lostB=Math.floor((x||0)*.2); return (x||0)-lostB; }); out.textContent=`🦠 Virus! Lost ${fmt(lostB)} bits.`; sfx('bad'); }
+      else if(r<.47){ b.textContent='📭'; out.textContent='📭 Empty drive.'; }
+      else { const g=pick([15,20,30,40,50,60,75,100,125]); b.textContent='💾'; await add('s',g); out.textContent=`💾 +${g} bits`; }
+      sfx('coin'); later(ask,1100); }); }
+  function hackPick(targets){
+    const sc=X().room.sc||{}, S=X().S;
+    main().innerHTML=`<h2>🔓 Hack someone!</h2><p class="muted" style="margin:0">Pick a player to hack.</p>
+      <div class="col" style="gap:6px;width:min(360px,100%);margin-top:8px">${targets.sort((a,b)=>sc[b].s-sc[a].s).map(i=>`<button class="btn row between" data-t="${i}" style="width:100%">${skinHTML(S.p[i].skin,28)}<b class="grow" style="text-align:left;margin-left:8px">${esc(S.p[i].name)}</b><span>${fmt(sc[i].s)} 💾</span></button>`).join('')}</div>`;
+    let picked=false; $$('[data-t]',main()).forEach(b=>b.onclick=()=>{ if(picked) return; picked=true; guess(+b.dataset.t); });
+    later(()=>{ if(!picked){ picked=true; ask(); } },12000); }
+  function guess(t){
+    const S=X().S, sc=X().room.sc||{}, real=sc[t]&&sc[t].pw; if(!real) return ask();
+    const opts=shuffle([real,...shuffle(PW_WORDS.filter(w=>w!==real)).slice(0,2)]);
+    main().innerHTML=`<h2>🖥️ Hacking ${esc(S.p[t].name)}...</h2><p class="muted" style="margin:0">Which one is their password?</p>
+      <div class="row center" style="gap:10px;margin-top:10px">${opts.map(w=>`<button class="btn big" data-g="${w}" style="font-family:monospace;letter-spacing:.08em">${w}</button>`).join('')}</div><div class="result" id="hk-res"></div>`;
+    let done=false;
+    $$('[data-g]',main()).forEach(b=>b.onclick=async()=>{ if(done) return; done=true; $$('[data-g]',main()).forEach(x=>x.disabled=true); const out=$('#hk-res',main());
+      if(b.dataset.g!==real){ b.classList.add('bad'); sfx('bad'); out.innerHTML='<span class="lose">⛔ Access denied! Wrong password.</span>'; return later(ask,1300); }
+      b.classList.add('ok'); let amt=0;
+      const res=await RR(X().id+'/sc/'+t+'/s').transaction(v=>{ if(!v||v<=0){ amt=0; return; } amt=Math.max(1,Math.ceil(v*(.15+Math.random()*.25))); return v-amt; });
+      if(res.committed&&amt){ await add('s',amt); sfx('win'); out.innerHTML=`<span class="win">💻 Hacked! You stole ${fmt(amt)} bits from ${esc(S.p[t].name)}!</span>`;
+        sys(`💻 ${S.p[X().seat].name} hacked ${S.p[t].name} and stole ${amt} bits!`); }
+      else out.innerHTML='<span class="lose">They had no bits left to steal.</span>';
+      later(ask,1500); }); }
+  const begin=()=>X().S.mode==='heist'?pickPassword(countdown):countdown();
+  Music.play(o.music||{type:'groove'}); my.update({s:0,c:0,a:0,l:0}).then(()=>begin()).catch(e=>{ main().innerHTML='<p class="err">Couldn\'t join the scoreboard: '+esc(e.message)+'</p>'; });
 }
 ;
 /* ============ LIVE GAMES 2: Riftcards, Go Fish, Crazy Eights, Old Maid ============ */
@@ -4072,5 +4150,64 @@ Views.chat=function(el){ const r=_chatNick.apply(this,arguments);
   const fix=()=>$$('#c-mem [data-m]',el).forEach(d=>{ const n=d.dataset.m, k=nickOf(n), s=$('span.grow',d); if(s&&k!==n&&!s.dataset.nk){ s.dataset.nk=1; s.textContent=k; s.title=n; } });
   fix(); const mem=$('#c-mem',el), mo=new MutationObserver(fix); if(mem) mo.observe(mem,{childList:true,subtree:true});
   return typeof r==='function'?()=>{ mo.disconnect(); r(); }:r; };
+;
+/* =========================================================
+   🚩 Reports inbox for Quizzle owners and moderators.
+   Shows reports from every chat: servers, DMs, groups, games.
+   ========================================================= */
+const Reports={ list:{}, ref:null, seen:null,
+  start(){ if(this.ref) this.ref.off(); this.ref=FD.ref('reports');
+    this.ref.on('value',s=>{ this.list=s.val()||{}; this.check(); this.badge(); if($('#rep-modal')) this.render(); },e=>console.warn('reports',e)); },
+  open(){ return Object.values(this.list).filter(r=>r&&r.id&&!r.done).sort((a,b)=>(b.ts||0)-(a.ts||0)); },
+  /* top-right notification for staff when a new report comes in */
+  check(){ const ids=this.open().map(r=>r.id);
+    if(this.seen===null){ this.seen=new Set(ids); if(Staff.isStaff()&&ids.length) notify('🚩',`${ids.length} open report${ids.length===1?'':'s'}`,'Click to open the reports inbox',()=>this.modal()); return; }
+    if(!Staff.isStaff()){ ids.forEach(i=>this.seen.add(i)); return; }
+    this.open().forEach(r=>{ if(this.seen.has(r.id)) return; this.seen.add(r.id); if(r.by===me().name) return;
+      notify('🚩','New report: '+r.user,`"${(r.text||(r.gif?'[GIF]':'')).slice(0,60)}" · ${r.why||'no reason'}`,()=>this.modal()); }); },
+  badge(){ const b=$('#staff-card [data-rep]'); if(b) b.textContent=`🚩 Reports inbox (${this.open().length})`; },
+  where(r){ const room=String(r.room||'');
+    if(room.startsWith('srv:')){ const [,sid,ch]=room.split(':'), s=db.servers[sid]; return `${s?esc(s.icon)+' '+esc(s.name):'Server'} · #${esc(ch||'')}`; }
+    if(room.startsWith('dm:')) return '💌 Private chat: '+esc(room.slice(3).split('|').join(' & '));
+    if(room.startsWith('grp:')){ const G=typeof Groups!=='undefined'&&Groups.list[room.slice(4)]; return '👪 Group chat'+(G?': '+esc(G.name||''):''); }
+    if(room.startsWith('game:')) return '🎮 Game chat';
+    if(room.startsWith('duel:')||room.startsWith('party:')) return '🎮 Game chat';
+    return '💬 Chat'; },
+  async resolve(r,note){ try{ await FD.ref('reports/'+r.id).remove(); db.reports=db.reports.filter(x=>x.id!==r.id); delete Net.lastReports[r.id]; if(note) toast(note,'good'); }catch(e){ toast('Couldn\'t update the report: '+e.message,'bad'); } },
+  async delMsg(r){ if(!r.room||!r.msgId) return toast('That message can\'t be deleted from here.','bad');
+    if(!(await confirmBox(`Delete ${r.user}'s message?`,'Delete'))) return;
+    try{ await FD.ref('messages/'+Net.key(r.room)+'/'+r.msgId).remove(); await this.resolve(r,'Message deleted and report closed'); }
+    catch(e){ toast('Couldn\'t delete it: '+e.message,'bad'); } },
+  async timeout(r){ const n=Staff.realName(r.user)||r.user, bad=Staff.canAct(n); if(bad) return toast(bad,'bad');
+    const ok=await Staff.sanction(n,{mutedUntil:MP.now()+10*60000,reason:'Reported: '+(r.why||'')},`⏱️ ${n} timed out for 10 minutes`); if(ok) this.resolve(r); },
+  render(){ const m=$('#rep-modal'); if(!m) return; const list=this.open();
+    $('[data-body]',m).innerHTML=list.length?list.map(r=>`<div class="card col" style="padding:10px;gap:6px">
+        <div class="row between" style="align-items:flex-start"><div><b>${esc(r.user||'?')}</b> <span class="tiny muted">${new Date(r.ts||0).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><div class="tiny muted">${this.where(r)}</div></div>
+          <span class="tag" title="Reported by">🚩 ${esc(r.by||'?')}</span></div>
+        <div style="background:var(--paper);border:2px dashed color-mix(in srgb,var(--ink) 25%,transparent);border-radius:10px;padding:8px;word-break:break-word">${r.text?esc(r.text):r.gif?'<i>[GIF or sticker]</i>':'<i>(empty)</i>'}</div>
+        <div class="tiny"><b>Reason:</b> ${esc(r.why||'none given')}</div>
+        <div class="row" style="gap:6px"><button class="btn sm bad" data-d="${r.id}">🗑️ Delete message</button><button class="btn sm" data-t="${r.id}">⏱️ Time out 10 min</button><button class="btn sm" data-b="${r.id}">⛔ Ban…</button><button class="btn sm ok" data-x="${r.id}">✓ Dismiss</button></div></div>`).join('')
+      :'<p class="muted" style="text-align:center;padding:20px">No open reports. 🎉</p>';
+    const get=id=>this.list[id];
+    $$('[data-d]',m).forEach(b=>b.onclick=()=>this.delMsg(get(b.dataset.d)));
+    $$('[data-t]',m).forEach(b=>b.onclick=()=>this.timeout(get(b.dataset.t)));
+    $$('[data-b]',m).forEach(b=>b.onclick=()=>{ const r=get(b.dataset.b); Staff.modModal(Staff.realName(r.user)||r.user); });
+    $$('[data-x]',m).forEach(b=>b.onclick=()=>this.resolve(get(b.dataset.x),'Report dismissed'));
+    $('[data-n]',m).textContent=list.length; },
+  modal(){ if(!Staff.isStaff()) return toast('Only Quizzle staff can open the reports inbox.','bad');
+    if($('#rep-modal')) return this.render();
+    const md=modal(`<div id="rep-modal" class="col"><div class="row between"><h2 style="margin:0">🚩 Reports inbox</h2><span class="tag"><span data-n>0</span> open</span></div>
+      <p class="tiny muted" style="margin:0">Reports from every chat: servers, private chats, groups and games.</p>
+      <div class="col" data-body style="gap:8px;max-height:62vh;overflow:auto"></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Close</button></div></div>`);
+    $('[data-close]',md.el).onclick=()=>md.close(); this.render(); }
+};
+/* button in the Staff card */
+const _cardReports=Staff.renderCard;
+Staff.renderCard=function(){ _cardReports.call(this); const c=$('#staff-card'); if(!c||!this.isStaff()) return;
+  const row=$('[data-sa="mod"]',c); const b=h(`<button class="btn" data-rep>🚩 Reports inbox (${Reports.open().length})</button>`); b.onclick=()=>Reports.modal();
+  if(row) row.parentElement.appendChild(b); else c.appendChild(b); };
+const _startAppReports=startApp;
+startApp=function(){ _startAppReports(); Reports.start(); };
 ;
 </script></body></html>
