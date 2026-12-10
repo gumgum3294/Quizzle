@@ -407,6 +407,8 @@ body.theme-valentine{background-color:#fff0f5;
 .vp-full{position:absolute;right:6px;top:6px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;cursor:pointer;padding:2px 6px}
 body:has(#video-panel) #music-btn{bottom:auto;top:76px}
 @media (max-width:700px){ #video-panel{left:10px;right:10px;width:auto;bottom:74px} #voice-bar{left:10px;right:10px;bottom:10px} }
+.vp-close{position:absolute;right:38px;top:6px;border:0;background:rgba(214,40,57,.85);color:#fff;border-radius:8px;cursor:pointer;padding:2px 7px;font-weight:800}
+.vp-close:hover{background:#d62839}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -3543,18 +3545,28 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
     let s; try{ s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15}},audio:false}); }
     catch(e){ if(e.name!=='NotAllowedError'&&e.name!=='AbortError') toast('Couldn\'t share your screen: '+e.message,'bad'); return; }
     const t=s.getVideoTracks()[0]; try{ t.contentHint='detail'; }catch(e){} t.onended=()=>{ if(this.vtrack===t) this.setVideo(null); }; this.setVideo(t,'screen'); },
+  hidden:{},
   renderVideo(){ let p=$('#video-panel');
     const tiles=[]; if(this.room&&this.vtrack) tiles.push({id:'me',name:'You',kind:this.vkind,stream:new MediaStream([this.vtrack]),me:true});
-    if(this.room) Object.entries(this.peers).forEach(([u,P])=>{ const mm=this.members[u]; if(P.vstream&&mm&&mm.video&&P.vstream.getVideoTracks()[0]&&!P.vstream.getVideoTracks()[0].muted) tiles.push({id:u,name:(typeof nickOf==='function'?nickOf(mm.name||P.name):(mm.name||P.name)),kind:mm.video,stream:P.vstream}); });
-    if(!tiles.length){ if(p) p.remove(); return; }
-    if(!p){ p=h('<div id="video-panel"><div class="vp-head"><b>📹 Video</b><button class="btn sm ghost" data-min title="Shrink or grow">▁</button></div><div class="vp-grid"></div></div>'); document.body.appendChild(p);
-      $('[data-min]',p).onclick=()=>p.classList.toggle('mini'); }
+    Object.keys(this.hidden).forEach(u=>{ const mm=this.members[u]; if(!this.room||!this.peers[u]||!mm||mm.video!=='screen') delete this.hidden[u]; });
+    if(this.room) Object.entries(this.peers).forEach(([u,P])=>{ const mm=this.members[u]; if(this.hidden[u]) return; if(P.vstream&&mm&&mm.video&&P.vstream.getVideoTracks()[0]&&!P.vstream.getVideoTracks()[0].muted) tiles.push({id:u,name:(typeof nickOf==='function'?nickOf(mm.name||P.name):(mm.name||P.name)),kind:mm.video,stream:P.vstream}); });
+    const nHid=Object.keys(this.hidden).length;
+    if(!tiles.length&&!nHid){ if(p) p.remove(); return; }
+    if(!p){ p=h('<div id="video-panel"><div class="vp-head"><b>📹 Video</b><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm hidden" data-unhide></button><button class="btn sm ghost" data-min title="Shrink or grow">▁</button></div></div><div class="vp-grid"></div></div>'); document.body.appendChild(p);
+      $('[data-min]',p).onclick=()=>p.classList.toggle('mini');
+      $('[data-unhide]',p).onclick=()=>{ this.hidden={}; this.renderVideo(); }; }
+    const ub=$('[data-unhide]',p); ub.classList.toggle('hidden',!nHid); ub.textContent=`👁️ Show ${nHid} closed screen${nHid===1?'':'s'}`;
     const grid=$('.vp-grid',p), keep=new Set(tiles.map(t=>t.id));
     $$('.vp-tile',grid).forEach(el=>{ if(!keep.has(el.dataset.id)) el.remove(); });
     tiles.forEach(t=>{ let el=$(`.vp-tile[data-id="${CSS.escape(t.id)}"]`,grid);
-      if(!el){ el=h(`<div class="vp-tile" data-id="${esc(t.id)}"><video autoplay playsinline muted></video><span class="vp-name"></span><button class="vp-full" title="Full screen">⛶</button></div>`); grid.appendChild(el);
+      if(!el){ el=h(`<div class="vp-tile" data-id="${esc(t.id)}"><video autoplay playsinline muted></video><span class="vp-name"></span><button class="vp-full" title="Full screen">⛶</button><button class="vp-close hidden" title="Close this screen">✕</button></div>`); grid.appendChild(el);
         $('.vp-full',el).onclick=e=>{ e.stopPropagation(); const v=$('video',el); (v.requestFullscreen||v.webkitEnterFullscreen||function(){}).call(v); };
+        $('.vp-close',el).onclick=async e=>{ e.stopPropagation(); const u=el.dataset.id, mm=this.members[u]||{}, P=this.peers[u]||{};
+          const who=typeof nickOf==='function'?nickOf(mm.name||P.name||'this person'):(mm.name||P.name||'this person');
+          if(!(await confirmBox(`Are you sure you want to close ${who}'s screen?`,'Close screen'))) return;
+          this.hidden[u]=true; this.renderVideo(); toast(`Closed ${who}'s screen. Only you stopped seeing it.`); };
         el.onclick=()=>{ const on=!el.classList.contains('big'); $$('.vp-tile',grid).forEach(x=>x.classList.remove('big')); el.classList.toggle('big',on); }; }
+      $('.vp-close',el).classList.toggle('hidden',!!t.me||t.kind!=='screen');
       const v=$('video',el); if(v.srcObject!==t.stream&&(!v.srcObject||v.srcObject.getVideoTracks()[0]!==t.stream.getVideoTracks()[0])){ v.srcObject=t.stream; v.play().catch(()=>{}); }
       el.classList.toggle('mirror',!!t.me&&t.kind==='cam');
       $('.vp-name',el).textContent=(t.kind==='screen'?'🖥️ ':'📷 ')+t.name+(t.kind==='screen'?"'s screen":''); }); },
@@ -3567,7 +3579,7 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
     if(!this.room) return; const was=this.label;
     this.refs.forEach(([r,ev,cb])=>r.off(ev,cb)); this.refs=[];
     Object.keys(this.peers).forEach(u=>this.drop(u));
-    if(this.vtrack){ this.vtrack.stop(); this.vtrack=null; this.vkind=null; } this.members={};
+    if(this.vtrack){ this.vtrack.stop(); this.vtrack=null; this.vkind=null; } this.members={}; this.hidden={};
     if(this.stream) this.stream.getTracks().forEach(t=>t.stop()); this.stream=null;
     const mr=this.meRef, base=this.base; this.room=null; this.meRef=null; this.base=null;
     try{ if(mr){ mr.onDisconnect().cancel(); await mr.remove(); } if(base){ const sg=base.child('sig/'+Net.uid); sg.onDisconnect().cancel(); await sg.remove(); } }catch(e){}
