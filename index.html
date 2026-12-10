@@ -393,6 +393,20 @@ body.theme-valentine{background-color:#fff0f5;
 @media (max-width:520px){ .mrun{gap:4px} .mrun div{border-width:2px;border-radius:8px} .board-card{padding-left:10px;padding-right:10px} }
 #music-btn{position:fixed;right:16px;bottom:16px;z-index:240;box-shadow:var(--shadow)}
 @media (max-width:700px){ #music-btn{bottom:auto;top:70px;right:10px} }
+
+/* ---- Video panel (camera + screen share) ---- */
+#video-panel{position:fixed;right:16px;bottom:16px;z-index:245;width:min(460px,calc(100vw - 32px));background:var(--card);border:var(--line);border-radius:16px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column;gap:6px}
+#video-panel .vp-head{display:flex;justify-content:space-between;align-items:center;padding:0 4px}
+#video-panel .vp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px;max-height:60vh;overflow:auto}
+#video-panel.mini{width:220px} #video-panel.mini .vp-grid{grid-template-columns:1fr;max-height:140px}
+.vp-tile{position:relative;background:#111;border-radius:10px;overflow:hidden;aspect-ratio:16/10;cursor:pointer;border:2px solid var(--ink)}
+.vp-tile.big{grid-column:1/-1;aspect-ratio:16/9}
+.vp-tile video{width:100%;height:100%;object-fit:contain;background:#111;display:block}
+.vp-tile.mirror video{transform:scaleX(-1)}
+.vp-name{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:.75em;font-weight:700;padding:2px 7px;border-radius:999px;max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vp-full{position:absolute;right:6px;top:6px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;cursor:pointer;padding:2px 6px}
+body:has(#video-panel) #music-btn{bottom:auto;top:76px}
+@media (max-width:700px){ #video-panel{left:10px;right:10px;width:auto;bottom:74px} #voice-bar{left:10px;right:10px;bottom:10px} }
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -662,6 +676,10 @@ const PACKS=[
   {id:'snack',name:'Snack Attack',cost:160,color:'#ff9f1c',icon:'🍔',skins:[['🥨','Pretzel','common'],['🍟','Fries','common'],['🍉','Melon','common'],['🍩','Donut','uncommon'],['🌮','Taco','uncommon'],['🧁','Cupcake','rare'],['🍕','Pizza','epic'],['🍦','Royal Cone','legendary'],['🍣','Golden Sushi','chroma']]},
   {id:'spooky',name:'Spooky Night',cost:250,color:'#8a3ffc',icon:'🎃',skins:[['🦇','Bat','common'],['🕷️','Spider','common'],['🕸️','Web','common'],['🎃','Pumpkin','uncommon'],['👻','Ghost','uncommon'],['💀','Skull','rare'],['🧟','Zombie','epic'],['🧛','Vampire','legendary'],['🔮','Crystal Ball','chroma']]},
   {id:'myth',name:'Mythic Realm',cost:400,color:'#ff3d7f',icon:'🐉',skins:[['🗡️','Blade','common'],['🛡️','Shield','common'],['🧪','Potion','uncommon'],['🧙','Wizard','uncommon'],['🧚','Fairy','rare'],['🧞','Genie','epic'],['🦅','Phoenix','epic'],['🐉','Dragon','legendary'],['👑','The Crown','chroma']]},
+  {id:'bday',name:'Birthday Bash',cost:200,color:'#ff6fb5',icon:'🎂',skins:[['🎈','Balloon','common'],['🎀','Bow','common'],['🕯️','Candle','common'],['🎉','Party Popper','uncommon'],['🥳','Party Face','uncommon'],['🎁','Present','rare'],['🍰','Cake Slice','epic'],['🎂','Birthday Cake','legendary'],['🪅','Golden Piñata','chroma']]},
+  {id:'xmas',name:'Christmas Cheer',cost:240,color:'#d62839',icon:'🎄',skins:[['🧦','Stocking','common'],['🍪','Cookie','common'],['🔔','Jingle Bell','common'],['❄️','Snowflake','uncommon'],['☃️','Snowman','uncommon'],['🦌','Reindeer','rare'],['🎄','Christmas Tree','epic'],['🎅','Santa','legendary'],['🌟','North Star','chroma']]},
+  {id:'sports',name:'Sports Stars',cost:190,color:'#1fa35b',icon:'🏆',skins:[['⚾','Baseball','common'],['🎾','Tennis Ball','common'],['🏐','Volleyball','common'],['🏈','Football','uncommon'],['🏀','Basketball','uncommon'],['⚽','Soccer Ball','rare'],['🥊','Boxing Glove','epic'],['🏅','Gold Medal','legendary'],['🏆','Champion Cup','chroma']]},
+  {id:'safari',name:'Safari Trek',cost:210,color:'#d9a21b',icon:'🦁',skins:[['🦓','Zebra','common'],['🦒','Giraffe','common'],['🐒','Monkey','common'],['🦛','Hippo','uncommon'],['🐘','Elephant','uncommon'],['🦏','Rhino','rare'],['🐆','Leopard','epic'],['🦁','Lion King','legendary'],['🐯','Golden Tiger','chroma']]},
 ];
 const GRADS={common:['#e9ecf2','#cdd3de'],uncommon:['#c9f7d5','#7fe0a0'],rare:['#c7ddff','#7aa8ff'],epic:['#ead2ff','#b77bff'],legendary:['#ffe6a8','#ffb238'],chroma:['#ff9ad5','#7cf0ff']};
 const SKINS=[{id:'blob',emoji:'🙂',name:'Blob',rarity:'common',pack:'starter'}];
@@ -3477,28 +3495,69 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
       sig.on('child_added',onSig); this.refs.push([sig,'child_added',onSig]);
       const mem=base.child('members'); const onRem=x=>{ if(x.key!==Net.uid) this.drop(x.key); else if(this.room===key) this.leave(); };
       mem.on('child_removed',onRem); this.refs.push([mem,'child_removed',onRem]);
-      Object.entries(existing).forEach(([u,p])=>{ if(u!==Net.uid) this.call(u,p.name).catch(e=>console.warn('voice call',e)); });
+      const onMem=x=>{ this.members=x.val()||{}; this.renderVideo(); }; mem.on('value',onMem); this.refs.push([mem,'value',onMem]);
+      Object.entries(existing).forEach(([u,p])=>{ if(u!==Net.uid) this.peer(u,p.name); });
     }catch(e){ toast('Couldn\'t join voice: '+(/permission/i.test(e.message)?'your Firebase rules need the "voice" part (see the setup steps).':e.message),'bad'); return this.leave(true); }
     this.bar(); this.paint(); sfx('pop'); toast('🔊 Joined '+label.split(' · ')[0],'good'); return true;
   },
+  /* each connection renegotiates by itself whenever audio or video tracks change */
   peer(u,name){ if(this.peers[u]){ if(name) this.peers[u].name=name; return this.peers[u]; }
-    const pc=new RTCPeerConnection(ICE), P={pc,name:name||'',audio:null,q:[]}; this.peers[u]=P;
-    this.stream.getTracks().forEach(t=>pc.addTrack(t,this.stream));
+    const pc=new RTCPeerConnection(ICE), P={pc,name:name||'',audio:null,vstream:null,vsender:null,polite:Net.uid>u,making:false,ignore:false}; this.peers[u]=P;
+    pc.onnegotiationneeded=async()=>{ try{ P.making=true; await pc.setLocalDescription(); this.send(u,{t:'sdp',type:pc.localDescription.type,sdp:pc.localDescription.sdp,name:me().name}); }
+      catch(e){ console.warn('voice offer',e); } finally{ P.making=false; } };
     pc.onicecandidate=e=>{ if(e.candidate) this.send(u,{t:'ice',c:JSON.stringify(e.candidate)}); };
-    pc.ontrack=e=>{ if(!P.audio){ P.audio=document.createElement('audio'); P.audio.autoplay=true; P.audio.setAttribute('playsinline',''); P.audio.style.display='none'; document.body.appendChild(P.audio); }
-      P.audio.srcObject=e.streams[0]; P.audio.play().catch(()=>this.needTap()); };
-    pc.onconnectionstatechange=()=>{ if(pc.connectionState==='failed'){ toast('Couldn\'t connect voice with '+(P.name||'a player')+'. Their network may block it.','bad'); } };
+    pc.ontrack=e=>{ if(e.track.kind==='video'){ P.vstream=new MediaStream([e.track]); e.track.onunmute=()=>this.renderVideo(); e.track.onmute=()=>this.renderVideo(); this.renderVideo(); return; }
+      if(!P.audio){ P.audio=document.createElement('audio'); P.audio.autoplay=true; P.audio.setAttribute('playsinline',''); P.audio.style.display='none'; document.body.appendChild(P.audio); }
+      P.audio.srcObject=new MediaStream([e.track]); P.audio.play().catch(()=>this.needTap()); };
+    pc.onconnectionstatechange=()=>{ if(pc.connectionState==='failed'){ try{ pc.restartIce(); }catch(e){} toast('Couldn\'t connect voice with '+(P.name||'a player')+'. Their network may block it.','bad'); } };
+    this.stream.getAudioTracks().forEach(t=>pc.addTrack(t,this.stream));
+    if(this.vtrack) P.vsender=pc.addTrack(this.vtrack,this.stream);
     return P; },
-  async call(u,name){ const P=this.peer(u,name); const o=await P.pc.createOffer(); await P.pc.setLocalDescription(o); this.send(u,{t:'offer',sdp:o.sdp,name:me().name}); },
-  async flushIce(P){ const q=P.q; P.q=[]; for(const c of q) await P.pc.addIceCandidate(c).catch(()=>{}); },
   async signal(m){ if(!this.room||!this.stream) return; const u=m.from; if(!u||u===Net.uid) return;
-    if(m.t==='offer'){ const P=this.peer(u,m.name);
-      if(P.pc.signalingState==='have-local-offer'){ if(Net.uid<u) return; await P.pc.setLocalDescription({type:'rollback'}); }
-      await P.pc.setRemoteDescription({type:'offer',sdp:m.sdp}); const a=await P.pc.createAnswer(); await P.pc.setLocalDescription(a); this.send(u,{t:'answer',sdp:a.sdp}); await this.flushIce(P); }
-    else if(m.t==='answer'){ const P=this.peers[u]; if(P&&P.pc.signalingState==='have-local-offer'){ await P.pc.setRemoteDescription({type:'answer',sdp:m.sdp}); await this.flushIce(P); } }
-    else if(m.t==='ice'){ const P=this.peer(u); let c; try{ c=JSON.parse(m.c); }catch(e){ return; } if(P.pc.remoteDescription) await P.pc.addIceCandidate(c).catch(()=>{}); else P.q.push(c); } },
+    if(m.t==='sdp'){ const P=this.peer(u,m.name), pc=P.pc;
+      const collide=m.type==='offer'&&(P.making||pc.signalingState!=='stable'); P.ignore=!P.polite&&collide; if(P.ignore) return;
+      await pc.setRemoteDescription({type:m.type,sdp:m.sdp});
+      if(m.type==='offer'){ await pc.setLocalDescription(); this.send(u,{t:'sdp',type:pc.localDescription.type,sdp:pc.localDescription.sdp,name:me().name}); } }
+    else if(m.t==='ice'){ const P=this.peer(u); let c; try{ c=JSON.parse(m.c); }catch(e){ return; } try{ await P.pc.addIceCandidate(c); }catch(e){ if(!P.ignore) console.warn('ice',e); } } },
   send(u,d){ if(this.base) this.base.child('sig/'+u).push({...d,from:Net.uid}).catch(e=>console.warn('voice send',e)); },
-  drop(u){ const P=this.peers[u]; if(!P) return; try{ P.pc.close(); }catch(e){} if(P.audio) P.audio.remove(); delete this.peers[u]; },
+  drop(u){ const P=this.peers[u]; if(!P) return; try{ P.pc.close(); }catch(e){} if(P.audio) P.audio.remove(); delete this.peers[u]; this.renderVideo(); },
+
+  /* ---------- camera + screen share ---------- */
+  vtrack:null, vkind:null, members:{},
+  async setVideo(track,kind){
+    const old=this.vtrack; this.vtrack=track; this.vkind=track?kind:null;
+    for(const P of Object.values(this.peers)){
+      if(P.vsender) await P.vsender.replaceTrack(track).catch(e=>console.warn('replace',e));
+      else if(track) P.vsender=P.pc.addTrack(track,this.stream); }
+    if(old&&old!==track) old.stop();
+    this.meRef&&this.meRef.update({video:this.vkind}).catch(()=>{});
+    this.bar(); this.renderVideo(); },
+  async toggleCam(){ if(!this.room) return;
+    if(this.vkind==='cam') return this.setVideo(null);
+    let s; try{ s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:24}}}); }
+    catch(e){ return toast(e.name==='NotAllowedError'?'Quizzle needs camera access. Click the icon in the address bar and allow the camera.':e.name==='NotFoundError'?'No camera found.':'Couldn\'t start your camera: '+e.message,'bad'); }
+    const t=s.getVideoTracks()[0]; t.onended=()=>{ if(this.vtrack===t) this.setVideo(null); }; this.setVideo(t,'cam'); },
+  async toggleScreen(){ if(!this.room) return;
+    if(this.vkind==='screen') return this.setVideo(null);
+    if(!navigator.mediaDevices.getDisplayMedia) return toast('Screen sharing doesn\'t work on this device.','bad');
+    let s; try{ s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15}},audio:false}); }
+    catch(e){ if(e.name!=='NotAllowedError'&&e.name!=='AbortError') toast('Couldn\'t share your screen: '+e.message,'bad'); return; }
+    const t=s.getVideoTracks()[0]; try{ t.contentHint='detail'; }catch(e){} t.onended=()=>{ if(this.vtrack===t) this.setVideo(null); }; this.setVideo(t,'screen'); },
+  renderVideo(){ let p=$('#video-panel');
+    const tiles=[]; if(this.room&&this.vtrack) tiles.push({id:'me',name:'You',kind:this.vkind,stream:new MediaStream([this.vtrack]),me:true});
+    if(this.room) Object.entries(this.peers).forEach(([u,P])=>{ const mm=this.members[u]; if(P.vstream&&mm&&mm.video&&P.vstream.getVideoTracks()[0]&&!P.vstream.getVideoTracks()[0].muted) tiles.push({id:u,name:(typeof nickOf==='function'?nickOf(mm.name||P.name):(mm.name||P.name)),kind:mm.video,stream:P.vstream}); });
+    if(!tiles.length){ if(p) p.remove(); return; }
+    if(!p){ p=h('<div id="video-panel"><div class="vp-head"><b>📹 Video</b><button class="btn sm ghost" data-min title="Shrink or grow">▁</button></div><div class="vp-grid"></div></div>'); document.body.appendChild(p);
+      $('[data-min]',p).onclick=()=>p.classList.toggle('mini'); }
+    const grid=$('.vp-grid',p), keep=new Set(tiles.map(t=>t.id));
+    $$('.vp-tile',grid).forEach(el=>{ if(!keep.has(el.dataset.id)) el.remove(); });
+    tiles.forEach(t=>{ let el=$(`.vp-tile[data-id="${CSS.escape(t.id)}"]`,grid);
+      if(!el){ el=h(`<div class="vp-tile" data-id="${esc(t.id)}"><video autoplay playsinline muted></video><span class="vp-name"></span><button class="vp-full" title="Full screen">⛶</button></div>`); grid.appendChild(el);
+        $('.vp-full',el).onclick=e=>{ e.stopPropagation(); const v=$('video',el); (v.requestFullscreen||v.webkitEnterFullscreen||function(){}).call(v); };
+        el.onclick=()=>{ const on=!el.classList.contains('big'); $$('.vp-tile',grid).forEach(x=>x.classList.remove('big')); el.classList.toggle('big',on); }; }
+      const v=$('video',el); if(v.srcObject!==t.stream&&(!v.srcObject||v.srcObject.getVideoTracks()[0]!==t.stream.getVideoTracks()[0])){ v.srcObject=t.stream; v.play().catch(()=>{}); }
+      el.classList.toggle('mirror',!!t.me&&t.kind==='cam');
+      $('.vp-name',el).textContent=(t.kind==='screen'?'🖥️ ':'📷 ')+t.name+(t.kind==='screen'?"'s screen":''); }); },
   needTap(){ if(this.tapWait) return; this.tapWait=true; toast('🔊 Click anywhere to hear voice chat');
     const go=()=>{ this.tapWait=false; Object.values(this.peers).forEach(P=>P.audio&&P.audio.play().catch(()=>{})); document.removeEventListener('click',go,true); };
     document.addEventListener('click',go,true); },
@@ -3508,19 +3567,25 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
     if(!this.room) return; const was=this.label;
     this.refs.forEach(([r,ev,cb])=>r.off(ev,cb)); this.refs=[];
     Object.keys(this.peers).forEach(u=>this.drop(u));
+    if(this.vtrack){ this.vtrack.stop(); this.vtrack=null; this.vkind=null; } this.members={};
     if(this.stream) this.stream.getTracks().forEach(t=>t.stop()); this.stream=null;
     const mr=this.meRef, base=this.base; this.room=null; this.meRef=null; this.base=null;
     try{ if(mr){ mr.onDisconnect().cancel(); await mr.remove(); } if(base){ const sg=base.child('sig/'+Net.uid); sg.onDisconnect().cancel(); await sg.remove(); } }catch(e){}
-    const b=$('#voice-bar'); if(b) b.remove();
+    const b=$('#voice-bar'); if(b) b.remove(); this.renderVideo();
     if(!quiet){ sfx('pop'); toast('Left voice'); }
     this.paint();
   },
   bar(){ let b=$('#voice-bar'); if(!this.room){ if(b) b.remove(); return; }
     if(!b){ b=h('<div id="voice-bar"></div>'); document.body.appendChild(b); }
     const n=Object.keys(this.peers).length;
+    const canShare=!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia);
     b.innerHTML=`<span class="vb-dot"></span><div class="vb-tx"><b>🔊 Voice connected</b><span>${esc(this.label)}${n?' · '+(n+1)+' here':''}</span></div>
-      <button class="btn sm ${this.muted?'bad':''}" data-vm title="${this.muted?'Unmute':'Mute'}">${this.muted?'🔇':'🎙️'}</button><button class="btn sm bad" data-vl title="Leave voice">📞</button>`;
-    $('[data-vm]',b).onclick=()=>this.toggleMute(); $('[data-vl]',b).onclick=()=>this.leave(); },
+      <button class="btn sm ${this.muted?'bad':''}" data-vm title="${this.muted?'Unmute':'Mute'}">${this.muted?'🔇':'🎙️'}</button>
+      <button class="btn sm ${this.vkind==='cam'?'ok':''}" data-vc title="${this.vkind==='cam'?'Turn camera off':'Turn camera on'}">📷</button>
+      ${canShare?`<button class="btn sm ${this.vkind==='screen'?'ok':''}" data-vs title="${this.vkind==='screen'?'Stop sharing':'Share your screen'}">🖥️</button>`:''}
+      <button class="btn sm bad" data-vl title="Leave voice">📞</button>`;
+    $('[data-vm]',b).onclick=()=>this.toggleMute(); $('[data-vl]',b).onclick=()=>this.leave();
+    $('[data-vc]',b).onclick=()=>this.toggleCam(); const vs=$('[data-vs]',b); if(vs) vs.onclick=()=>this.toggleScreen(); },
   /* who is in each voice channel of the server you're looking at */
   watchServer(s){ const list=voiceList(s), sig=s.id+'|'+list.join(','); if(this.wsig===sig){ this.paint(); return; }
     this.unwatch(); this.wsig=sig;
