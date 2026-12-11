@@ -412,6 +412,24 @@ body:has(#video-panel) #music-btn{bottom:auto;top:76px}
 .vp-snd{position:absolute;left:6px;top:6px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;cursor:pointer;padding:2px 7px}
 .vp-snd.off{background:rgba(214,40,57,.85)}
 .chest.heist{filter:hue-rotate(150deg)}
+
+/* ---- Privacy, credits, donate ---- */
+.nav-don{display:inline-flex;align-items:center;border:2px solid var(--ink);background:var(--pri);color:#fff;border-radius:10px;padding:6px 10px;font-weight:800;font-family:var(--font-display);font-size:.9em;text-decoration:none;box-shadow:2px 2px 0 var(--ink)}
+.nav-don:hover{transform:translateY(-1px)}
+.foot-links{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:18px 0 4px}
+.linkish{background:none;border:0;color:var(--ink);font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:2px 4px}
+.linkish.don{color:var(--pri)}
+.pp{max-width:780px;margin:0 auto;line-height:1.55}
+.pp h2{margin-top:22px;padding-top:4px;border-top:2px dashed color-mix(in srgb,var(--ink) 18%,transparent)}
+.pp li{margin:5px 0}
+.pp-toc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.pp-toc a{border:2px solid var(--ink);border-radius:999px;padding:3px 10px;font-weight:700;font-size:.85em;color:var(--ink);text-decoration:none;background:var(--paper)}
+.pp-rules li{margin:8px 0}
+.credits{max-width:640px;margin:0 auto;text-align:center}
+.cr-h{margin:18px 0 6px;color:var(--pri)}
+.cr-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0}
+.cr-row span{color:var(--muted);font-weight:700}
+.cr-p{margin:4px 0}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -456,6 +474,7 @@ body:has(#video-panel) #music-btn{bottom:auto;top:76px}
       <button data-go="chat">💬 Chat</button>
       <button data-go="friends">👥 Friends</button>
       <button data-go="settings">⚙️ Settings</button>
+      <a class="nav-don" href="https://whop.com/quizzle-arcade/quizzle-arcade-donations" target="_blank" rel="noopener">💖 Donate</a>
     </nav>
     <div class="wallet">
       <div class="pill coin" title="Coins">🪙 <b id="w-coins">0</b></div>
@@ -3460,7 +3479,7 @@ const Staff={ role:null, list:{}, titles:{}, sanctions:{}, refs:[],
     const m=modal(`<h3>🛡️ Moderate a player</h3><label>Username<input class="input" data-u value="${esc(pre)}" placeholder="Player name"></label>
       <label>Reason (optional)<input class="input" data-why maxlength="80" placeholder="Spam, rude, etc."></label><div class="err" data-e></div>
       <div class="card col" style="margin-top:10px"><b>⏱️ Timeout from chat</b><div class="row"><select data-tm>
-        <option value="1">1 minute</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="360">6 hours</option><option value="1440">1 day</option><option value="10080">1 week</option></select>
+        <option value="1">1 minute</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="360">6 hours</option><option value="1440">1 day</option><option value="10080">1 week</option><option value="custom">Custom…</option></select><input class="input hidden" data-tmc type="number" min="1" placeholder="Minutes" style="width:100px">
         <button class="btn" data-mute>Time out</button><button class="btn ghost" data-unmute>End timeout</button></div></div>
       <div class="card col" style="margin-top:10px"><b>⛔ Ban from Quizzle</b><div class="row"><select data-bn>
         <option value="60">1 hour</option><option value="1440" selected>1 day</option><option value="4320">3 days</option><option value="10080">1 week</option><option value="43200">30 days</option><option value="-1">Permanent</option></select>
@@ -3472,7 +3491,11 @@ const Staff={ role:null, list:{}, titles:{}, sanctions:{}, refs:[],
       st.textContent=`${n}: `+[a.muted?'timed out '+this.when(a.muted):'',a.banned?'banned '+this.when(a.banned):''].filter(Boolean).join(', ')||`${n}: no active timeouts or bans.`; };
     uI.oninput=show; show();
     const go=async(fn)=>{ const n=this.realName(uI.value), bad=this.canAct(n); if(bad) return err.textContent=bad; err.textContent=''; await fn(n); show(); };
-    $('[data-mute]',m.el).onclick=()=>go(n=>{ const min=+$('[data-tm]',m.el).value; return this.sanction(n,{mutedUntil:MP.now()+min*60000,reason:why()},`🔇 ${n} timed out for ${$('[data-tm]',m.el).selectedOptions[0].text}`); });
+    $('[data-tm]',m.el).onchange=e=>$('[data-tmc]',m.el).classList.toggle('hidden',e.target.value!=='custom');
+    $('[data-mute]',m.el).onclick=()=>go(n=>{ const sel=$('[data-tm]',m.el).value, min=sel==='custom'?Math.round(+$('[data-tmc]',m.el).value||0):+sel;
+      if(!(min>=1)||min>525600){ err.textContent='Type a number of minutes between 1 and 525,600 (1 year).'; return; }
+      const lbl=sel==='custom'?(min<60?min+' min':min<1440?+(min/60).toFixed(1)+' hours':+(min/1440).toFixed(1)+' days'):$('[data-tm]',m.el).selectedOptions[0].text;
+      return this.sanction(n,{mutedUntil:MP.now()+min*60000,reason:why()},`🔇 ${n} timed out for ${lbl}`); });
     $('[data-unmute]',m.el).onclick=()=>go(n=>this.sanction(n,{mutedUntil:0},`🔊 ${n}'s timeout ended`));
     $('[data-ban]',m.el).onclick=()=>go(async n=>{ const v=+$('[data-bn]',m.el).value, label=$('[data-bn]',m.el).selectedOptions[0].text;
       if(!await confirmBox(`Ban ${n} ${v===-1?'permanently':'for '+label}?`,'Ban')) return;
@@ -4179,14 +4202,29 @@ const Reports={ list:{}, ref:null, seen:null,
     try{ await FD.ref('messages/'+Net.key(r.room)+'/'+r.msgId).remove(); await this.resolve(r,'Message deleted and report closed'); }
     catch(e){ toast('Couldn\'t delete it: '+e.message,'bad'); } },
   async timeout(r){ const n=Staff.realName(r.user)||r.user, bad=Staff.canAct(n); if(bad) return toast(bad,'bad');
-    const ok=await Staff.sanction(n,{mutedUntil:MP.now()+10*60000,reason:'Reported: '+(r.why||'')},`⏱️ ${n} timed out for 10 minutes`); if(ok) this.resolve(r); },
+    const OPTS=[[1,'1 min'],[5,'5 min'],[10,'10 min'],[30,'30 min'],[60,'1 hour'],[360,'6 hours'],[1440,'1 day'],[10080,'1 week']];
+    const label=min=>min<60?`${min} minute${min===1?'':'s'}`:min<1440?`${+(min/60).toFixed(1)} hour${min===60?'':'s'}`:`${+(min/1440).toFixed(1)} day${min===1440?'':'s'}`;
+    const m=modal(`<h3>⏱️ Time out ${esc(n)}</h3><p class="tiny muted" style="margin:0">They won't be able to send messages or join voice until it ends.</p>
+      <div class="row" style="gap:6px;margin-top:8px">${OPTS.map(([v,l])=>`<button class="btn sm ${v===10?'pri':''}" data-m="${v}">${l}</button>`).join('')}</div>
+      <div class="row" style="align-items:center;flex-wrap:nowrap;margin-top:10px"><span>Custom:</span><input class="input" type="number" min="1" step="1" value="10" style="width:90px" data-v>
+        <select class="input" data-u style="width:auto"><option value="1">minutes</option><option value="60">hours</option><option value="1440">days</option></select></div>
+      <p data-sum style="font-weight:700;margin:8px 0 0"></p><div class="err" data-e></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Time out</button></div>`);
+    const v=$('[data-v]',m.el), u=$('[data-u]',m.el), sum=$('[data-sum]',m.el), err=$('[data-e]',m.el);
+    const mins=()=>Math.round((+v.value||0)*(+u.value));
+    const upd=()=>{ const x=mins(); err.textContent=x<1?'Pick at least 1 minute.':x>525600?'The longest timeout is 1 year. Use a ban for longer.':''; sum.textContent=x>=1?`Time out for ${label(x)}`:''; $$('[data-m]',m.el).forEach(b=>b.classList.toggle('pri',+b.dataset.m===x)); };
+    $$('[data-m]',m.el).forEach(b=>b.onclick=()=>{ const x=+b.dataset.m; if(x%1440===0){ u.value='1440'; v.value=x/1440; } else if(x%60===0){ u.value='60'; v.value=x/60; } else { u.value='1'; v.value=x; } upd(); });
+    v.oninput=upd; u.onchange=upd; upd();
+    $('[data-n]',m.el).onclick=()=>m.close();
+    $('[data-y]',m.el).onclick=async()=>{ const x=mins(); if(x<1||x>525600) return upd();
+      const ok=await Staff.sanction(n,{mutedUntil:MP.now()+x*60000,reason:'Reported: '+(r.why||'')},`⏱️ ${n} timed out for ${label(x)}`); if(ok){ m.close(); this.resolve(r); } }; },
   render(){ const m=$('#rep-modal'); if(!m) return; const list=this.open();
     $('[data-body]',m).innerHTML=list.length?list.map(r=>`<div class="card col" style="padding:10px;gap:6px">
         <div class="row between" style="align-items:flex-start"><div><b>${esc(r.user||'?')}</b> <span class="tiny muted">${new Date(r.ts||0).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span><div class="tiny muted">${this.where(r)}</div></div>
           <span class="tag" title="Reported by">🚩 ${esc(r.by||'?')}</span></div>
         <div style="background:var(--paper);border:2px dashed color-mix(in srgb,var(--ink) 25%,transparent);border-radius:10px;padding:8px;word-break:break-word">${r.text?esc(r.text):r.gif?'<i>[GIF or sticker]</i>':'<i>(empty)</i>'}</div>
         <div class="tiny"><b>Reason:</b> ${esc(r.why||'none given')}</div>
-        <div class="row" style="gap:6px"><button class="btn sm bad" data-d="${r.id}">🗑️ Delete message</button><button class="btn sm" data-t="${r.id}">⏱️ Time out 10 min</button><button class="btn sm" data-b="${r.id}">⛔ Ban…</button><button class="btn sm ok" data-x="${r.id}">✓ Dismiss</button></div></div>`).join('')
+        <div class="row" style="gap:6px"><button class="btn sm bad" data-d="${r.id}">🗑️ Delete message</button><button class="btn sm" data-t="${r.id}">⏱️ Time out…</button><button class="btn sm" data-b="${r.id}">⛔ Ban…</button><button class="btn sm ok" data-x="${r.id}">✓ Dismiss</button></div></div>`).join('')
       :'<p class="muted" style="text-align:center;padding:20px">No open reports. 🎉</p>';
     const get=id=>this.list[id];
     $$('[data-d]',m).forEach(b=>b.onclick=()=>this.delMsg(get(b.dataset.d)));
@@ -4209,5 +4247,129 @@ Staff.renderCard=function(){ _cardReports.call(this); const c=$('#staff-card'); 
   if(row) row.parentElement.appendChild(b); else c.appendChild(b); };
 const _startAppReports=startApp;
 startApp=function(){ _startAppReports(); Reports.start(); };
+;
+/* =========================================================
+   Privacy Policy (with Rules inside), Credits, and Donate
+   ========================================================= */
+const DONATE_URL='https://whop.com/quizzle-arcade/quizzle-arcade-donations';
+const DEFAULT_CREDITS=`# Made by
+Creator & Owner: Anthony Asad
+
+# Thanks to
+Everyone who plays, reports bugs and shares ideas!
+
+# Built with
+Firebase · Giphy · Web Audio`;
+
+function rulesHTML(){ return `
+  <ol class="pp-rules">
+    <li><b>Be kind.</b> No bullying, harassment, hate speech, threats or picking on people.</li>
+    <li><b>Keep it clean.</b> No swearing, inappropriate, scary or adult content. That includes usernames, server names, nicknames, titles, GIFs, pictures, voice, camera and screen share.</li>
+    <li><b>Keep personal info private.</b> Don't share your real address, phone number, school, passwords or other private details, and never ask other people for theirs.</li>
+    <li><b>No spam.</b> Don't flood chats, spam pings, or advertise other sites.</li>
+    <li><b>No cheating.</b> Don't use bugs, scripts or tricks to get coins, spins or skins, and don't mess with other players' games. If you find a bug, report it.</li>
+    <li><b>No scams.</b> Trades are final. Don't trick people in trades or pretend to give them things.</li>
+    <li><b>Don't pretend to be staff.</b> Only real Owners and Moderators have the 👑 and 🛡️ badges. Never give anyone your password, even if they say they're staff.</li>
+    <li><b>Respect calls.</b> Only turn on your camera or share your screen if everyone is okay with it. Don't record or screenshot people without asking.</li>
+    <li><b>Listen to staff.</b> Owners and Moderators can delete messages, time people out and ban people. Breaking the rules can get you a timeout or a temporary or permanent ban.</li>
+    <li><b>Report problems.</b> Use 🚩 on a message to report it. Don't take things into your own hands.</li>
+  </ol>`; }
+
+function privacyHTML(){ return `
+  <div class="pp">
+  <h1>🔒 Privacy Policy & Rules</h1>
+  <p class="muted">Last updated: December 2026</p>
+  <nav class="pp-toc"><a href="#pp-collect">What we collect</a><a href="#pp-use">How it's used</a><a href="#pp-others">Other services</a><a href="#pp-see">Who can see what</a><a href="#pp-kids">Kids</a><a href="#pp-control">Your choices</a><a href="#pp-rules">📜 Rules</a></nav>
+
+  <p>Quizzle Arcade ("Quizzle", "we") is a free game site made by Anthony Asad. This page explains what information Quizzle stores, why, and the rules everyone has to follow.</p>
+
+  <h2 id="pp-collect">What we collect</h2>
+  <ul>
+    <li><b>Account info:</b> your email and password (used to log in) and your username. Passwords are handled by Firebase Authentication. Quizzle never sees or stores your password itself.</li>
+    <li><b>Game data:</b> coins, spins, skins, stats, settings, question sets you make, friends, nicknames and trades.</li>
+    <li><b>Chat:</b> messages, GIFs and reports you send in servers, private chats, group chats and games.</li>
+    <li><b>Moderation records:</b> timeouts, bans and the reason given.</li>
+    <li><b>Music you upload</b> for a hosted question game. It's deleted when you leave the game.</li>
+    <li><b>Usage info:</b> pages visited and basic device info, collected by Google Analytics.</li>
+  </ul>
+
+  <h2 id="pp-use">How it's used</h2>
+  <ul><li>To run your account, save your progress and let you play and chat with others.</li>
+    <li>To keep Quizzle safe: filtering bad words, handling reports, and timeouts or bans.</li>
+    <li>To understand how people use the site so we can improve it.</li>
+    <li>We <b>don't sell</b> your information, and we don't show ads.</li></ul>
+
+  <h2 id="pp-others">Other services Quizzle uses</h2>
+  <ul><li><b>Google Firebase</b> stores accounts and game data.</li>
+    <li><b>Google Analytics</b> measures visits.</li>
+    <li><b>Giphy</b> powers GIF search. What you type in the GIF search is sent to Giphy.</li>
+    <li><b>Whop</b> handles donations. Quizzle never sees your payment details.</li></ul>
+  <p>Each of these has its own privacy policy.</p>
+
+  <h2 id="pp-see">Who can see what</h2>
+  <ul><li><b>Everyone logged in</b> can see your username, skin, profile, public question sets, owned skins (for trading), friends list, and messages in public servers.</li>
+    <li><b>Private and group chats</b> can be seen by the people in them. Staff can see messages when they're reported.</li>
+    <li><b>Voice, camera and screen share</b> go straight between players' devices and are <b>not recorded or saved</b> by Quizzle.</li>
+    <li><b>Nicknames</b> you give friends are only visible to you.</li></ul>
+
+  <h2 id="pp-kids">Kids</h2>
+  <p>If you're under 13, ask a parent or guardian before making an account. Parents who want their child's account removed can contact us below.</p>
+
+  <h2 id="pp-control">Your choices</h2>
+  <ul><li>Delete your account anytime in <b>Settings → Account</b>. This removes your saved game data.</li>
+    <li>Turn off sounds, music and more in Settings.</li>
+    <li>Questions or removal requests: contact Anthony Asad through the <a href="${DONATE_URL}" target="_blank" rel="noopener">Quizzle Arcade Whop page</a>.</li></ul>
+  <p>We may update this page. Big changes will be announced on Quizzle.</p>
+
+  <h2 id="pp-rules">📜 Quizzle Rules</h2>
+  <p>By using Quizzle you agree to these rules.</p>
+  ${rulesHTML()}
+  </div>`; }
+
+/* full pages (logged in) */
+Views.privacy=el=>{ el.innerHTML=`<div class="card">${privacyHTML()}</div>`;
+  $$('.pp-toc a',el).forEach(a=>a.onclick=e=>{ e.preventDefault(); const t=$(a.getAttribute('href'),el); t&&t.scrollIntoView({behavior:'smooth',block:'start'}); }); };
+
+const Credits={ text:null, ref:null,
+  start(){ if(this.ref) this.ref.off(); this.ref=FD.ref('config/credits'); this.ref.on('value',s=>{ this.text=s.val(); if(currentView==='credits') go('credits'); },()=>{}); },
+  get(){ return this.text||DEFAULT_CREDITS; },
+  html(t){ return t.split('\n').map(l=>{ l=l.trim(); if(!l) return '<div style="height:10px"></div>';
+      if(l.startsWith('# ')) return `<h2 class="cr-h">${esc(l.slice(2))}</h2>`;
+      const i=l.indexOf(':'); if(i>0&&i<40) return `<div class="cr-row"><span>${esc(l.slice(0,i))}</span><b>${esc(l.slice(i+1).trim())}</b></div>`;
+      return `<p class="cr-p">${esc(l)}</p>`; }).join(''); },
+  edit(){ if(!Staff.isOwner()) return toast('Only the owner can edit the credits.','bad');
+    const m=modal(`<h3>📝 Edit credits</h3><p class="tiny muted" style="margin:0">Start a line with <b>#</b> for a heading. Use <b>Role: Name</b> for a credit line. Everyone sees this on the Credits page.</p>
+      <textarea class="input" rows="14" maxlength="4000" style="width:100%;font-family:ui-monospace,monospace;margin-top:8px">${esc(this.get())}</textarea>
+      <div class="err" data-e></div><div class="row between" style="margin-top:10px"><button class="btn ghost" data-r>Reset to default</button><div class="row"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Save</button></div></div>`);
+    const ta=$('textarea',m.el), err=$('[data-e]',m.el);
+    $('[data-r]',m.el).onclick=()=>{ ta.value=DEFAULT_CREDITS; };
+    $('[data-n]',m.el).onclick=()=>m.close();
+    $('[data-y]',m.el).onclick=async()=>{ try{ await FD.ref('config/credits').set(ta.value.slice(0,4000)); toast('Credits saved','good'); m.close(); }
+      catch(e){ err.textContent=/permission/i.test(e.message)?'Firebase blocked this. Make sure Owner mode is on and the "config" rules are published.':e.message; } }; }
+};
+Views.credits=el=>{ el.innerHTML=`<div class="card credits"><div class="logo big" style="text-align:center">Quizzle<span>!</span></div><h1 style="text-align:center;margin-top:4px">🎬 Credits</h1>
+    <div class="cr-body">${Credits.html(Credits.get())}</div>
+    <div class="row center" style="margin-top:18px"><a class="btn pri" href="${DONATE_URL}" target="_blank" rel="noopener">💖 Support Quizzle</a>${Staff.isOwner()?'<button class="btn" id="cr-edit">📝 Edit credits</button>':''}</div></div>`;
+  const b=$('#cr-edit',el); if(b) b.onclick=()=>Credits.edit(); };
+
+/* owner button in the Staff card */
+const _cardCredits=Staff.renderCard;
+Staff.renderCard=function(){ _cardCredits.call(this); const c=$('#staff-card'); if(!c||!this.isOwner()) return;
+  const b=h('<button class="btn">📝 Edit credits</button>'); b.onclick=()=>Credits.edit();
+  const row=$('[data-sa="title"]',c); if(row) row.parentElement.appendChild(b); else c.appendChild(b); };
+
+/* links on the home page footer */
+const _homePages=Views.home;
+Views.home=function(el){ const r=_homePages.apply(this,arguments); const f=$('.menu-foot',el);
+  if(f) f.insertAdjacentHTML('beforebegin',`<div class="foot-links"><button class="linkish" data-go="privacy">🔒 Privacy & Rules</button><button class="linkish" data-go="credits">🎬 Credits</button><a class="linkish don" href="${DONATE_URL}" target="_blank" rel="noopener">💖 Donate</a></div>`);
+  return r; };
+
+/* login screen: privacy & rules open in a popup (you're not logged in yet) */
+(function(){ const f=$('.auth-foot'); if(!f) return;
+  f.insertAdjacentHTML('beforebegin',`<div class="foot-links"><button class="linkish" type="button" id="auth-pp">🔒 Privacy & Rules</button><a class="linkish don" href="${DONATE_URL}" target="_blank" rel="noopener">💖 Donate</a></div>`);
+  $('#auth-pp').onclick=()=>modal(`<div style="max-height:75vh;overflow:auto">${privacyHTML()}</div>`); })();
+
+const _startAppPages=startApp;
+startApp=function(){ _startAppPages(); Credits.start(); };
 ;
 </script></body></html>
