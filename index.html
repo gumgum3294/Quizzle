@@ -497,6 +497,14 @@ body.mobile #nav button .nl{opacity:.9}
 .eq i{display:block;width:3px;background:var(--acc,#3ea0ff);border-radius:2px;animation:eq .9s ease-in-out infinite}
 .eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.45s}.eq i:nth-child(4){animation-delay:.1s}
 @keyframes eq{0%,100%{height:3px}50%{height:14px}}
+/* YouTube player box (must stay visible while playing) */
+#yt-box{position:fixed;right:16px;bottom:96px;z-index:246;width:356px;background:var(--card);border:var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+#yt-box.hidden{display:none}
+.yt-head{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 12px;font-size:.8em;font-weight:800}
+.yt-wrap{width:356px;height:200px;background:#000}
+@media (max-width:760px){ #yt-box{left:10px;right:10px;width:auto} .yt-wrap{width:100%;height:200px} }
+body.mobile #yt-box{left:10px;right:10px;width:auto;bottom:calc(var(--nav-h) + 72px + env(safe-area-inset-bottom))}
+body.mobile .yt-wrap{width:100%}
 /* music app layout */
 .m-app{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;align-items:start}
 .m-side{position:sticky;top:80px;display:flex;flex-direction:column;gap:4px;padding:12px;max-height:calc(100vh - 190px);overflow:auto}
@@ -583,6 +591,14 @@ body.mobile .mr-grid{grid-template-columns:1fr}
 .winter-tab{background:linear-gradient(135deg,#dff2ff,#b8dcff);color:#123}
 .winter-note{margin-bottom:12px;background:linear-gradient(135deg,#eaf6ff,#cfe8ff);color:#123}
 .bug-note{background:var(--paper);border-radius:8px;padding:4px 8px}
+.bug-card{gap:10px}
+.bug-types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.bug-type{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:inherit;font:inherit;font-size:.78em;font-weight:800;cursor:pointer;transition:transform .12s}
+.bug-type span{font-size:1.6em}
+.bug-type:hover{transform:translateY(-2px);background:var(--card)}
+.bug-tips{background:var(--paper);border-radius:10px;padding:8px 12px;font-size:.85em}
+.bug-tips ul{margin:4px 0 0;padding-left:18px}
+.bug-mine{display:flex;gap:8px;align-items:center;font-size:.85em;padding:4px 8px;border-radius:8px;background:var(--paper)}
 #debug-box{position:fixed;left:10px;top:70px;z-index:600;background:rgba(10,12,20,.85);color:#9fffa8;font:12px/1.4 ui-monospace,monospace;padding:8px 10px;border-radius:10px;pointer-events:none}
 </style>
 </head>
@@ -4789,9 +4805,64 @@ function artHTML(s,size=48){ if(!s) return `<div class="m-art" style="width:${si
 const mLib=()=>{ const u=me(); u.music=u.music||{}; const L=u.music; L.recent=L.recent||[]; L.liked=L.liked||[]; L.playlists=L.playlists||[]; return L; };
 const slim=s=>clean({src:s.src,id:s.id,name:s.name,artist:s.artist,art:s.art,url:s.url,dur:s.dur});
 
+/* ---------- ▶ YouTube player (full songs). YouTube requires the player to stay visible while it plays. ---------- */
+const decodeHTML=s=>{ const t=document.createElement('textarea'); t.innerHTML=s||''; return t.value; };
+const isoDur=s=>{ const m=String(s||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0; };
+const parseYT=u=>{ const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/); return m?m[1]:null; };
+const YTP={ p:null, pp:null, ready:null, cur:null,
+  load(){ if(this.ready) return this.ready;
+    this.ready=new Promise((res,rej)=>{ if(window.YT&&YT.Player) return res(); const prev=window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady=()=>{ prev&&prev(); res(); };
+      const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.onerror=()=>{ this.ready=null; rej(new Error('YouTube couldn\'t load. It may be blocked on this network.')); }; document.head.appendChild(s); });
+    return this.ready; },
+  ensure(){ if(this.pp) return this.pp; this.show();
+    this.pp=this.load().then(()=>new Promise(res=>{ const pl=new YT.Player('yt-frame',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,autoplay:1},
+      events:{onReady:()=>{ this.p=pl; res(pl); },onStateChange:e=>this.state(e.data),onError:e=>this.err(e.data)}}); }));
+    this.pp.catch(()=>{ this.pp=null; }); return this.pp; },
+  play(id,off){ this.cur=id; this.show();
+    return this.ensure().then(p=>{ if(this.cur!==id) return; p.setVolume(Math.round(Music.vol()*100)); p.loadVideoById({videoId:id,startSeconds:Math.floor(off||0)}); })
+      .catch(e=>{ toast(e.message,'bad'); this.hide(); }); },
+  stop(){ this.cur=null; try{ this.p&&this.p.stopVideo(); }catch(e){} this.hide(); },
+  pause(){ try{ this.p&&this.p.pauseVideo(); }catch(e){} }, resume(){ try{ this.p&&this.p.playVideo(); }catch(e){} },
+  seek(t){ try{ this.p&&this.p.seekTo(t,true); }catch(e){} },
+  time(){ try{ return this.p&&this.cur?this.p.getCurrentTime()||0:0; }catch(e){ return 0; } },
+  dur(){ try{ return this.p&&this.cur?this.p.getDuration()||0:0; }catch(e){ return 0; } },
+  vol(v){ try{ this.p&&this.p.setVolume(Math.round(v*100)); }catch(e){} },
+  state(s){ const c=Player.cur; if(!this.cur||!c||c.src!=='yt') return;
+    if(s===0) Player.ended();
+    else if(s===1&&!Player.playing&&!Live.id){ Player.playing=true; Player.paint(); }
+    else if(s===2&&Player.playing&&!Live.id){ Player.playing=false; Player.pausedAt=this.time(); Player.paint(); } },
+  err(c){ if(!this.cur) return; toast(c===101||c===150?'That video\'s owner doesn\'t let it play on other sites. Skipping it.':'Couldn\'t play that video. Skipping it.','bad'); Player.ended(); },
+  show(){ let b=$('#yt-box'); if(!b){ b=h('<div id="yt-box"><div class="yt-head"><span>▶ Playing from YouTube</span><button class="mp-ic" title="Stop">✖</button></div><div class="yt-wrap"><div id="yt-frame"></div></div></div>');
+      document.body.appendChild(b); $('.yt-head button',b).onclick=()=>Live.id?Live.leave():Player.clear(); }
+    b.classList.remove('hidden'); },
+  hide(){ const b=$('#yt-box'); if(b) b.classList.add('hidden'); }
+};
+/* YouTube search: needs a free YouTube API key (owner sets it). Results are shared in Firebase for a day to save quota. */
+const YTS={ key:'',
+  async search(term,limit){ const ck=term.toLowerCase().replace(/[.#$\[\]\/]/g,' ').replace(/\s+/g,'_').slice(0,80)||'_', cref=FD.ref('games/ytcache/'+ck);
+    try{ const c=(await cref.once('value')).val(); if(c&&Date.now()-c.at<864e5&&c.list) return c.list.slice(0,limit); }catch(e){}
+    const d=await (await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&videoCategoryId=10&maxResults=25&q=${encodeURIComponent(term)}&key=${encodeURIComponent(this.key)}`)).json();
+    if(d.error) throw new Error(d.error.code===403?'YouTube search hit its limit for today. You can still paste a YouTube link.':'YouTube search failed: '+d.error.message);
+    const items=(d.items||[]).filter(i=>i.id&&i.id.videoId), ids=items.map(i=>i.id.videoId).join(','), durs={};
+    if(ids){ try{ const v=await (await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids}&key=${encodeURIComponent(this.key)}`)).json(); (v.items||[]).forEach(x=>durs[x.id]=isoDur(x.contentDetails.duration)); }catch(e){} }
+    const list=items.map(i=>{ const t=i.snippet.thumbnails||{}; return {src:'yt',id:i.id.videoId,name:decodeHTML(i.snippet.title),artist:decodeHTML(i.snippet.channelTitle).replace(/ - Topic$/,'').replace(/VEVO$/,''),art:(t.medium||t.high||t.default||{}).url||'',dur:durs[i.id.videoId]||0}; })
+      .filter(s=>!s.dur||s.dur<=1200);
+    cref.set({at:Date.now(),list:clean(list)}).catch(()=>{}); return list.slice(0,limit); },
+  async link(id){ let name='YouTube video', artist='YouTube', art=`https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+    for(const u of [`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v='+id)}`,`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v='+id)}`]){
+      try{ const d=await (await fetch(u)).json(); if(d&&d.title){ name=d.title; artist=(d.author_name||artist).replace(/ - Topic$/,''); break; } }catch(e){} }
+    if(typeof moderateText==='function'&&moderateText(name).flagged) throw new Error('That video isn\'t allowed.');
+    return {src:'yt',id,name,artist,art,dur:0}; }
+};
+
 /* ---------- 🔎 song search (iTunes Search API, JSONP so it works on GitHub Pages) ---------- */
 const SongAPI={ cache:{}, n:0,
   search(term,limit=25){ term=String(term||'').trim(); if(!term) return Promise.resolve([]);
+    const yid=parseYT(term); if(yid) return YTS.link(yid).then(s=>[s]);
+    if(YTS.key) return YTS.search(term,limit);
+    return this.preview(term,limit); },
+  preview(term,limit=25){
     const ck=term.toLowerCase()+'|'+limit; if(this.cache[ck]) return Promise.resolve(this.cache[ck]);
     return new Promise((res,rej)=>{ const cb='qzSong'+(++this.n)+Date.now(), sc=document.createElement('script'); let done=false;
       const end=()=>{ done=true; delete window[cb]; sc.remove(); };
@@ -4807,16 +4878,17 @@ const SongAPI={ cache:{}, n:0,
 /* ---------- ▶ the player ---------- */
 const Player={ q:[], i:-1, cur:null, playing:false, t0:0, pausedAt:0, busy:false, shuffle:false, repeat:false, tick:null, view:null,
   song(){ return this.q[this.i]||null; },
-  pos(){ if(!this.cur) return 0; if(Music.audio&&this.cur.src!=='q') return Music.audio.currentTime||0; return this.playing?(Date.now()-this.t0)/1000:this.pausedAt; },
-  dur(){ const a=Music.audio; return this.cur&&this.cur.src!=='q'&&a&&isFinite(a.duration)&&a.duration>0?a.duration:(this.cur&&this.cur.dur)||30; },
+  pos(){ if(!this.cur) return 0; if(this.cur.src==='yt') return YTP.time()||(this.playing?0:this.pausedAt); if(Music.audio&&this.cur.src!=='q') return Music.audio.currentTime||0; return this.playing?(Date.now()-this.t0)/1000:this.pausedAt; },
+  dur(){ const a=Music.audio, c=this.cur; if(c&&c.src==='yt') return YTP.dur()||c.dur||1; return c&&c.src!=='q'&&a&&isFinite(a.duration)&&a.duration>0?a.duration:(c&&c.dur)||30; },
   playList(list,i=0){ if(Live.id) return Live.add(list[i]);
     this.q=list.map(slim); this.i=i; if(this.shuffle){ const first=this.q[i]; this.q=[first,...shuffle(this.q.filter((_,j)=>j!==i))]; this.i=0; } this.start(0); },
   play(s){ this.playList([s],0); },
   addQueue(s){ if(Live.id) return Live.add(s); if(!this.cur) return this.play(s); this.q.splice(this.i+1+(this.added||0),0,slim(s)); this.added=(this.added||0)+1; toast('Added to your queue','good'); this.paint(); },
-  _stopAudio(){ this.busy=true; Music.stop(true); this.busy=false; },
+  _stopAudio(){ this.busy=true; Music.stop(true); this.busy=false; YTP.stop(); },
   start(off=0,s=this.song()){ this.added=0; if(!s){ this.clear(); return; }
     this._stopAudio(); Music.want={type:'radio'}; this.cur=s; this.playing=true; this.t0=Date.now()-off*1000; this.pausedAt=0;
     if(s.src==='q') Music.synth(s.id,off);
+    else if(s.src==='yt') YTP.play(s.id,off);
     else { const key=songKey(s), run=url=>{ if(songKey(this.cur)!==key||!this.playing) return; const a=new Audio(url); a.volume=Math.min(1,Music.vol()*.6); Music.audio=a;
         a.onloadedmetadata=()=>{ if(off>0.5&&isFinite(a.duration)) a.currentTime=Math.min(off,Math.max(0,a.duration-.5)); };
         a.onended=()=>{ if(Music.audio===a) this.ended(); }; a.onerror=()=>{ if(Music.audio===a){ toast('Couldn\'t play that song','bad'); this.ended(); } };
@@ -4835,11 +4907,13 @@ const Player={ q:[], i:-1, cur:null, playing:false, t0:0, pausedAt:0, busy:false
   prev(){ if(Live.id) return; if(this.pos()>3||this.i<=0) return this.seek(0); this.i--; this.start(0); },
   toggle(){ if(!this.cur) return;
     if(Live.id){ Live.muted=!Live.muted; if(Live.muted){ this._stopAudio(); this.playing=false; this.paint(); } else { Live.curKey=''; Live.sync(); } return; }
-    if(this.playing){ this.pausedAt=this.pos(); this.playing=false; if(Music.audio&&this.cur.src!=='q') Music.audio.pause(); else this._stopAudio(); }
-    else { this.playing=true; if(Music.audio&&this.cur.src!=='q'){ Music.audio.play().catch(()=>{}); } else this.start(this.pausedAt>=this.dur()?0:this.pausedAt,this.cur); }
+    const yt=this.cur.src==='yt'&&YTP.cur===this.cur.id;
+    if(this.playing){ this.pausedAt=this.pos(); this.playing=false; if(yt) YTP.pause(); else if(Music.audio&&this.cur.src!=='q') Music.audio.pause(); else this._stopAudio(); }
+    else { this.playing=true; if(yt) YTP.resume(); else if(Music.audio&&this.cur.src!=='q'){ Music.audio.play().catch(()=>{}); } else this.start(this.pausedAt>=this.dur()?0:this.pausedAt,this.cur); }
     this.paint(); },
   seek(frac){ if(!this.cur||Live.id) return; const t=frac*this.dur();
-    if(Music.audio&&this.cur.src!=='q'){ Music.audio.currentTime=t; if(!this.playing) this.pausedAt=t; }
+    if(this.cur.src==='yt'){ YTP.seek(t); if(!this.playing) this.pausedAt=t; }
+    else if(Music.audio&&this.cur.src!=='q'){ Music.audio.currentTime=t; if(!this.playing) this.pausedAt=t; }
     else if(this.playing) this.start(t,this.cur); else this.pausedAt=t; this.onTick(); },
   clear(){ this._stopAudio(); this.cur=null; this.playing=false; this.q=[]; this.i=-1; this.paint(); },
   liked(s){ return !!s&&mLib().liked.some(x=>songKey(x)===songKey(s)); },
@@ -4875,7 +4949,18 @@ const Player={ q:[], i:-1, cur:null, playing:false, t0:0, pausedAt:0, busy:false
 };
 /* games stop the music: stop the player and leave any music room */
 const _mStop=Music.stop;
-Music.stop=function(){ if(!Player.busy&&Player.cur){ Player.cur=null; Player.playing=false; setTimeout(()=>Player.paint(),0); } return _mStop.apply(this,arguments); };
+Music.stop=function(){ YTP.stop(); if(!Player.busy&&Player.cur){ Player.cur=null; Player.playing=false; setTimeout(()=>Player.paint(),0); } return _mStop.apply(this,arguments); };
+const _applyYT=applySettings;
+applySettings=function(){ const r=_applyYT.apply(this,arguments); YTP.vol(Music.vol()); return r; };
+/* owner sets the YouTube API key (Settings → Staff) */
+const _startYT=startApp;
+startApp=function(){ _startYT(); FD.ref('config/ytkey').on('value',s=>{ YTS.key=s.val()||''; },()=>{}); };
+const _cardYT=Staff.renderCard;
+Staff.renderCard=function(){ _cardYT.call(this); const c=$('#staff-card'); if(!c||!this.isOwner()) return;
+  const b=h(`<button class="btn">▶ YouTube key ${YTS.key?'✅':'❌'}</button>`); c.appendChild(b);
+  b.onclick=async()=>{ const v=await promptBox('YouTube Data API key (lets everyone search full songs)',YTS.key,'Paste your key, or leave empty to remove it'); if(v===null) return;
+    try{ await FD.ref('config/ytkey').set(String(v).trim()||null); toast(String(v).trim()?'▶ YouTube search is on':'YouTube key removed','good'); this.renderCard(); }
+    catch(e){ toast(/permission/i.test(e.message)?'Firebase blocked this. Turn on Owner mode.':e.message,'bad'); } }; };
 const _mPlay=Music.play;
 Music.play=function(){ if(Live.id) Live.leave(true); return _mPlay.apply(this,arguments); };
 
@@ -4907,6 +4992,7 @@ const Live={ id:null, ref:null, room:null, curKey:'', muted:false, subs:new Set(
     if(this.muted){ Player.cur=n; Player.playing=false; Player.paint(); return; }
     const off=Math.max(0,(MP.now()-n.at)/1000); Player.q=[n]; Player.i=0; Player.start(off,n); Player.t0=Date.now()-off*1000; },
   check(){ const r=this.room; if(!r||!r.now||!this.isDJ()) return; const t=(MP.now()-r.now.at)/1000;
+    if(r.now.src==='yt'&&!r.now.dur){ const d=YTP.dur(); if(d>0&&YTP.cur===r.now.id) this.ref.child('now/dur').set(Math.round(d)).catch(()=>{}); return; }
     if(r.now.src==='q'&&t>=ORIG_LEN) this.skip(); else if(r.now.src!=='q'&&t>=(r.now.dur||30)+8) this.skip(); },
   ended(){ if(this.isDJ()) this.skip(); else { Player.playing=false; Player.paint(); } },
   skip(){ if(!this.isDJ()) return toast('Only the DJ can skip','bad'); const q=this.queue();
@@ -4969,8 +5055,8 @@ startApp=function(){ _startMusic(); Invites.start(); };
 const SHELVES=[['🔥 Top hits','top hits 2026'],['❄️ Winter & holiday','christmas songs'],['🎮 Video game vibes','video game music'],['😌 Chill','lofi chill'],['🎤 Pop','pop hits'],['🎸 Rock','classic rock hits']];
 const MusicUI={ tab:'home', q:'', results:null, err:'', pl:null, el:null, lists:{},
   rowsHTML(list,tag){ return `<div class="m-rows">${list.map((s,i)=>`<div class="m-row ${songKey(s)===songKey(Player.cur)?'playing':''}" data-row="${tag}:${i}" data-k="${esc(songKey(s))}">
-      <span class="m-n">${songKey(s)===songKey(Player.cur)&&Player.playing?EQ:i+1}</span>${artHTML(s,40)}<div class="m-meta"><b>${esc(s.name)}</b><span class="tiny muted">${esc(s.artist||'')}${s.src==='web'?' · 30s preview':s.src==='q'?' · full song':''}</span></div>
-      <span class="tiny muted m-dur">${mmss(s.src==='web'?(s.full||30):s.dur||30)}</span><button class="mp-ic" data-act="like" title="Like">${Player.liked(s)?'💖':'🤍'}</button><button class="mp-ic" data-act="more" title="More">⋯</button></div>`).join('')}</div>`; },
+      <span class="m-n">${songKey(s)===songKey(Player.cur)&&Player.playing?EQ:i+1}</span>${artHTML(s,40)}<div class="m-meta"><b>${esc(s.name)}</b><span class="tiny muted">${esc(s.artist||'')}${s.src==='web'?' · 30s preview':s.src==='q'?' · full song':s.src==='yt'?' · ▶ YouTube':''}</span></div>
+      <span class="tiny muted m-dur">${s.src==='web'?mmss(s.full||30):s.dur?mmss(s.dur):''}</span><button class="mp-ic" data-act="like" title="Like">${Player.liked(s)?'💖':'🤍'}</button><button class="mp-ic" data-act="more" title="More">⋯</button></div>`).join('')}</div>`; },
   cardsHTML(list,tag){ return `<div class="m-shelf">${list.map((s,i)=>`<div class="m-card" data-row="${tag}:${i}" data-k="${esc(songKey(s))}"><div class="m-cart">${artHTML(s,150)}<button class="m-cplay" data-act="play">▶</button></div><b>${esc(s.name)}</b><span class="tiny muted">${esc(s.artist||'')}</span></div>`).join('')}</div>`; },
   wire(root,lists,onPlay){ $$('[data-row]',root).forEach(r=>{ const [tag,i]=r.dataset.row.split(':'), list=lists[tag], s=list&&list[+i]; if(!s) return;
       r.onclick=e=>{ const a=e.target.closest('[data-act]'), act=a?a.dataset.act:'play';
@@ -5014,7 +5100,7 @@ const MusicUI={ tab:'home', q:'', results:null, err:'', pl:null, el:null, lists:
       ${L.recent.length?`<h2 class="m-h">🕘 Jump back in</h2>${this.cardsHTML(L.recent.slice(0,10),'rc')}`:''}
       <h2 class="m-h">⭐ Quizzle Originals <span class="tag">Full songs</span></h2>${this.cardsHTML(origs,'or')}
       ${SHELVES.map((s,i)=>`<h2 class="m-h">${s[0]}</h2><div data-shelf="${i}"><div class="m-shelf"><div class="muted">Loading...</div></div></div>`).join('')}
-      <p class="tiny muted">Songs from search play 30-second previews from Apple Music. Only clean versions are shown.</p>`;
+      <p class="tiny muted">${YTS.key?'Full songs play from YouTube.':'Search plays 30-second previews until the owner adds a YouTube key.'} Paste any YouTube link into Search to play the full song.</p>`;
     this.lists={rc:L.recent,or:origs}; this.wire(main,this.lists);
     SHELVES.forEach((s,i)=>SongAPI.search(s[1],12).then(list=>{ const box=$(`[data-shelf="${i}"]`,main); if(!box||!main.isConnected) return; this.lists['s'+i]=list;
       box.innerHTML=list.length?this.cardsHTML(list,'s'+i):'<p class="muted">Nothing here right now.</p>'; this.wire(box,this.lists); })
@@ -5161,9 +5247,11 @@ const Bugs={ all:{}, ref:null, seen:null, filter:'open',
       this.badge(); if($('#bug-inbox')) this.drawInbox(); },e=>{ console.warn('bugs',e); this.ref=null; }); },
   badge(){ const b=$('#staff-card [data-bug]'); if(b) b.textContent=`🐞 Bug inbox (${this.open().length})`; },
   device(){ const n=navigator; return `${/Android/i.test(n.userAgent)?'Android':/iPhone|iPad|iPod/i.test(n.userAgent)?'iPhone/iPad':/Mac/i.test(n.platform)?'Mac':/Win/i.test(n.platform)?'Windows':/CrOS/i.test(n.userAgent)?'Chromebook':'Other'} · ${(n.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)||['Browser'])[0]} · ${innerWidth}×${innerHeight}${document.body.classList.contains('mobile')?' · mobile mode':''}`; },
-  report(){
+  mine(){ try{ return JSON.parse(localStorage.getItem('qz_mybugs_'+(me()&&me().name))||'[]'); }catch(e){ return []; } },
+  report(type){ const T=BUG_TYPES.find(x=>x[0]===type);
     const m=modal(`<h2>🐞 Report a bug</h2><p class="muted" style="margin-top:0">Something broken? Tell the Quizzle team. Bug testers and staff will see it.</p>
-      <label>What went wrong?<textarea class="input" data-t rows="4" maxlength="600" placeholder="Example: In Snowball Fight, my score went to 0 after I got frozen."></textarea></label>
+      <label>What's it about?<select data-k>${BUG_TYPES.map(([k,i,l])=>`<option value="${k}" ${type===k?'selected':''}>${i} ${l}</option>`).join('')}</select></label>
+      <label>What went wrong?<textarea class="input" data-t rows="4" maxlength="600" placeholder="${T&&T[0]==='music'?'Example: The song stopped when I opened the Shop.':T&&T[0]==='chat'?'Example: My messages don\'t show up in group chat.':'Example: In Snowball Fight, my score went to 0 after I got frozen.'}"></textarea></label>
       <label>How can we make it happen again? (optional)<textarea class="input" data-s rows="3" maxlength="400" placeholder="1. Host a game  2. Pick Ski Slope Race  3. ..."></textarea></label>
       <label>Where?<select data-w><option value="${esc(currentView||'')}">This page (${esc(currentView||'home')})</option>${['play','room','arcade','floor','shop','trades','chat','friends','music','settings','other'].map(v=>`<option>${v}</option>`).join('')}</select></label>
       <p class="tiny muted">We also send your username and device (${esc(this.device())}).</p><div class="err" data-e></div>
@@ -5172,9 +5260,10 @@ const Bugs={ all:{}, ref:null, seen:null, filter:'open',
     $('[data-y]',m.el).onclick=async()=>{ const t=$('[data-t]',m.el).value.trim(), st=$('[data-s]',m.el).value.trim();
       if(t.length<5) return err.textContent='Tell us a little more about the bug.';
       const now=Date.now(); if(now-(+localStorage.getItem('qz_lastbug')||0)<60000) return err.textContent='You just sent a report. Wait a minute before sending another.';
-      const id=FD.ref('bugs').push().key, text=(t+(st?'\n\nSteps: '+st:'')).slice(0,1000);
-      try{ await FD.ref('bugs/'+id).set({id,uid:Net.uid,by:me().name,text,page:$('[data-w]',m.el).value||'home',device:this.device(),at:firebase.database.ServerValue.TIMESTAMP,status:'open'});
-        localStorage.setItem('qz_lastbug',String(now)); sfx('win'); toast('🐞 Thanks! Your bug report was sent.','good'); m.close(); }
+      const id=FD.ref('bugs').push().key, kind=$('[data-k]',m.el).value, KT=BUG_TYPES.find(x=>x[0]===kind)||BUG_TYPES[5], text=(KT[1]+' '+KT[2]+': '+t+(st?'\n\nSteps: '+st:'')).slice(0,1000);
+      try{ await FD.ref('bugs/'+id).set({id,uid:Net.uid,by:me().name,kind,text,page:$('[data-w]',m.el).value||'home',device:this.device(),at:firebase.database.ServerValue.TIMESTAMP,status:'open'});
+        localStorage.setItem('qz_lastbug',String(now)); localStorage.setItem('qz_mybugs_'+me().name,JSON.stringify([{id,text:t,at:now},...this.mine()].slice(0,10)));
+        sfx('win'); toast('🐞 Thanks! Your bug report was sent.','good'); m.close(); if(currentView==='settings') go('settings'); }
       catch(e){ err.textContent=/permission/i.test(e.message)?'Firebase blocked this. The owner needs to publish the new "bugs" rules.':e.message; } }; },
   inbox(){ if(!Staff.canSeeBugs()) return toast('Only bug testers and staff can see bug reports','bad'); this.watch();
     modal(`<div id="bug-inbox"><h2>🐞 Bug inbox</h2><div class="tabs">${[['open','Open'],['fixing','Working on it'],['fixed','Fixed'],['all','All']].map(([k,l])=>`<button class="tab ${this.filter===k?'active':''}" data-f="${k}">${l}</button>`).join('')}</div><div class="col" data-list style="max-height:60vh;overflow:auto"></div></div>`);
@@ -5239,10 +5328,18 @@ Chat.msgHTML=function(msg,m){ let html=_msgTester.call(this,msg,m);
   return html; };
 
 /* Settings: report a bug (everyone) */
+const BUG_TYPES=[['game','🎮','A game'],['chat','💬','Chat or calls'],['music','🎧','Music'],['shop','🛍️','Shop, skins or coins'],['look','🎨','How it looks'],['other','💡','Something else']];
 const _settingsBugs=Views.settings;
 Views.settings=function(el){ const r=_settingsBugs.apply(this,arguments); const sc=$('#staff-card',el);
-  const card=h(`<div class="card col"><h3>🐞 Found a bug?</h3><p class="tiny muted" style="margin:0">Tell the Quizzle team what broke and we'll fix it.</p><button class="btn pri" style="width:max-content">🐞 Report a bug</button></div>`);
-  $('button',card).onclick=()=>Bugs.report();
+  const mine=Bugs.mine(), S={open:'🟥 Sent',fixing:'🟨 Being fixed',fixed:'🟩 Fixed',wontfix:'⬜ Closed'};
+  const card=h(`<div class="card col bug-card"><h3 style="margin:0">🐞 Found a bug?</h3>
+    <p class="tiny muted" style="margin:0">Tell the Quizzle team what broke and we'll fix it. Pick what it's about:</p>
+    <div class="bug-types">${BUG_TYPES.map(([k,i,l])=>`<button class="bug-type" data-bt="${k}"><span>${i}</span>${l}</button>`).join('')}</div>
+    <div class="bug-tips"><b>💡 A great report says:</b><ul><li>What you were doing</li><li>What went wrong</li><li>How to make it happen again</li></ul></div>
+    <div><b class="tiny">📬 Your reports</b>${mine.length?`<div class="col" style="gap:4px;margin-top:4px">${mine.slice(0,3).map(b=>`<div class="bug-mine"><span class="grow">${esc(b.text.slice(0,48))}${b.text.length>48?'…':''}</span><span class="tiny muted">${new Date(b.at).toLocaleDateString([], {month:'short',day:'numeric'})}</span></div>`).join('')}</div>`:'<p class="tiny muted" style="margin:2px 0 0">You haven\'t sent any yet. Thanks for helping make Quizzle better!</p>'}</div>
+    <button class="btn pri" data-bug-go style="width:max-content">🐞 Report a bug</button></div>`);
+  $$('[data-bt]',card).forEach(b=>b.onclick=()=>Bugs.report(b.dataset.bt));
+  $('[data-bug-go]',card).onclick=()=>Bugs.report();
   if(sc) sc.before(card); else el.appendChild(card); return r; };
 /* home footer link */
 const _homeBugs=Views.home;
