@@ -594,6 +594,7 @@ body.mobile .mr-grid{grid-template-columns:1fr}
 .winter-tab{background:linear-gradient(135deg,#dff2ff,#b8dcff);color:#123}
 .winter-note{margin-bottom:12px;background:linear-gradient(135deg,#eaf6ff,#cfe8ff);color:#123}
 .bug-note{background:var(--paper);border-radius:8px;padding:4px 8px}
+#ipban-screen{position:fixed;inset:0;z-index:600;display:grid;place-items:center;padding:16px;background:var(--paper)}
 .bug-card{gap:10px}
 .bug-types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .bug-type{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:inherit;font:inherit;font-size:.78em;font-weight:800;cursor:pointer;transition:transform .12s}
@@ -3740,7 +3741,7 @@ const Staff={ role:null, list:{}, titles:{}, sanctions:{}, refs:[],
       <div class="card col" style="margin-top:10px"><b>⏱️ Timeout from chat</b><div class="row"><select data-tm>
         <option value="1">1 minute</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="360">6 hours</option><option value="1440">1 day</option><option value="10080">1 week</option><option value="custom">Custom…</option></select><input class="input hidden" data-tmc type="number" min="1" placeholder="Minutes" style="width:100px">
         <button class="btn" data-mute>Time out</button><button class="btn ghost" data-unmute>End timeout</button></div></div>
-      <div class="card col" style="margin-top:10px"><b>⛔ Ban from Quizzle</b><div class="row"><select data-bn>
+      <div class="card col" style="margin-top:10px"><b>⛔ Ban from the whole website</b><span class="tiny muted">They can't use any part of Quizzle until the ban ends.</span><div class="row"><select data-bn>
         <option value="60">1 hour</option><option value="1440" selected>1 day</option><option value="4320">3 days</option><option value="10080">1 week</option><option value="43200">30 days</option><option value="-1">Permanent</option></select>
         <button class="btn bad" data-ban>Ban</button><button class="btn ghost" data-unban>Unban</button></div></div>
       <div class="tiny muted" data-st style="margin-top:8px"></div>
@@ -3778,7 +3779,7 @@ const Staff={ role:null, list:{}, titles:{}, sanctions:{}, refs:[],
       ${!r?`<p class="tiny muted">For the Quizzle owner and moderators only. Each mode needs its own password.</p>
         <div class="row"><button class="btn" data-sm="owner">👑 Owner mode</button><button class="btn" data-sm="mod">🛡️ Moderator mode</button></div>`:''}
       ${r==='owner'?`<div class="row"><button class="btn pri" data-sa="skins">🎁 Get all blooks</button><button class="btn pri" data-sa="coins">🪙 Give me coins</button><button class="btn" data-sa="title">🏷️ Give a title</button></div>`:''}
-      ${r?`<div class="row"><button class="btn" data-sa="mod">🛡️ Moderate a player</button><button class="btn" data-sa="list">📋 Timeouts and bans</button></div>
+      ${r?`<div class="row"><button class="btn" data-sa="mod">🛡️ Moderate a player</button><button class="btn" data-sa="list">📋 Banned players</button></div>
         <p class="tiny muted">In any chat, hover a message to delete it (🗑️), time the sender out (⏱️) or ban them (⛔).</p>
         ${r==='mod'?'<button class="btn sm" data-sm="owner" style="width:max-content">👑 Switch to Owner mode</button>':''}
         <button class="btn sm ghost" data-sa="off" style="width:max-content">Turn off staff mode</button>`:''}`;
@@ -4550,6 +4551,7 @@ function privacyHTML(){ return `
     <li><b>Moderation records:</b> timeouts, bans and the reason given.</li>
     <li><b>Music you upload</b> for a hosted question game. It's deleted when you leave the game.</li>
     <li><b>Usage info:</b> pages visited and basic device info, collected by Google Analytics.</li>
+    <li><b>Ban protection:</b> a scrambled code made from your internet (IP) address, plus a random code for your device. We never store your actual IP address. These codes are only used to stop banned players from coming back.</li>
   </ul>
 
   <h2 id="pp-use">How it's used</h2>
@@ -5417,5 +5419,93 @@ Views.settings=function(el){ const r=_settingsBugs.apply(this,arguments); const 
 const _homeBugs=Views.home;
 Views.home=function(el){ const r=_homeBugs.apply(this,arguments); const f=$('.foot-links',el);
   if(f){ const b=h('<button class="linkish">🐞 Report a bug</button>'); b.onclick=()=>Bugs.report(); f.appendChild(b); } return r; };
+;
+/* =========================================================
+   ⛔ Website bans + 🌐 IP / device bans (owner + moderators)
+   - every player saves a scrambled IP code + device code (ipseen/{uid})
+   - an IP ban blocks that IP code AND device code (ipbans/{h}, devbans/{d})
+   - the check runs as soon as the site opens, even before logging in
+   ========================================================= */
+const IPBan={ ip:null, dev:null, ready:null,
+  devId(){ let d=localStorage.getItem('qz_dev'); if(!d){ d='d'+uid()+uid(); localStorage.setItem('qz_dev',d); } return d; },
+  async sha(s){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,40); },
+  async getIP(){ for(const u of ['https://api.ipify.org?format=json','https://api64.ipify.org?format=json']){
+      try{ const r=await fetch(u,{cache:'no-store'}); const d=await r.json(); if(d&&d.ip) return d.ip; }catch(e){} } return null; },
+  load(){ if(this.ready) return this.ready;
+    this.ready=(async()=>{ this.dev=this.devId(); const ip=await this.getIP(); this.ip=ip?await this.sha('quizzle-ip|'+ip):null; })(); return this.ready; },
+  /* is this browser IP- or device-banned? */
+  async check(){ await this.load(); const now=Date.now(), hit=[];
+    for(const [path,key] of [['ipbans',this.ip],['devbans',this.dev]]){ if(!key) continue;
+      try{ const v=(await FD.ref(path+'/'+key).once('value')).val(); if(v&&(v.until===-1||v.until>now)) hit.push(v); }catch(e){} }
+    const b=hit[0]; if(b) this.screen(b); else { const o=$('#ipban-screen'); if(o) o.remove(); } return !!b; },
+  screen(b){ let s=$('#ipban-screen'); if(!s){ s=h('<div id="ipban-screen"></div>'); document.body.appendChild(s); }
+    s.innerHTML=`<div class="card col" style="max-width:460px;text-align:center"><div style="font-size:3em">⛔</div><h2 style="margin:0">You're banned from Quizzle</h2>
+      <p>This device and internet connection are banned ${b.until===-1?'<b>permanently</b>':'until <b>'+new Date(b.until).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</b>'}.</p>
+      ${b.reason?`<div class="card" style="background:var(--paper)"><b>Reason:</b> ${esc(b.reason)}</div>`:''}<p class="tiny muted">Banned by ${b.role==='owner'?'👑 the owner':'🛡️ a moderator'}.</p></div>`; },
+  /* save my codes so staff can IP ban me if needed */
+  async remember(){ await this.load(); if(!Net.uid||!me()) return;
+    FD.ref('ipseen/'+Net.uid).set({name:me().name,ip:this.ip||'',dev:this.dev,at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{}); },
+
+  /* ---------- staff actions ---------- */
+  async ban(name,minutes,reason){ const n=Staff.realName(name), bad=Staff.canAct(n); if(bad) throw new Error(bad);
+    const u=await uidOf(n); if(!u) throw new Error('No player with that name.');
+    const seen=(await FD.ref('ipseen/'+u.uid).once('value')).val();
+    const until=minutes===-1?-1:MP.now()+minutes*60000, rec={name:n,uid:u.uid,reason,by:me().name,role:Staff.role,at:firebase.database.ServerValue.TIMESTAMP,until};
+    const ups={}; if(seen&&seen.ip) ups['ipbans/'+seen.ip]={...rec,dev:seen.dev||''}; if(seen&&seen.dev) ups['devbans/'+seen.dev]={...rec,ip:seen.ip||''};
+    if(!Object.keys(ups).length) throw new Error(`${n} hasn't opened Quizzle since IP bans were added, so there's no IP to ban yet. Their account is banned, though.`);
+    await FD.ref().update(ups); return {ip:!!(seen&&seen.ip),dev:!!(seen&&seen.dev)}; },
+  async unban(entry){ const ups={}; if(entry.ipKey) ups['ipbans/'+entry.ipKey]=null; if(entry.devKey) ups['devbans/'+entry.devKey]=null;
+    if(entry.ip) ups['ipbans/'+entry.ip]=null; if(entry.dev) ups['devbans/'+entry.dev]=null; await FD.ref().update(ups); }
+};
+IPBan.check();
+const _startIP=startApp;
+startApp=function(){ _startIP(); IPBan.remember(); IPBan.check(); clearInterval(IPBan.t); IPBan.t=setInterval(()=>IPBan.check(),60000); };
+
+/* ---------- 🛡️ "Moderate a player": add an IP ban box, and require a reason for bans ---------- */
+const _modModalIP=Staff.modModal;
+Staff.modModal=function(pre=''){ _modModalIP.call(this,pre); const root=$('#modal-root'), m=root&&root.lastElementChild; if(!m) return;
+  const banBtn=$('[data-ban]',m), why=$('[data-why]',m), err=$('[data-e]',m), uI=$('[data-u]',m);
+  if(why){ why.placeholder='Reason (needed for bans): spam, rude, cheating...'; }
+  if(banBtn){ const orig=banBtn.onclick; banBtn.onclick=e=>{ if(!why||why.value.trim().length<3){ err.textContent='Write a reason so the player knows why they were banned.'; why&&why.focus(); return; } return orig&&orig.call(banBtn,e); }; }
+  const card=banBtn&&banBtn.closest('.card'); if(!card) return;
+  const box=h(`<div class="card col" style="margin-top:10px;border-color:var(--bad)"><b>🌐 IP ban</b><span class="tiny muted">Blocks their internet connection and device too, so making a new account won't get them back in.</span>
+    <div class="row"><select data-ipt><option value="1440">1 day</option><option value="10080">1 week</option><option value="43200">30 days</option><option value="-1" selected>Permanent</option></select>
+    <button class="btn bad" data-ipban>🌐 IP ban</button></div></div>`);
+  card.after(box);
+  $('[data-ipban]',box).onclick=async()=>{ const n=Staff.realName(uI.value), bad=Staff.canAct(n); if(bad) return err.textContent=bad;
+    const reason=(why&&why.value.trim())||''; if(reason.length<3){ err.textContent='Write a reason so the player knows why they were banned.'; why&&why.focus(); return; }
+    const sel=$('[data-ipt]',box), v=+sel.value, label=sel.selectedOptions[0].text;
+    if(!await confirmBox(`IP ban ${n} ${v===-1?'permanently':'for '+label}? Their account will be banned too.`,'IP ban')) return;
+    err.textContent='';
+    try{ await this.sanction(n,{bannedUntil:v===-1?-1:MP.now()+v*60000,reason},`⛔ ${n} banned`);
+      const r=await IPBan.ban(n,v,reason); sfx('pop'); toast(`🌐 ${n} is IP banned${r.ip?'':' (device only, their IP wasn\'t available)'}`,'good'); }
+    catch(e){ err.textContent=/permission/i.test(e.message)?'Firebase blocked this. Publish the new "ipbans" rules and make sure staff mode is on.':e.message; } };
+};
+
+/* ---------- 📋 Banned players list (website bans, IP bans, timeouts) ---------- */
+Staff.listModal=async function(tab='ban'){
+  const m=modal(`<h2>📋 Banned players</h2><div class="tabs">${[['ban','⛔ Website bans'],['ip','🌐 IP bans'],['mute','⏱️ Timeouts']].map(([k,l])=>`<button class="tab ${tab===k?'active':''}" data-lt="${k}">${l}</button>`).join('')}</div><div class="col" data-list style="max-height:60vh;overflow:auto"><p class="muted">Loading...</p></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-n>Close</button></div>`);
+  $('[data-n]',m.el).onclick=()=>m.close(); $$('[data-lt]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.listModal(b.dataset.lt); });
+  const list=$('[data-list]',m.el), when=t=>t===-1?'permanently':'until '+new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const row=(name,sub,reason,btns)=>`<div class="card col ban-row" style="padding:10px;gap:4px"><div class="row between"><b>${esc(name)}</b><span class="row" style="gap:4px">${btns}</span></div><span class="tiny muted">${sub}</span>${reason?`<span class="tiny"><b>Reason:</b> ${esc(reason)}</span>`:'<span class="tiny muted">No reason given</span>'}</div>`;
+  if(tab==='ip'){ let ips={},devs={}; try{ ips=(await FD.ref('ipbans').once('value')).val()||{}; devs=(await FD.ref('devbans').once('value')).val()||{}; }
+      catch(e){ list.innerHTML=`<p class="err">${/permission/i.test(e.message)?'Firebase blocked this. Publish the new "ipbans" rules and turn on staff mode.':esc(e.message)}</p>`; return; }
+    const now=Date.now(), by={};
+    Object.entries(ips).forEach(([k,v])=>{ const id=v.uid||v.name; by[id]={...v,...(by[id]||{}),ipKey:k}; });
+    Object.entries(devs).forEach(([k,v])=>{ const id=v.uid||v.name; by[id]={...v,...(by[id]||{}),devKey:k}; });
+    const arr=Object.values(by).filter(v=>v.until===-1||v.until>now).sort((a,b)=>(b.at||0)-(a.at||0));
+    list.innerHTML=arr.map((v,i)=>row(v.name,`🌐 IP ${v.ipKey?'✓':'✗'} · 📱 device ${v.devKey?'✓':'✗'} · banned ${when(v.until)} · by ${esc(v.by||'?')}`,v.reason,`<button class="btn sm" data-uip="${i}">Remove IP ban</button>`)).join('')||'<p class="muted">Nobody is IP banned.</p>';
+    $$('[data-uip]',list).forEach(b=>b.onclick=async()=>{ const v=arr[+b.dataset.uip]; if(!await confirmBox(`Remove the IP ban for ${v.name}? Their account ban stays until you unban it too.`,'Remove')) return;
+      try{ await IPBan.unban(v); toast(`🌐 IP ban removed for ${v.name}`,'good'); m.close(); this.listModal('ip'); }catch(e){ toast(e.message,'bad'); } });
+    return; }
+  const rows=Object.entries(this.sanctions).map(([n,s])=>[n,s,this.active(s)]).filter(([,,a])=>tab==='ban'?a.banned:a.muted).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  list.innerHTML=rows.map(([n,s,a])=>row(n,`${tab==='ban'?'⛔ banned from the website '+when(a.banned):'🔇 timed out '+when(a.muted)} · by ${esc(s.by||'?')}`,s.reason,
+      `<button class="btn sm" data-ed="${esc(n)}">Edit</button><button class="btn sm" data-ub="${esc(n)}">${tab==='ban'?'Unban':'End timeout'}</button>`)).join('')
+    ||`<p class="muted">${tab==='ban'?'Nobody is banned from the website.':'Nobody is timed out.'}</p>`;
+  $$('[data-ed]',list).forEach(b=>b.onclick=()=>{ m.close(); this.modModal(b.dataset.ed); });
+  $$('[data-ub]',list).forEach(b=>b.onclick=async()=>{ const n=b.dataset.ub, bad=this.canAct(n); if(bad) return toast(bad,'bad');
+    if(await this.sanction(n,tab==='ban'?{bannedUntil:0}:{mutedUntil:0},tab==='ban'?`✅ ${n} was unbanned`:`🔊 ${n}'s timeout ended`)){ m.close(); this.listModal(tab); } });
+};
 ;
 </script></body></html>
