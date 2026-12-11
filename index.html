@@ -485,6 +485,12 @@ body.mobile:has(#video-panel) #music-btn{top:calc(62px + env(safe-area-inset-top
 body.mobile canvas,body.mobile svg,body.mobile img,body.mobile video{max-width:100%}
 body.mobile .board-card{padding-left:8px;padding-right:8px;overflow-x:auto}
 body.mobile .hand{flex-wrap:wrap}
+/* mobile tab bar: always readable, even on holiday themes with a colored top bar */
+body.mobile #nav{background:var(--card)}
+body.mobile #nav button{color:var(--ink);border-color:transparent;background:none}
+body.mobile #nav button:hover{border-color:transparent}
+body.mobile #nav button.on{background:var(--pri);color:#fff;border-color:var(--ink);box-shadow:none}
+body.mobile #nav button .nl{opacity:.9}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -529,7 +535,6 @@ body.mobile .hand{flex-wrap:wrap}
       <button data-go="chat">💬 Chat</button>
       <button data-go="friends">👥 Friends</button>
       <button data-go="settings">⚙️ Settings</button>
-      <a class="nav-don" href="https://whop.com/quizzle-arcade/quizzle-arcade-donations" target="_blank" rel="noopener">💖 Donate</a>
     </nav>
     <div class="wallet">
       <div class="pill coin" title="Coins">🪙 <b id="w-coins">0</b></div>
