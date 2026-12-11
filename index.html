@@ -10,7 +10,8 @@
   gtag('js', new Date());
   gtag('config', 'G-619913ML8X');
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff5d73">
 <title>Quizzle Arcade</title>
 <style>
 :root{
@@ -392,7 +393,6 @@ body.theme-valentine{background-color:#fff0f5;
 @keyframes vb-pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
 @media (max-width:520px){ .mrun{gap:4px} .mrun div{border-width:2px;border-radius:8px} .board-card{padding-left:10px;padding-right:10px} }
 #music-btn{position:fixed;right:16px;bottom:16px;z-index:240;box-shadow:var(--shadow)}
-@media (max-width:700px){ #music-btn{bottom:auto;top:70px;right:10px} }
 
 /* ---- Video panel (camera + screen share) ---- */
 #video-panel{position:fixed;right:16px;bottom:16px;z-index:245;width:min(460px,calc(100vw - 32px));background:var(--card);border:var(--line);border-radius:16px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column;gap:6px}
@@ -406,7 +406,7 @@ body.theme-valentine{background-color:#fff0f5;
 .vp-name{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:.75em;font-weight:700;padding:2px 7px;border-radius:999px;max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vp-full{position:absolute;right:6px;top:6px;border:0;background:rgba(0,0,0,.55);color:#fff;border-radius:8px;cursor:pointer;padding:2px 6px}
 body:has(#video-panel) #music-btn{bottom:auto;top:76px}
-@media (max-width:700px){ #video-panel{left:10px;right:10px;width:auto;bottom:74px} #voice-bar{left:10px;right:10px;bottom:10px} }
+@media (max-width:700px){ #video-panel{left:10px;right:10px;width:auto;bottom:74px} #voice-bar{left:10px;right:10px;bottom:10px} body:has(#voice-bar) #music-btn{bottom:74px} }
 .vp-close{position:absolute;right:38px;top:6px;border:0;background:rgba(214,40,57,.85);color:#fff;border-radius:8px;cursor:pointer;padding:2px 7px;font-weight:800}
 .vp-close:hover{background:#d62839}
 .vp-snd{position:absolute;left:6px;top:6px;border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;cursor:pointer;padding:2px 7px}
@@ -430,6 +430,61 @@ body:has(#video-panel) #music-btn{bottom:auto;top:76px}
 .cr-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0}
 .cr-row span{color:var(--muted);font-weight:700}
 .cr-p{margin:4px 0}
+
+/* =========== 📱 Mobile mode =========== */
+body.mobile{--nav-h:64px;padding-bottom:calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body.mobile #topbar{padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));gap:8px;flex-wrap:nowrap;justify-content:space-between}
+body.mobile #topbar .logo{font-size:1.3em}
+body.mobile .wallet{gap:5px} body.mobile .wallet .pill{padding:2px 8px;font-size:.85em}
+/* the menu becomes a scrollable tab bar at the bottom */
+body.mobile #nav{position:fixed;left:0;right:0;bottom:0;z-index:60;flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+  background:var(--card);border-top:var(--line);box-shadow:0 -3px 0 rgba(0,0,0,.08);scrollbar-width:none;height:auto;min-height:var(--nav-h)}
+body.mobile #nav::-webkit-scrollbar{display:none}
+body.mobile #nav button,body.mobile #nav .nav-don{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:64px;padding:5px 6px;font-size:.72em;line-height:1.15;white-space:nowrap;border-radius:12px}
+body.mobile #nav .ni{font-size:1.65em;line-height:1}
+body.mobile #nav .nav-don{box-shadow:none}
+/* roomier page, bigger tap targets */
+body.mobile #view{padding:12px 10px}
+body.mobile h1{font-size:1.55em}
+body.mobile .card{padding:14px}
+body.mobile .btn{min-height:42px}
+body.mobile .btn.sm{min-height:36px}
+body.mobile input,body.mobile select,body.mobile textarea{font-size:16px}
+body.mobile .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+body.mobile .game-wrap,body.mobile .hero,body.mobile .floor-top{grid-template-columns:minmax(0,1fr)}
+body.mobile .side{position:static}
+body.mobile .row{gap:8px}
+/* question games */
+body.mobile .q-text{font-size:1.25em}
+body.mobile .answers{grid-template-columns:minmax(0,1fr);gap:8px}
+body.mobile .ans{min-height:56px;font-size:1.05em}
+body.mobile .chest{font-size:2.6em}
+/* pop-ups slide up like a phone sheet */
+body.mobile .modal-back{align-items:end;padding:0}
+body.mobile .modal{max-width:100%;border-radius:20px 20px 0 0;max-height:88vh;padding:16px 14px calc(16px + env(safe-area-inset-bottom));border-bottom:0}
+/* notifications across the top */
+body.mobile #toasts{left:10px;right:10px;top:calc(62px + env(safe-area-inset-top));align-items:stretch}
+body.mobile .toast{max-width:none}
+/* chat: servers in a row, channels and members in short scrolling boxes */
+body.mobile .chat-page{grid-template-columns:minmax(0,1fr);height:auto;gap:8px}
+body.mobile .srv-list{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:6px}
+body.mobile .srv-list>*{flex:0 0 auto}
+body.mobile .chan-list{max-height:190px}
+body.mobile .mem-list{max-height:150px}
+body.mobile .chat-page .chat{height:62vh}
+body.mobile .chat-page #c-main{order:-1}
+body.mobile .chat-page .srv-list{order:-2}
+/* floating bars sit above the bottom tab bar */
+body.mobile #music-btn{top:auto;bottom:calc(var(--nav-h) + 14px + env(safe-area-inset-bottom));right:10px}
+body.mobile #voice-bar{left:8px;right:8px;bottom:calc(var(--nav-h) + 10px + env(safe-area-inset-bottom))}
+body.mobile:has(#voice-bar) #music-btn{bottom:calc(var(--nav-h) + 78px + env(safe-area-inset-bottom))}
+body.mobile #video-panel{left:8px;right:8px;width:auto;bottom:calc(var(--nav-h) + 74px + env(safe-area-inset-bottom));max-height:45vh}
+body.mobile #video-panel .vp-grid{max-height:34vh}
+body.mobile:has(#video-panel) #music-btn{top:calc(62px + env(safe-area-inset-top));bottom:auto}
+/* game boards never wider than the screen */
+body.mobile canvas,body.mobile svg,body.mobile img,body.mobile video{max-width:100%}
+body.mobile .board-card{padding-left:8px;padding-right:8px;overflow-x:auto}
+body.mobile .hand{flex-wrap:wrap}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -4371,5 +4426,46 @@ Views.home=function(el){ const r=_homePages.apply(this,arguments); const f=$('.m
 
 const _startAppPages=startApp;
 startApp=function(){ _startAppPages(); Credits.start(); };
+;
+/* =========================================================
+   📱 Mobile mode: turns on automatically on phones
+   (Settings → Mobile mode: Auto / On / Off)
+   ========================================================= */
+const Mobile={
+  detect(){ const coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches, small=Math.min(window.innerWidth,screen.width||9999)<=820;
+    const ua=/Android|iPhone|iPod|iPad|Mobile|Silk|Kindle|Opera Mini/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    return (coarse&&small)||(ua&&small)||window.innerWidth<=600; },
+  pref(){ const u=me(); return (u&&u.settings&&u.settings.mobile)||'auto'; },
+  on(){ const p=this.pref(); return p==='on'||(p==='auto'&&this.detect()); },
+  apply(){ document.body.classList.toggle('mobile',this.on()); }
+};
+const _applyMobile=applySettings;
+applySettings=function(){ const r=_applyMobile.apply(this,arguments); Mobile.apply(); return r; };
+window.addEventListener('resize',()=>Mobile.apply());
+window.addEventListener('orientationchange',()=>setTimeout(()=>Mobile.apply(),200));
+Mobile.apply();
+
+/* keep the selected tab visible in the bottom bar */
+const _goMobile=go;
+go=function(){ const r=_goMobile.apply(this,arguments);
+  if(document.body.classList.contains('mobile')){ const b=$('#nav button.on'); if(b&&b.scrollIntoView) b.scrollIntoView({inline:'center',block:'nearest'}); window.scrollTo(0,0); }
+  return r; };
+
+/* split nav labels into icon + word so the bottom bar can stack them */
+function splitNav(){ $$('#nav button, #nav .nav-don').forEach(b=>{ if(b.querySelector('.ni')) return; const t=b.textContent.trim(), i=t.indexOf(' ');
+  if(i>0) b.innerHTML=`<span class="ni">${esc(t.slice(0,i))}</span><span class="nl">${esc(t.slice(i+1))}</span>`; }); }
+splitNav();
+if(typeof Trades!=='undefined'){ const _tb=Trades.badge; Trades.badge=function(){ const r=_tb.apply(this,arguments); splitNav(); return r; }; }
+
+/* Settings: Mobile mode switch */
+const _settingsMobile=Views.settings;
+Views.settings=function(el){ const r=_settingsMobile.apply(this,arguments);
+  const fsRow=$('[data-k="fs"]',el); const card=fsRow&&fsRow.closest('.card');
+  if(card){ const p=Mobile.pref();
+    const box=h(`<div><h3>📱 Mobile mode</h3><div class="row">${[['auto','Auto'],['on','On'],['off','Off']].map(([v,l])=>`<button class="btn sm ${p===v?'pri':''}" data-mob="${v}">${l}</button>`).join('')}</div>
+      <p class="tiny muted" style="margin:4px 0 0">Auto turns it on when you're on a phone. ${Mobile.detect()?'📱 Phone detected.':'💻 Computer detected.'}</p></div>`);
+    card.appendChild(box);
+    $$('[data-mob]',box).forEach(b=>b.onclick=()=>{ me().settings.mobile=b.dataset.mob; save(); applySettings(); sfx('pop'); go('settings'); }); }
+  return r; };
 ;
 </script></body></html>
