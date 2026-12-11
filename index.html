@@ -13,8 +13,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ff5d73">
 <title>Quizzle Arcade</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d73'/%3E%3Cstop offset='1' stop-color='%23ffb238'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='url(%23g)' stroke='%231d1a2f' stroke-width='4'/%3E%3Cellipse cx='30' cy='30' rx='14' ry='15' fill='none' stroke='%231d1a2f' stroke-width='14'/%3E%3Cpath d='M33 35 L40 42' stroke='%231d1a2f' stroke-width='14' stroke-linecap='round'/%3E%3Cellipse cx='30' cy='30' rx='14' ry='15' fill='none' stroke='%23fff' stroke-width='8.5'/%3E%3Cpath d='M33 35 L40 42' stroke='%23fff' stroke-width='8.5' stroke-linecap='round'/%3E%3Cpath d='M51 7 L53 12 L58 14 L53 16 L51 21 L49 16 L44 14 L49 12 Z' fill='%23ffc83d' stroke='%231d1a2f' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d73'/%3E%3Cstop offset='1' stop-color='%23ffb238'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' fill='url(%23g)'/%3E%3Cellipse cx='30' cy='30' rx='14' ry='15' fill='none' stroke='%231d1a2f' stroke-width='14'/%3E%3Cpath d='M33 35 L40 42' stroke='%231d1a2f' stroke-width='14' stroke-linecap='round'/%3E%3Cellipse cx='30' cy='30' rx='14' ry='15' fill='none' stroke='%23fff' stroke-width='8.5'/%3E%3Cpath d='M33 35 L40 42' stroke='%23fff' stroke-width='8.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d73'/%3E%3Cstop offset='1' stop-color='%23ffb238'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='url(%23g)' stroke='%231d1a2f' stroke-width='4'/%3E%3Cellipse cx='30' cy='30' rx='14' ry='15' fill='none' stroke='%231d1a2f' stroke-width='14'/%3E%3Cpath d='M33 35 L41.5 43.5' stroke='%231d1a2f' stroke-width='14' stroke-linecap='round'/%3E%3Cellipse cx='30' cy='30' rx='14' ry='15' fill='none' stroke='%23fff' stroke-width='8.5'/%3E%3Cpath d='M33 35 L41.5 43.5' stroke='%23fff' stroke-width='8.5' stroke-linecap='round'/%3E%3Cpath d='M51 7 L53 12 L58 14 L53 16 L51 21 L49 16 L44 14 L49 12 Z' fill='%23ffc83d' stroke='%231d1a2f' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d73'/%3E%3Cstop offset='1' stop-color='%23ffb238'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' fill='url(%23g)'/%3E%3Cellipse cx='30' cy='30' rx='14' ry='15' fill='none' stroke='%231d1a2f' stroke-width='14'/%3E%3Cpath d='M33 35 L41.5 43.5' stroke='%231d1a2f' stroke-width='14' stroke-linecap='round'/%3E%3Cellipse cx='30' cy='30' rx='14' ry='15' fill='none' stroke='%23fff' stroke-width='8.5'/%3E%3Cpath d='M33 35 L41.5 43.5' stroke='%23fff' stroke-width='8.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
   --ink:#1d1a2f; --paper:#fff8e7; --card:#ffffff; --muted:#6b6580;
@@ -2973,11 +2973,13 @@ duelSetup=g=>MP.browse(g);
 partySetup=(game,sub)=>MP.browse(sub?'h_'+sub:game);
 hostSetup=function(set){
   if(!set||set.questions.length<1) return toast('That set has no questions','bad');
-  const myModes=(me().modes||[]), opt=([k,v])=>`<option value="${k}">${esc(v.icon)} ${esc(v.name)} · ${esc(v.desc)}</option>`, ents=Object.entries(QZ_MODES);
+  const myModes=[...(me().modes||[]).map(x=>({...x,key:'c:'+x.id})),...CustomModes.community().filter(x=>x.ownerUid!==Net.uid).map(x=>({...x,key:'p:'+x.id,pubBy:x.owner}))];
+  const opt=([k,v])=>`<option value="${k}">${esc(v.icon)} ${esc(v.name)} · ${esc(v.desc)}</option>`, ents=Object.entries(QZ_MODES), cmOf=v=>myModes.find(x=>x.key===v);
   const m=modal(`<h2>Host: ${esc(set.title)}</h2><div class="col">
     <label>Game mode<select id="hs-mode"><optgroup label="Classic">${ents.filter(([,v])=>!v.winter).map(opt).join('')}</optgroup>
       <optgroup label="❄️ Winter">${ents.filter(([,v])=>v.winter).map(opt).join('')}</optgroup>
-      ${myModes.length?`<optgroup label="🛠️ My game modes">${myModes.map(x=>opt(['c:'+x.id,{icon:x.icon,name:x.name,desc:CustomModes.describe(x)}])).join('')}</optgroup>`:''}</select></label>
+      ${myModes.some(x=>!x.pubBy)?`<optgroup label="🛠️ My game modes">${myModes.filter(x=>!x.pubBy).map(x=>opt([x.key,{icon:x.icon,name:x.name,desc:CustomModes.describe(x)}])).join('')}</optgroup>`:''}
+      ${myModes.some(x=>x.pubBy)?`<optgroup label="🌍 Community game modes">${myModes.filter(x=>x.pubBy).map(x=>opt([x.key,{icon:x.icon,name:x.name+' (by '+x.pubBy+')',desc:CustomModes.describe(x)}])).join('')}</optgroup>`:''}</select></label>
     <div class="row between tiny"><span class="muted" id="hs-cinfo"></span><button class="linkish" type="button" id="hs-mk">🛠️ Make your own game mode</button></div>
     <div class="row"><label class="grow">Max players<select id="hs-n">${[2,4,6,8,10,15,20,30].map(n=>`<option ${n===10?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="grow" id="hs-goal-w"><span id="hs-goal-l">Goal (correct answers)</span><select id="hs-goal"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
@@ -2993,12 +2995,12 @@ hostSetup=function(set){
     <p class="tiny muted">Share the game code so people can join. You can start alone to practice. Spins are only for winning against other players.</p>
     <button class="btn pri big" id="hs-go">Open lobby</button></div>`);
   const modeSel=$('#hs-mode',m.el);
-  const onMode=()=>{ const v=modeSel.value, cm=v.startsWith('c:')?myModes.find(x=>'c:'+x.id===v):null, k=cm?'custom':qzKind(v);
+  const onMode=()=>{ const v=modeSel.value, cm=cmOf(v)||null, k=cm?'custom':qzKind(v);
     $('#hs-goal-w',m.el).classList.toggle('hidden',!!cm||k!=='goal'); $('#hs-time-w',m.el).classList.toggle('hidden',!!cm||k!=='timed'); $('#hs-lives-w',m.el).classList.toggle('hidden',!!cm||k!=='lives');
     $('#hs-goal-l',m.el).textContent=v==='tower'?'Tower height (floors)':v==='ski'?'Slope length (gates)':'Goal (correct answers)';
     $('#hs-cinfo',m.el).textContent=cm?'🛠️ '+CustomModes.describe(cm):''; };
   modeSel.onchange=onMode;
-  if(set.winter) modeSel.value='snow'; else if(QZ_MODES[me().settings.quizMode]||myModes.some(x=>'c:'+x.id===me().settings.quizMode)) modeSel.value=me().settings.quizMode;
+  if(set.winter) modeSel.value='snow'; else if(QZ_MODES[me().settings.quizMode]||cmOf(me().settings.quizMode)) modeSel.value=me().settings.quizMode;
   onMode();
   $('#hs-mk',m.el).onclick=()=>{ m.close(); CustomModes.edit(null,()=>hostSetup(set)); };
   const mus=$('#hs-mus',m.el), mp3=$('#hs-mp3',m.el), prog=$('#hs-prog',m.el);
@@ -3008,7 +3010,7 @@ hostSetup=function(set){
   $('#hs-prev',m.el).onclick=()=>Music.preview(mus.value,mp3.files[0]);
   $('#hs-go',m.el).onclick=async()=>{ let mode=$('#hs-mode',m.el).value, rules=null; const goal=+$('#hs-goal',m.el).value, time=+$('#hs-time',m.el).value, btn=$('#hs-go',m.el);
     me().settings.quizMode=mode;
-    if(mode.startsWith('c:')){ const cm=myModes.find(x=>'c:'+x.id===mode); if(!cm) return toast('That game mode was deleted','bad'); rules=clean({...cm,desc:CustomModes.describe(cm)}); mode='custom'; }
+    if(cmOf(mode)){ const cm=cmOf(mode); if(cm.pubBy&&!CustomModes.pub[cm.id]) return toast('That game mode was removed','bad'); rules=clean({...CustomModes.rulesOf(cm),desc:CustomModes.describe(cm)}); mode='custom'; }
     Music.stop(); let music={type:mus.value};
     if(mus.value==='mp3'){ const f=mp3.files[0]; if(!f) return toast('Choose an MP3 file, or pick a different music option.','bad');
       btn.disabled=true; btn.textContent='Uploading music...';
@@ -4739,11 +4741,12 @@ const CustomModes={
       <label class="row" style="flex-direction:row"><input type="checkbox" data-k="speed" ${R.speed?'checked':''}> ⚡ Faster answers score more</label>
       <label class="row" style="flex-direction:row"><input type="checkbox" data-k="streak" ${R.streak?'checked':''}> 🔥 Answer streaks give bonus points</label>
       <label>🎁 After a right answer${sel('after',[['none','Go straight to the next question'],['chest','Pick a treasure chest (gain, double, lose or steal)'],['snow','Dig for snowballs (freeze players and steal)']])}</label>
+      <label class="row" style="flex-direction:row"><input type="checkbox" data-k="public" ${R.public?'checked':''}> 🌍 Share it publicly so other players can host with it</label>
       <div class="card tiny" data-sum style="background:var(--paper)"></div><div class="err" data-e></div>
       <div class="row between"><span>${old?'<button class="btn bad" data-del>Delete</button>':''}</span><div class="row"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Save mode</button></div></div></div>`);
     const get=k=>$(`[data-k="${k}"]`,m.el), err=$('[data-e]',m.el);
     const read=()=>{ ['name'].forEach(k=>R[k]=get(k).value.trim()); ['goal','pts','wrong','time','lives'].forEach(k=>R[k]=Math.floor(+get(k).value||0));
-      ['win','after'].forEach(k=>R[k]=get(k).value); ['speed','streak'].forEach(k=>R[k]=get(k).checked); };
+      ['win','after'].forEach(k=>R[k]=get(k).value); ['speed','streak','public'].forEach(k=>R[k]=get(k).checked); };
     const upd=()=>{ read(); $$('[data-w]',m.el).forEach(w=>w.classList.toggle('hidden',w.dataset.w!==R.win));
       $('[data-sum]',m.el).innerHTML=`<b>${esc(R.icon)} ${esc(R.name||'Your mode')}</b><br>${esc(this.describe(R))}`; };
     m.el.addEventListener('input',upd); m.el.addEventListener('change',upd);
@@ -4751,7 +4754,7 @@ const CustomModes={
     upd();
     const close=()=>{ m.close(); after?after():this.manage(); };
     $('[data-n]',m.el).onclick=close;
-    const del=$('[data-del]',m.el); if(del) del.onclick=async()=>{ if(!await confirmBox(`Delete "${R.name}"?`,'Delete')) return; const u=me(); u.modes=this.list().filter(x=>x.id!==R.id); save(); toast('Game mode deleted'); close(); };
+    const del=$('[data-del]',m.el); if(del) del.onclick=async()=>{ if(!await confirmBox(`Delete "${R.name}"?`,'Delete')) return; const u=me(); u.modes=this.list().filter(x=>x.id!==R.id); save(); this.publish({...R,public:false}); toast('Game mode deleted'); close(); };
     $('[data-y]',m.el).onclick=()=>{ read();
       if(!R.name) return err.textContent='Give your mode a name.';
       if(typeof moderateText==='function'&&moderateText(R.name).flagged) return err.textContent='That name isn\'t allowed.';
@@ -4761,14 +4764,55 @@ const CustomModes={
       if(R.win==='goal'&&R.goal<R.pts) return err.textContent='Score to win should be bigger than the points for one answer.';
       const L=this.list(), i=L.findIndex(x=>x.id===R.id);
       if(i<0&&L.length>=20) return err.textContent='You can have up to 20 game modes. Delete one first.';
-      if(i<0) L.push({...R}); else L[i]={...R}; save(); sfx('win'); toast(`${R.icon} ${R.name} saved! Pick it when you host a game.`,'good'); close(); };
+      if(i<0) L.push({...R}); else L[i]={...R}; save(); this.publish(R); sfx('win'); toast(`${R.icon} ${R.name} saved!${R.public?' It\'s shared with everyone.':''} Pick it when you host a game.`,'good'); close(); };
   },
-  manage(){
-    const L=this.list();
-    const m=modal(`<h2>🛠️ My game modes</h2><p class="muted" style="margin-top:0">Make your own rules, then choose your mode when you host a question game. Everyone in your game plays by your rules.</p>
-      <div class="col">${L.map(x=>`<div class="card row between" style="padding:10px"><div><b>${esc(x.icon)} ${esc(x.name)}</b><div class="tiny muted">${esc(this.describe(x))}</div></div><button class="btn sm" data-ed="${x.id}">Edit</button></div>`).join('')||'<p class="muted">You haven\'t made any game modes yet.</p>'}</div>
+  /* ---------- 🌍 community (public) game modes: pubmodes/{id} ---------- */
+  pub:{},
+  community(){ return Object.values(this.pub||{}).filter(x=>x&&x.id&&x.name).sort((a,b)=>(b.at||0)-(a.at||0)); },
+  rulesOf(x){ const R={}; ['id','name','icon','win','goal','time','lives','pts','wrong','speed','streak','after'].forEach(k=>R[k]=x[k]); return R; },
+  publish(R){ const ref=FD.ref('pubmodes/'+R.id);
+    if(R.public) ref.set(clean({...this.rulesOf(R),owner:me().name,ownerUid:Net.uid,at:Date.now()})).catch(e=>toast(/permission/i.test(e.message)?'Couldn\'t share it. The owner needs to publish the new "pubmodes" rules.':'Couldn\'t share it: '+e.message,'bad'));
+    else if(this.pub[R.id]&&this.pub[R.id].ownerUid===Net.uid) ref.remove().catch(()=>{}); },
+  copy(x){ const L=this.list(); if(L.length>=20) return toast('You can have up to 20 game modes. Delete one first.','bad');
+    L.push({...this.rulesOf(x),id:uid(),name:x.name.slice(0,24),public:false}); save(); sfx('pop'); toast(`${x.icon} ${x.name} added to your game modes`,'good'); },
+  /* 🛡️ staff remove a public mode and tell the maker why */
+  remove(x,after){ if(!Staff.isStaff()) return toast('Only the owner and moderators can remove game modes','bad');
+    const R=['Inappropriate name','Copies another mode','Broken or unfair rules','Spam','Breaks the Quizzle rules'];
+    const m=modal(`<h2>🗑️ Remove "${esc(x.name)}"?</h2><p class="muted" style="margin-top:0">Made by <b>${esc(x.owner||'?')}</b>. It will be taken off the community list, and ${esc(x.owner||'they')} will see your reason the next time they're on Quizzle.</p>
+      <div class="row" style="gap:6px">${R.map(r=>`<button class="btn sm" data-rr="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+      <label>Reason<textarea class="input" data-r rows="3" maxlength="200" placeholder="Tell them why it was removed"></textarea></label><div class="err" data-e></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-n>Cancel</button><button class="btn bad" data-y>Remove mode</button></div>`);
+    const ta=$('[data-r]',m.el), err=$('[data-e]',m.el);
+    $$('[data-rr]',m.el).forEach(b=>b.onclick=()=>{ ta.value=b.dataset.rr; ta.focus(); });
+    $('[data-n]',m.el).onclick=()=>m.close();
+    $('[data-y]',m.el).onclick=async()=>{ const reason=ta.value.trim(); if(reason.length<3) return err.textContent='Write a reason so they know what to fix.';
+      try{ await FD.ref('pubmodes/'+x.id).remove();
+        if(x.ownerUid&&x.ownerUid!==Net.uid) await FD.ref('modnotes/'+x.ownerUid).push({kind:'mode',id:x.id,name:x.name,reason,by:me().name,role:Staff.role,at:firebase.database.ServerValue.TIMESTAMP});
+        sfx('pop'); toast(`Removed "${x.name}". ${x.owner||'The maker'} will see your reason.`,'good'); m.close(); after&&after(); }
+      catch(e){ err.textContent=/permission/i.test(e.message)?'Firebase blocked this. Publish the new "pubmodes" and "modnotes" rules, and make sure staff mode is on.':e.message; } }; },
+  /* the maker sees why their mode was removed */
+  watch(){ FD.ref('pubmodes').on('value',s=>{ this.pub=s.val()||{}; },()=>{});
+    FD.ref('modnotes/'+Net.uid).on('child_added',s=>{ const v=s.val(); if(!v) return;
+      const mine=this.list().find(x=>x.id===v.id); if(mine){ mine.public=false; save(); }
+      const mm=modal(`<h2>🛡️ Your game mode was removed</h2><p>Your shared game mode <b>${esc(v.name||'')}</b> was taken off the community list by ${v.role==='owner'?'👑 the owner':'🛡️ a moderator'} (${esc(v.by||'staff')}).</p>
+        <div class="card" style="background:var(--paper)"><b>Reason:</b> ${esc(v.reason||'No reason given')}</div>
+        <p class="tiny muted">You can still use it in your own games. Fix it and turn sharing back on if you'd like it to be public again.</p>
+        <div class="row" style="justify-content:flex-end"><button class="btn pri" data-ok>Got it</button></div>`);
+      $('[data-ok]',mm.el).onclick=()=>mm.close(); sfx('bad');
+      s.ref.remove().catch(()=>{}); },()=>{}); },
+  manage(tab='mine'){
+    const L=this.list(), C=this.community(), staff=Staff.isStaff();
+    const m=modal(`<h2>🛠️ Game modes</h2><div class="tabs"><button class="tab ${tab==='mine'?'active':''}" data-tb="mine">My modes (${L.length})</button><button class="tab ${tab==='pub'?'active':''}" data-tb="pub">🌍 Community (${C.length})</button></div>
+      ${tab==='mine'?`<p class="muted" style="margin-top:6px">Make your own rules, then choose your mode when you host a question game. Everyone in your game plays by your rules.</p>
+      <div class="col">${L.map(x=>`<div class="card row between" style="padding:10px"><div><b>${esc(x.icon)} ${esc(x.name)}</b>${x.public?' <span class="tag">🌍 shared</span>':''}<div class="tiny muted">${esc(this.describe(x))}</div></div><button class="btn sm" data-ed="${x.id}">Edit</button></div>`).join('')||'<p class="muted">You haven\'t made any game modes yet.</p>'}</div>`
+      :`<p class="muted" style="margin-top:6px">Game modes other players shared. Host with one from the game mode list, or save a copy to edit.${staff?' <b>🛡️ As staff you can remove any of them.</b>':''}</p>
+      <div class="col" style="max-height:55vh;overflow:auto">${C.map(x=>`<div class="card row between" style="padding:10px"><div><b>${esc(x.icon)} ${esc(x.name)}</b> <span class="tiny muted">by ${esc(x.owner||'?')}</span><div class="tiny muted">${esc(this.describe(x))}</div></div>
+        <div class="row" style="gap:4px">${x.ownerUid!==Net.uid?`<button class="btn sm" data-cp="${esc(x.id)}">➕ Save copy</button>`:'<span class="tag">yours</span>'}${staff?`<button class="btn sm bad" data-rm="${esc(x.id)}">🗑️ Remove</button>`:''}</div></div>`).join('')||'<p class="muted">No one has shared a game mode yet.</p>'}</div>`}
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-n>Close</button><button class="btn pri" data-new>➕ New game mode</button></div>`);
+    $$('[data-tb]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.manage(b.dataset.tb); });
     $$('[data-ed]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.edit(b.dataset.ed); });
+    $$('[data-cp]',m.el).forEach(b=>b.onclick=()=>this.copy(this.pub[b.dataset.cp]));
+    $$('[data-rm]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.remove(this.pub[b.dataset.rm],()=>this.manage('pub')); });
     $('[data-new]',m.el).onclick=()=>{ m.close(); this.edit(null); };
     $('[data-n]',m.el).onclick=()=>m.close();
   }
@@ -4783,8 +4827,14 @@ Views.play=function(el){ const r=_playModes.apply(this,arguments);
       body.innerHTML=`<div class="card winter-note"><b>❄️ Winter games</b> · Try the new <b>❄️ Snowball Fight</b> and <b>⛷️ Ski Slope Race</b> modes. They work with any set, and winter sets start in Snowball Fight.</div>
         <div class="grid">${WINTER_SETS.map(s=>setCard(s,`<button class="btn pri" data-host="${s.id}">▶ Host game</button>`)).join('')}</div>`;
       $$('[data-host]',body).forEach(b=>b.onclick=()=>hostSetup(findSet(b.dataset.host))); }; }
-  const pub=$('#pj-pub',el); if(pub){ const b=h('<button class="btn">🛠️ My game modes</button>'); b.onclick=()=>CustomModes.manage(); pub.after(b); }
+  const pub=$('#pj-pub',el); if(pub){ const b=h('<button class="btn">🛠️ Game modes</button>'); b.onclick=()=>CustomModes.manage(); pub.after(b); }
   return r; };
+const _startModes=startApp;
+startApp=function(){ _startModes(); CustomModes.watch(); };
+/* staff: 🛠️ button in the Staff card to review community game modes */
+const _cardModes=Staff.renderCard;
+Staff.renderCard=function(){ _cardModes.call(this); const c=$('#staff-card'); if(!c||!this.isStaff()) return;
+  const b=h('<button class="btn">🛠️ Community game modes</button>'); b.onclick=()=>CustomModes.manage('pub'); c.appendChild(b); };
 ;
 /* =========================================================
    🎧 Quizzle Music  (Home · Search · Library · Invites)
