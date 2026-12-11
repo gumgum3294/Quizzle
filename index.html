@@ -491,6 +491,99 @@ body.mobile #nav button{color:var(--ink);border-color:transparent;background:non
 body.mobile #nav button:hover{border-color:transparent}
 body.mobile #nav button.on{background:var(--pri);color:#fff;border-color:var(--ink);box-shadow:none}
 body.mobile #nav button .nl{opacity:.9}
+
+/* ===== 🎧 Music, ❄️ winter modes, 🐞 testers ===== */
+.eq{display:inline-flex;align-items:flex-end;gap:2px;height:14px;vertical-align:middle}
+.eq i{display:block;width:3px;background:var(--acc,#3ea0ff);border-radius:2px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.45s}.eq i:nth-child(4){animation-delay:.1s}
+@keyframes eq{0%,100%{height:3px}50%{height:14px}}
+/* music app layout */
+.m-app{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;align-items:start}
+.m-side{position:sticky;top:80px;display:flex;flex-direction:column;gap:4px;padding:12px;max-height:calc(100vh - 190px);overflow:auto}
+.m-nav{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-weight:800;cursor:pointer;text-align:left}
+.m-nav>span:first-child{font-size:1.2em}
+.m-nav.sm{font-weight:600;padding:6px 8px}
+.m-nav:hover{background:rgba(127,127,127,.12)} .m-nav.on{background:var(--pri);color:#fff}
+.m-pill{background:var(--bad,#ff4d6d);color:#fff;border-radius:999px;padding:0 7px;font-size:.75em}
+.m-libh{margin:12px 4px 4px;border-top:1px solid rgba(127,127,127,.25);padding-top:10px}
+.m-likeart{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;background:linear-gradient(135deg,#7a5cff,#ff6bd5);font-size:14px}
+.m-main{min-height:60vh}
+.m-h{margin:22px 0 10px;font-size:1.25em}
+.m-art{display:inline-grid;place-items:center;border-radius:8px;object-fit:cover;flex:none;background:#2a2540;color:#fff}
+.m-likebig{width:150px;height:150px;font-size:64px;background:linear-gradient(135deg,#4b2cff,#ff6bd5)}
+.m-shelf{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.m-card{flex:none;width:150px;display:flex;flex-direction:column;gap:3px;cursor:pointer;scroll-snap-align:start;padding:8px;border-radius:12px}
+.m-card:hover{background:rgba(127,127,127,.12)}
+.m-card b,.m-card span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-card.playing b{color:var(--pri)}
+.m-cart{position:relative}
+.m-cart .m-art{width:134px!important;height:134px!important}
+.m-cplay{position:absolute;right:8px;bottom:8px;width:40px;height:40px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:16px;cursor:pointer;opacity:0;transform:translateY(6px);transition:.15s;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.m-card:hover .m-cplay{opacity:1;transform:none}
+.m-rows{display:flex;flex-direction:column}
+.m-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.m-row:hover{background:rgba(127,127,127,.12)} .m-row.playing b{color:var(--pri)}
+.m-n{width:22px;text-align:center;color:var(--muted,#888);font-size:.9em}
+.m-meta{display:flex;flex-direction:column;min-width:0;flex:1}
+.m-meta b,.m-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-dur{min-width:36px;text-align:right}
+.m-search{display:flex;align-items:center;gap:8px;border:var(--line);border-radius:999px;padding:2px 14px;background:var(--card)}
+.m-search .input{border:0;box-shadow:none;background:none;flex:1}
+.m-genres{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.m-genre{height:80px;border:0;border-radius:12px;color:#fff;font:inherit;font-weight:900;font-size:1.1em;text-align:left;padding:12px;cursor:pointer;background:linear-gradient(135deg,hsl(var(--h),75%,52%),hsl(calc(var(--h) + 40),80%,40%))}
+.m-plhead{display:flex;gap:18px;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap}
+.m-room{flex:none;width:170px;display:flex;flex-direction:column;gap:3px;padding:10px;border-radius:12px;border:var(--line);cursor:pointer;background:var(--card)}
+.m-room.on{outline:3px solid var(--pri)}
+.m-room b,.m-room>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-rart{position:relative} .m-live{position:absolute;left:4px;top:4px;background:#e11d48;color:#fff;font-size:10px;font-weight:900;border-radius:6px;padding:1px 6px}
+.m-live .eq i{background:#fff}
+.mi-dot{background:#e11d48;color:#fff;border-radius:999px;font-size:10px;padding:0 5px;margin-left:4px;vertical-align:top}
+/* player bar */
+body.has-mplayer{padding-bottom:84px}
+#mplayer{position:fixed;left:0;right:0;bottom:0;z-index:245;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:12px;padding:8px 16px;background:var(--card);border-top:var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.18)}
+.mp-left{display:flex;align-items:center;gap:10px;min-width:0}
+.mp-meta{display:flex;flex-direction:column;min-width:0}
+.mp-meta b,.mp-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-mid{display:flex;flex-direction:column;align-items:center;gap:4px}
+.mp-ctl{display:flex;align-items:center;gap:10px}
+.mp-ic{border:0;background:none;color:inherit;font-size:1.05em;cursor:pointer;opacity:.75;padding:4px;border-radius:6px}
+.mp-ic:hover{opacity:1;background:rgba(127,127,127,.15)} .mp-ic.on{opacity:1;color:var(--pri);background:rgba(127,127,255,.15)}
+.mp-play{width:40px;height:40px;border-radius:50%;border:0;background:var(--ink);color:var(--card);font-size:16px;cursor:pointer}
+.mp-play.big{width:54px;height:54px;font-size:20px;background:var(--pri);color:#fff}
+.mp-prog{display:flex;align-items:center;gap:8px;width:100%;font-size:.75em;color:var(--muted,#888)}
+.mp-bar{flex:1;height:6px;border-radius:6px;background:rgba(127,127,127,.3);cursor:pointer;overflow:hidden}
+.mp-bar.locked{cursor:default}
+.mp-bar>div{height:100%;width:0;background:var(--pri);border-radius:6px}
+.mp-right{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.mp-right input[type=range]{width:100px}
+.mp-right .btn{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.has-mplayer #music-btn{bottom:96px}
+body.has-mplayer #voice-bar{bottom:92px}
+@media (max-width:900px){ .m-app{grid-template-columns:1fr} .m-side{position:static;flex-direction:row;flex-wrap:wrap;max-height:none} .m-side .m-nav{width:auto} .m-libh{width:100%} }
+body.mobile .m-app{grid-template-columns:1fr}
+body.mobile .m-side{position:static;flex-direction:row;flex-wrap:wrap;max-height:none} body.mobile .m-side .m-nav{width:auto}
+@media (max-width:760px){ #mplayer{grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:6px 10px} .mp-mid .mp-prog,.mp-right input[type=range],.mp-right [data-mp="q"],.mp-left .mp-ic,.mp-ctl [data-mp="shuf"],.mp-ctl [data-mp="rep"]{display:none} }
+body.mobile #mplayer{bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:6px 10px}
+body.mobile #mplayer .mp-prog,body.mobile #mplayer .mp-right input,body.mobile #mplayer [data-mp="q"],body.mobile #mplayer .mp-left .mp-ic,body.mobile #mplayer [data-mp="shuf"],body.mobile #mplayer [data-mp="rep"]{display:none}
+body.mobile.has-mplayer{padding-bottom:calc(var(--nav-h) + 70px)}
+body.mobile.has-mplayer #music-btn{bottom:calc(var(--nav-h) + 80px + env(safe-area-inset-bottom))}
+.mr-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}
+.mr-chat{height:620px;overflow:hidden}
+.mr-chat .chat{height:100%}
+.mr-disc{font-size:3.4em;line-height:1}
+.mr-disc.spin{animation:mrspin 3s linear infinite}
+@keyframes mrspin{to{transform:rotate(360deg)}}
+.mr-qi{padding:4px 0;border-bottom:1px dashed rgba(0,0,0,.12)}
+.disabled-card{opacity:.55}
+@media (max-width:900px){ .mr-grid{grid-template-columns:1fr} .mr-chat{height:440px} }
+body.mobile .mr-grid{grid-template-columns:1fr}
+.chest.snowpile{background:linear-gradient(#fff,#cfe9ff)}
+.frozen{text-align:center;padding:26px;border-radius:18px;border:var(--line);background:linear-gradient(135deg,#e6f5ff,#b9e2ff);color:#123;animation:fzshake .4s}
+@keyframes fzshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.winter-tab{background:linear-gradient(135deg,#dff2ff,#b8dcff);color:#123}
+.winter-note{margin-bottom:12px;background:linear-gradient(135deg,#eaf6ff,#cfe8ff);color:#123}
+.bug-note{background:var(--paper);border-radius:8px;padding:4px 8px}
+#debug-box{position:fixed;left:10px;top:70px;z-index:600;background:rgba(10,12,20,.85);color:#9fffa8;font:12px/1.4 ui-monospace,monospace;padding:8px 10px;border-radius:10px;pointer-events:none}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -533,6 +626,7 @@ body.mobile #nav button .nl{opacity:.9}
       <button data-go="shop">🛍️ Shop</button>
       <button data-go="trades">🔁 Trades</button>
       <button data-go="chat">💬 Chat</button>
+      <button data-go="music">🎧 Music</button>
       <button data-go="friends">👥 Friends</button>
       <button data-go="settings">⚙️ Settings</button>
     </nav>
@@ -2860,8 +2954,12 @@ duelSetup=g=>MP.browse(g);
 partySetup=(game,sub)=>MP.browse(sub?'h_'+sub:game);
 hostSetup=function(set){
   if(!set||set.questions.length<1) return toast('That set has no questions','bad');
+  const myModes=(me().modes||[]), opt=([k,v])=>`<option value="${k}">${esc(v.icon)} ${esc(v.name)} · ${esc(v.desc)}</option>`, ents=Object.entries(QZ_MODES);
   const m=modal(`<h2>Host: ${esc(set.title)}</h2><div class="col">
-    <label>Game mode<select id="hs-mode">${Object.entries(QZ_MODES).map(([k,v])=>`<option value="${k}">${v.icon} ${v.name} · ${v.desc}</option>`).join("")}</select></label>
+    <label>Game mode<select id="hs-mode"><optgroup label="Classic">${ents.filter(([,v])=>!v.winter).map(opt).join('')}</optgroup>
+      <optgroup label="❄️ Winter">${ents.filter(([,v])=>v.winter).map(opt).join('')}</optgroup>
+      ${myModes.length?`<optgroup label="🛠️ My game modes">${myModes.map(x=>opt(['c:'+x.id,{icon:x.icon,name:x.name,desc:CustomModes.describe(x)}])).join('')}</optgroup>`:''}</select></label>
+    <div class="row between tiny"><span class="muted" id="hs-cinfo"></span><button class="linkish" type="button" id="hs-mk">🛠️ Make your own game mode</button></div>
     <div class="row"><label class="grow">Max players<select id="hs-n">${[2,4,6,8,10,15,20,30].map(n=>`<option ${n===10?'selected':''}>${n}</option>`).join('')}</select></label>
     <label class="grow" id="hs-goal-w"><span id="hs-goal-l">Goal (correct answers)</span><select id="hs-goal"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
     <label class="grow hidden" id="hs-time-w">Time limit<select id="hs-time"><option value="90">1.5 min</option><option value="150" selected>2.5 min</option><option value="240">4 min</option></select></label>
@@ -2869,19 +2967,29 @@ hostSetup=function(set){
     <label class="row" style="flex-direction:row"><input type="checkbox" id="hs-shuf" checked> Shuffle questions and answers</label>
     <label class="row" style="flex-direction:row"><input type="checkbox" id="hs-pub" checked> Public (shows in the public games list)</label>
     <div class="card col" style="padding:10px;background:var(--paper)"><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><label class="grow">🎵 Music<select id="hs-mus">
-      <option value="groove">Quizzle Groove (default)</option><option value="chill">Chill Thinking</option><option value="rush">Arcade Rush</option><option value="mp3">⬆️ Upload my own MP3</option><option value="none">No music</option></select></label>
+      ${Object.entries(TRACKS).map(([k,t],i)=>`<option value="${k}">${esc(t.name)}${i===0?' (default)':''}</option>`).join('')}<option value="mp3">⬆️ Upload my own MP3</option><option value="none">No music</option></select></label>
       <button class="btn sm" id="hs-prev" type="button">▶ Preview</button></div>
       <div id="hs-mp3w" class="col hidden"><input type="file" id="hs-mp3" accept=".mp3,audio/mpeg,audio/mp3"><span class="tiny muted">MP3 up to 4 MB. Everyone in your game hears it, and it's deleted when you leave.</span></div>
       <div class="tiny" id="hs-prog"></div></div>
     <p class="tiny muted">Share the game code so people can join. You can start alone to practice. Spins are only for winning against other players.</p>
     <button class="btn pri big" id="hs-go">Open lobby</button></div>`);
-  $('#hs-mode',m.el).onchange=e=>{ const v=e.target.value; $('#hs-goal-w',m.el).classList.toggle('hidden',!QZ_GOAL.includes(v)); $('#hs-time-w',m.el).classList.toggle('hidden',!QZ_TIMED.includes(v)); $('#hs-lives-w',m.el).classList.toggle('hidden',v!=='survival'); $('#hs-goal-l',m.el).textContent=v==='tower'?'Tower height (floors)':'Goal (correct answers)'; };
+  const modeSel=$('#hs-mode',m.el);
+  const onMode=()=>{ const v=modeSel.value, cm=v.startsWith('c:')?myModes.find(x=>'c:'+x.id===v):null, k=cm?'custom':qzKind(v);
+    $('#hs-goal-w',m.el).classList.toggle('hidden',!!cm||k!=='goal'); $('#hs-time-w',m.el).classList.toggle('hidden',!!cm||k!=='timed'); $('#hs-lives-w',m.el).classList.toggle('hidden',!!cm||k!=='lives');
+    $('#hs-goal-l',m.el).textContent=v==='tower'?'Tower height (floors)':v==='ski'?'Slope length (gates)':'Goal (correct answers)';
+    $('#hs-cinfo',m.el).textContent=cm?'🛠️ '+CustomModes.describe(cm):''; };
+  modeSel.onchange=onMode;
+  if(set.winter) modeSel.value='snow'; else if(QZ_MODES[me().settings.quizMode]||myModes.some(x=>'c:'+x.id===me().settings.quizMode)) modeSel.value=me().settings.quizMode;
+  onMode();
+  $('#hs-mk',m.el).onclick=()=>{ m.close(); CustomModes.edit(null,()=>hostSetup(set)); };
   const mus=$('#hs-mus',m.el), mp3=$('#hs-mp3',m.el), prog=$('#hs-prog',m.el);
   mus.value=me().settings.quizMusic||'groove';
   const showMp3=()=>$('#hs-mp3w',m.el).classList.toggle('hidden',mus.value!=='mp3'); showMp3();
   mus.onchange=()=>{ showMp3(); Music.stop(); };
   $('#hs-prev',m.el).onclick=()=>Music.preview(mus.value,mp3.files[0]);
-  $('#hs-go',m.el).onclick=async()=>{ const mode=$('#hs-mode',m.el).value, goal=+$('#hs-goal',m.el).value, time=+$('#hs-time',m.el).value, btn=$('#hs-go',m.el);
+  $('#hs-go',m.el).onclick=async()=>{ let mode=$('#hs-mode',m.el).value, rules=null; const goal=+$('#hs-goal',m.el).value, time=+$('#hs-time',m.el).value, btn=$('#hs-go',m.el);
+    me().settings.quizMode=mode;
+    if(mode.startsWith('c:')){ const cm=myModes.find(x=>'c:'+x.id===mode); if(!cm) return toast('That game mode was deleted','bad'); rules=clean({...cm,desc:CustomModes.describe(cm)}); mode='custom'; }
     Music.stop(); let music={type:mus.value};
     if(mus.value==='mp3'){ const f=mp3.files[0]; if(!f) return toast('Choose an MP3 file, or pick a different music option.','bad');
       btn.disabled=true; btn.textContent='Uploading music...';
@@ -2889,7 +2997,7 @@ hostSetup=function(set){
       catch(e){ btn.disabled=false; btn.textContent='Open lobby'; prog.textContent=''; return toast(/permission/i.test(e.message)?'Firebase blocked the upload.':e.message,'bad'); } }
     me().settings.quizMusic=mus.value; save();
     const s=clean({title:set.title,icon:set.icon,color:set.color,questions:set.questions.map(q=>({q:q.q,a:q.a,c:q.c,t:q.t||20,img:q.img||''}))});
-    MP.create('quiz',{max:+$('#hs-n',m.el).value,public:$('#hs-pub',m.el).checked,cfg:{set:s,mode,goal,time,lives:+$('#hs-lives',m.el).value,music,shuffle:$('#hs-shuf',m.el).checked,label:set.title+' · '+QZ_MODES[mode].name}}); };
+    MP.create('quiz',{max:+$('#hs-n',m.el).value,public:$('#hs-pub',m.el).checked,cfg:{set:s,mode,rules,goal,time,lives:+$('#hs-lives',m.el).value,music,shuffle:$('#hs-shuf',m.el).checked,label:set.title+' · '+(rules?rules.icon+' '+rules.name:QZ_MODES[mode].name)}}); };
 };
 const _playView=Views.play;
 Views.play=el=>{ _playView(el);
@@ -2997,27 +3105,36 @@ const QZ_MODES={
   tower:{icon:'🏰',name:'Tower Climb',desc:'right adds a floor, wrong knocks one off. 3 in a row = bonus floor'},
   blitz:{icon:'⚡',name:'Speed Blitz',desc:'faster answers and streaks score more points'},
   survival:{icon:'❤️',name:'Last One Standing',desc:'wrong answers cost a heart. Last player alive wins'},
-  heist:{icon:'💾',name:'Bit Heist',desc:'earn bits, hack other players by guessing their password. Most bits wins'}
+  heist:{icon:'💾',name:'Bit Heist',desc:'earn bits, hack other players by guessing their password. Most bits wins'},
+  snow:{icon:'❄️',name:'Snowball Fight',desc:'collect snowflakes and throw snowballs to freeze players and steal their flakes',winter:1},
+  ski:{icon:'⛷️',name:'Ski Slope Race',desc:'faster answers ski further, wrong answers wipe out. First to the bottom wins',winter:1}
 };
-const QZ_TIMED=['gold','blitz','heist'], QZ_GOAL=['race','tower'];
+const QZ_TIMED=['gold','blitz','heist','snow'], QZ_GOAL=['race','tower','ski'];
+/* what kind of game a mode is: 'goal' (first to X), 'timed' (most when time ends) or 'lives' (last one standing) */
+function qzKind(mode,rules){ if(mode==='custom') return (rules&&rules.win)||'goal'; return QZ_GOAL.includes(mode)?'goal':QZ_TIMED.includes(mode)?'timed':mode==='survival'?'lives':'goal'; }
+function qzInfo(S){ if(S.mode==='custom'&&S.rules) return {icon:S.rules.icon||'🎮',name:S.rules.name||'Custom mode',desc:S.rules.desc||''}; return QZ_MODES[S.mode]||null; }
 MP.games.quiz={name:'Question Game',icon:'🎯',min:1,max:30,cat:'quiz',
-  init(n,o){ const t0=MP.now()+3500; const S={mode:o.mode,goal:o.goal,time:o.time,lives:o.lives||3,start:t0}; if(QZ_TIMED.includes(o.mode)) S.endAt=t0+o.time*1000; return S; },
-  apply(S,a,s){ if(a.t==='win'&&QZ_GOAL.includes(S.mode)){ S.over=true; S.winner=s; return true; }
-    if(a.t==='end'){ if(QZ_TIMED.includes(S.mode)){ if(MP.now()<S.endAt) return false; } else if(S.mode!=='survival') return false; S.over=true; S.winner=a.w; return true; } return false; },
-  tick(S,now,room){ const sc=room.sc||{}, live=S.p.map((_,i)=>i).filter(i=>!S.p[i].left), val=i=>(sc[i]&&sc[i].s)||0;
-    if(S.mode==='survival'){ if(now<S.start+2000) return null; const lost=i=>(sc[i]&&sc[i].l)||0, alive=live.filter(i=>lost(i)<S.lives);
+  init(n,o){ const t0=MP.now()+3500, R=o.mode==='custom'?(o.rules||{}):null;
+    const S={mode:o.mode,goal:R?(R.goal||1000):o.goal,time:R?(R.time||150):o.time,lives:(R?R.lives:o.lives)||3,start:t0};
+    if(R) S.rules=R; if(qzKind(o.mode,R)==='timed') S.endAt=t0+S.time*1000; return S; },
+  apply(S,a,s){ const k=qzKind(S.mode,S.rules); if(a.t==='win'&&k==='goal'){ S.over=true; S.winner=s; return true; }
+    if(a.t==='end'){ if(k==='timed'){ if(MP.now()<S.endAt) return false; } else if(k!=='lives') return false; S.over=true; S.winner=a.w; return true; } return false; },
+  tick(S,now,room){ const sc=room.sc||{}, live=S.p.map((_,i)=>i).filter(i=>!S.p[i].left), val=i=>(sc[i]&&sc[i].s)||0, k=qzKind(S.mode,S.rules);
+    if(k==='lives'){ if(now<S.start+2000) return null; const lost=i=>(sc[i]&&sc[i].l)||0, alive=live.filter(i=>lost(i)<S.lives);
       if(S.p.length>1?alive.length>1:alive.length>0) return null;
       const pool=alive.length?alive:live; let w=-1,b=-1; pool.forEach(i=>{ if(val(i)>b){ b=val(i); w=i; } }); return {t:'end',w:S.p.length>1||alive.length?w:-1}; }
-    if(!QZ_TIMED.includes(S.mode)||now<S.endAt) return null; let w=-1,b=-1; live.forEach(i=>{ if(val(i)>b){ b=val(i); w=i; } }); return {t:'end',w}; },
+    if(k!=='timed'||now<S.endAt) return null; let w=-1,b=-1; live.forEach(i=>{ if(val(i)>b){ b=val(i); w=i; } }); return {t:'end',w}; },
   onLeave(){},
   payout({S,seat,room,won,n}){ const sc=room.sc||{}, mine=sc[seat]||{}, c=mine.c||0, multi=n>1;
     const order=S.p.map((_,i)=>i).sort((a,b)=>((sc[b]&&sc[b].s)||0)-((sc[a]&&sc[a].s)||0)), rank=order.indexOf(seat)+1;
     addCoins(15+Math.min(c*5,100)+(multi?(won?100:rank<=3?30:0):0),'from the game'); const sp=multi&&won?(n>=5?2:1):0; if(sp) addSpins(sp,'for winning!'); sfx(won?'win':'lose'); },
   view(x){ const {S,seat,room,main,hand,L}=x; L.x=x;
-    const sc=room.sc||{}, score=i=>(sc[i]&&sc[i].s)||0, corr=i=>(sc[i]&&sc[i].c)||0, lost=i=>(sc[i]&&sc[i].l)||0, surv=S.mode==='survival', out=i=>surv&&lost(i)>=S.lives;
-    const order=S.p.map((_,i)=>i).sort((a,b)=>(out(a)-out(b))||score(b)-score(a)||corr(b)-corr(a)), max=QZ_GOAL.includes(S.mode)?S.goal:Math.max(1,...order.map(score));
-    const shown=i=>QZ_GOAL.includes(S.mode)?score(i)+'/'+S.goal+(S.mode==='tower'?' 🧱':''):S.mode==='gold'?fmt(score(i))+' 🪙':S.mode==='blitz'?fmt(score(i))+' pts':S.mode==='heist'?fmt(score(i))+' 💾':`${'❤️'.repeat(Math.max(0,S.lives-lost(i)))||'💀'} · ${score(i)} ✓`;
-    hand.innerHTML=`<div class="card"><h3>${QZ_MODES[S.mode]?QZ_MODES[S.mode].icon+' ':''}Leaderboard</h3>${order.map((i,r)=>`<div class="lb-row ${i===seat?'me':''}" style="${S.p[i].left||out(i)?'opacity:.4':''}"><b>${r+1}</b>${skinHTML(S.p[i].skin,30)}<div class="grow"><div class="row between"><b>${esc(S.p[i].name)}</b><span>${shown(i)}</span></div><div class="bar" style="width:${clamp((surv?(S.lives-lost(i))/S.lives:score(i)/max)*100,2,100)}%"></div></div></div>`).join('')}</div>`;
+    const k=qzKind(S.mode,S.rules), MI=qzInfo(S);
+    const sc=room.sc||{}, score=i=>(sc[i]&&sc[i].s)||0, corr=i=>(sc[i]&&sc[i].c)||0, lost=i=>(sc[i]&&sc[i].l)||0, surv=k==='lives', out=i=>surv&&lost(i)>=S.lives;
+    const order=S.p.map((_,i)=>i).sort((a,b)=>(out(a)-out(b))||score(b)-score(a)||corr(b)-corr(a)), max=k==='goal'?S.goal:Math.max(1,...order.map(score));
+    const unit={gold:' 🪙',heist:' 💾',snow:' ❄️'}[S.mode]||' pts', frozen=i=>sc[i]&&sc[i].fz&&sc[i].fz.until>MP.now()?' 🥶':'';
+    const shown=i=>(k==='goal'?fmt(score(i))+'/'+fmt(S.goal)+(S.mode==='tower'?' 🧱':S.mode==='ski'?' 🚩':S.mode==='custom'?' pts':''):k==='timed'?fmt(score(i))+unit:`${'❤️'.repeat(Math.max(0,S.lives-lost(i)))||'💀'} · ${fmt(score(i))} ${S.mode==='custom'?'pts':'✓'}`)+frozen(i);
+    hand.innerHTML=`<div class="card"><h3>${MI?MI.icon+' ':''}Leaderboard</h3>${order.map((i,r)=>`<div class="lb-row ${i===seat?'me':''}" style="${S.p[i].left||out(i)?'opacity:.4':''}"><b>${r+1}</b>${skinHTML(S.p[i].skin,30)}<div class="grow"><div class="row between"><b>${esc(S.p[i].name)}</b><span>${shown(i)}</span></div><div class="bar" style="width:${clamp((surv?(S.lives-lost(i))/S.lives:score(i)/max)*100,2,100)}%"></div></div></div>`).join('')}</div>`;
     if(S.over){ L.stop&&L.stop(); if(!L.done){ L.done=true; main.innerHTML=`<h1>${S.winner===seat?'🏆 You won!':'Game over'}</h1><p>You got <b>${corr(seat)}</b> correct.</p>`; } return; }
     if(seat<0){ main.innerHTML='<p>Watching...</p>'; return; }
     if(!L.started){ L.started=true; quizRun(L); } }
@@ -3029,14 +3146,20 @@ function quizRun(L){
   const prep=()=>{ const list=set.questions.map(q=>{ const ans=(q.a||[]).map((t,i)=>({t,ok:i===q.c})).filter(a=>String(a.t||'').trim()); return {...q,ans:o.shuffle?shuffle(ans):ans}; }); return o.shuffle?shuffle(list):list; };
   let qs=prep(), qi=0, answered=0, correct=0, streak=0, lostN=0;
   const sys=t=>FD.ref('messages/'+Net.key('game:'+X().id)+'/'+uid()).set({id:uid(),sys:1,text:t,ts:Date.now(),uid:Net.uid,user:me().name,skin:me().equipped}).catch(()=>{});
-  const main=()=>X().main, add=(f,v)=>my.child(f).transaction(x=>(x||0)+v);
-  if(QZ_TIMED.includes(X().S.mode)) L.clock=setInterval(()=>{ const c=$('#qg-clock',main()); if(c) c.textContent=Math.max(0,Math.ceil((X().S.endAt-MP.now())/1000))+'s'; },250);
-  function countdown(){ const left=X().S.start-MP.now(); if(left>0){ const M=QZ_MODES[X().S.mode]; main().innerHTML=`<h2>Get ready!</h2>${M?`<p style="margin:0"><b>${M.icon} ${M.name}</b> · ${esc(M.desc)}</p>`:''}<div class="big-num">${Math.ceil(left/1000)}</div>`; return later(countdown,200); } ask(); }
+  const main=()=>X().main, add=(f,v)=>my.child(f).transaction(x=>(x||0)+v), K=qzKind(X().S.mode,X().S.rules), R=X().S.rules||{};
+  let seenFz=0;
+  if(K==='timed') L.clock=setInterval(()=>{ const c=$('#qg-clock',main()); if(c) c.textContent=Math.max(0,Math.ceil((X().S.endAt-MP.now())/1000))+'s'; },250);
+  function countdown(){ const left=X().S.start-MP.now(); if(left>0){ const M=qzInfo(X().S); main().innerHTML=`<h2>Get ready!</h2>${M?`<p style="margin:0"><b>${esc(M.icon)} ${esc(M.name)}</b> · ${esc(M.desc)}</p>`:''}<div class="big-num">${Math.ceil(left/1000)}</div>`; return later(countdown,200); } ask(); }
   function ask(){
-    if(!alive||X().S.over) return; const S=X().S;
-    if(S.mode==='survival'&&lostN>=S.lives){ main().innerHTML=`<h1>💀 You're out!</h1><p>You got <b>${correct}</b> right. Watching the rest of the game...</p>`; return; }
+    if(!alive||X().S.over) return; const S=X().S, mine=(X().room.sc||{})[X().seat]||{};
+    if(K==='lives'&&lostN>=S.lives){ main().innerHTML=`<h1>💀 You're out!</h1><p>You got <b>${correct}</b> right. Watching the rest of the game...</p>`; return; }
+    if(K==='goal'&&(mine.s||0)>=S.goal){ X().act({t:'win'}); return later(ask,800); }
+    if(mine.fz&&mine.fz.until>MP.now()){ const left=mine.fz.until-MP.now();
+      if(seenFz!==mine.fz.until){ seenFz=mine.fz.until; sfx('bad'); }
+      main().innerHTML=`<div class="frozen"><div style="font-size:4em">🥶</div><h2>You got frozen!</h2><p style="margin:0">${esc(mine.fz.by||'Someone')} hit you with a snowball. Thawing in ${Math.ceil(left/1000)}s...</p></div>`;
+      return later(ask,Math.min(left,1000)+50); }
     if(qi>=qs.length){ qs=prep(); qi=0; } const q=qs[qi++], t0=Date.now(), dur=(q.t||20)*1000;
-    const info=QZ_TIMED.includes(S.mode)?'<span class="pill coin">⏱ <span id="qg-clock"></span></span>':S.mode==='survival'?`<span class="tag">${'❤️'.repeat(S.lives-lostN)}</span>`:streak>=2?`<span class="tag">🔥 ${streak} streak</span>`:'';
+    const info=K==='timed'?'<span class="pill coin">⏱ <span id="qg-clock"></span></span>':K==='lives'?`<span class="tag">${'❤️'.repeat(S.lives-lostN)}</span>`:streak>=2?`<span class="tag">🔥 ${streak} streak</span>`:'';
     main().innerHTML=`<div class="row between" style="width:100%"><span class="tag">Question ${answered+1}</span>${info}<span class="tag">${correct} correct</span></div>
       <div class="timer-bar"><div id="qg-tb" style="width:100%"></div></div>${q.img?`<img src="${esc(q.img)}" style="max-height:180px;border-radius:12px;border:3px solid var(--ink)" onerror="this.remove()">`:''}
       <div class="q-text">${esc(q.q)}</div><div class="answers">${q.ans.map((a,i)=>`<button class="ans c${i%4}" data-i="${i}">${esc(a.t)}</button>`).join('')}</div><div class="result" id="qg-res"></div>`;
@@ -3049,11 +3172,21 @@ function quizRun(L){
       res.innerHTML=ok?'<span class="win">✅ Correct!</span>':i<0?'<span class="lose">⏰ Time\'s up!</span>':'<span class="lose">❌ Not quite</span>';
       if(!ok){ streak=0;
         if(S.mode==='tower'){ my.child('s').transaction(x=>Math.max(0,(x||0)-1)); res.innerHTML+='<div class="lose">🧱 Lost a floor!</div>'; }
-        if(S.mode==='survival'){ lostN++; add('l',1); res.innerHTML+=lostN>=S.lives?'<div class="lose">💀 Out of hearts!</div>':`<div class="lose">💔 ${S.lives-lostN} heart${S.lives-lostN===1?'':'s'} left</div>`;
+        if(K==='lives'){ lostN++; add('l',1); res.innerHTML+=lostN>=S.lives?'<div class="lose">💀 Out of hearts!</div>':`<div class="lose">💔 ${S.lives-lostN} heart${S.lives-lostN===1?'':'s'} left</div>`;
           if(lostN>=S.lives) sys(`💀 ${S.p[X().seat].name} is out!`); }
+        if(S.mode==='ski'){ my.child('s').transaction(x=>Math.max(0,(x||0)-1)); res.innerHTML+='<div class="lose">💥 Wipeout! You slid back a gate.</div>'; }
+        if(S.mode==='custom'&&R.wrong>0){ my.child('s').transaction(x=>Math.max(0,(x||0)-R.wrong)); res.innerHTML+=`<div class="lose">−${fmt(R.wrong)} pts</div>`; }
         return later(ask,1300); }
       correct++; streak++; add('c',1);
+      const sp=clamp(1-(Date.now()-t0)/dur,0,1);
       if(S.mode==='race') return add('s',1).then(r=>{ if(r.committed&&r.snapshot.val()>=S.goal) X().act({t:'win'}); later(ask,700); });
+      if(S.mode==='ski'){ const mv=sp>.66?3:sp>.33?2:1; res.innerHTML+=`<div class="win">⛷️ +${mv} gate${mv>1?'s':''}${mv===3?' · super fast!':''}</div>`;
+        return add('s',mv).then(r=>{ if(r.committed&&r.snapshot.val()>=S.goal) X().act({t:'win'}); later(ask,700); }); }
+      if(S.mode==='custom'){ const base=R.pts||100; let pts=R.speed?Math.round(base*(.5+sp)):base; if(R.streak&&streak>1) pts+=Math.round(base*.2*Math.min(streak-1,5));
+        res.innerHTML+=`<div class="win">+${fmt(pts)} pts${streak>1?` · 🔥 ${streak} streak`:''}</div>`;
+        return add('s',pts).then(r=>{ if(K==='goal'&&r.committed&&r.snapshot.val()>=S.goal){ X().act({t:'win'}); return later(ask,800); }
+          if(R.after==='chest') later(()=>chests(Math.max(1,base/30),'points'),700); else if(R.after==='snow') later(snowPick,700); else later(ask,700); }); }
+      if(S.mode==='snow') return add('s',10).then(()=>later(snowPick,600));
       if(S.mode==='tower'){ const inc=streak%3===0?2:1; if(inc>1) res.innerHTML+='<div class="win">🔥 3 in a row! Bonus floor!</div>';
         return add('s',inc).then(r=>{ if(r.committed&&r.snapshot.val()>=S.goal) X().act({t:'win'}); later(ask,800); }); }
       if(S.mode==='blitz'){ const sp=clamp(1-(Date.now()-t0)/dur,0,1), pts=Math.round(500+500*sp)+100*Math.min(streak-1,5);
@@ -3061,20 +3194,47 @@ function quizRun(L){
       if(S.mode==='survival') return add('s',1).then(()=>later(ask,700));
       if(S.mode==='heist') return later(heistPick,600);
       later(chests,600); } }
-  function chests(){
-    if(!alive||X().S.over) return;
+  function chests(k=1,u='gold'){
+    if(!alive||X().S.over) return; const K_=n=>Math.max(1,Math.round(n*k));
     main().innerHTML=`<h2>Pick a chest!</h2><div class="row center" style="gap:18px">${[0,1,2].map(i=>`<button class="chest" data-c="${i}">🎁</button>`).join('')}</div><div class="result" id="ch-res"></div>`;
     $$('.chest',main()).forEach(b=>b.onclick=async()=>{
       $$('.chest',main()).forEach(x=>x.disabled=true); b.textContent='💰'; const r=Math.random(), out=$('#ch-res',main()), sc=X().room.sc||{}, S=X().S, me_=X().seat;
       const others=S.p.map((_,i)=>i).filter(i=>i!==me_&&!S.p[i].left&&((sc[i]&&sc[i].s)||0)>0);
       if(r<.14&&others.length){ const v=others.sort((a,b)=>sc[b].s-sc[a].s)[0]; let amt=0;
         const res=await RR(X().id+'/sc/'+v+'/s').transaction(val=>{ if(!val||val<=0){ amt=0; return; } amt=Math.ceil(val*.25); return val-amt; });
-        if(res.committed&&amt){ await add('s',amt); out.textContent=`🦝 You stole ${amt} gold from ${S.p[v].name}!`; sys(`🦝 ${S.p[me_].name} stole ${amt} gold from ${S.p[v].name}`); } else { await add('s',20); out.textContent='🪙 +20 gold'; } }
-      else if(r<.24){ await my.child('s').transaction(x=>(x||0)*2); out.textContent='✨ DOUBLE your gold!'; }
-      else if(r<.32){ await my.child('s').transaction(x=>Math.floor((x||0)*.75)); out.textContent='💸 Lost a quarter of your gold...'; }
+        if(res.committed&&amt){ await add('s',amt); out.textContent=`🦝 You stole ${fmt(amt)} ${u} from ${S.p[v].name}!`; sys(`🦝 ${S.p[me_].name} stole ${amt} ${u} from ${S.p[v].name}`); } else { await add('s',K_(20)); out.textContent=`🪙 +${fmt(K_(20))} ${u}`; } }
+      else if(r<.24){ await my.child('s').transaction(x=>(x||0)*2); out.textContent=`✨ DOUBLE your ${u}!`; }
+      else if(r<.32){ await my.child('s').transaction(x=>Math.floor((x||0)*.75)); out.textContent=`💸 Lost a quarter of your ${u}...`; }
       else if(r<.38){ out.textContent='📦 Empty chest.'; }
-      else { const g=pick([10,15,20,25,30,40,50,75,100]); await add('s',g); out.textContent=`🪙 +${g} gold`; }
+      else { const g=K_(pick([10,15,20,25,30,40,50,75,100])); await add('s',g); out.textContent=`🪙 +${fmt(g)} ${u}`; }
       sfx('coin'); later(ask,1000); }); }
+  /* ---------- ❄️ Snowball Fight ---------- */
+  function snowPick(){
+    if(!alive||X().S.over) return;
+    main().innerHTML=`<h2>❄️ Dig in the snow!</h2><p class="muted" style="margin:0">Pick a snow pile.</p><div class="row center" style="gap:18px">${[0,1,2].map(i=>`<button class="chest snowpile" data-c="${i}">⛄</button>`).join('')}</div><div class="result" id="ch-res"></div>`;
+    $$('.chest',main()).forEach(b=>b.onclick=async()=>{
+      $$('.chest',main()).forEach(x=>x.disabled=true); const r=Math.random(), out=$('#ch-res',main()), sc=X().room.sc||{}, S=X().S, me_=X().seat;
+      const targets=S.p.map((_,i)=>i).filter(i=>i!==me_&&!S.p[i].left&&!(sc[i]&&sc[i].fz&&sc[i].fz.until>MP.now()));
+      if(r<.28&&targets.length){ b.textContent='☃️'; sfx('good'); return throwPick(targets); }
+      if(r<.36){ b.textContent='🌨️'; await my.child('s').transaction(x=>(x||0)*2); out.textContent='🌨️ Blizzard! Your snowflakes doubled!'; }
+      else if(r<.44){ b.textContent='💧'; let m=0; await my.child('s').transaction(x=>{ m=Math.floor((x||0)*.2); return (x||0)-m; }); out.textContent=`💧 Some of your snow melted... −${fmt(m)}`; sfx('bad'); }
+      else if(r<.50){ b.textContent='🧊'; out.textContent='🧊 Just ice. Nothing here.'; }
+      else { const g=pick([20,25,30,40,50,60,80,100,120]); b.textContent='❄️'; await add('s',g); out.textContent=`❄️ +${g} snowflakes`; }
+      sfx('coin'); later(ask,1100); }); }
+  function throwPick(targets){
+    const sc=X().room.sc||{}, S=X().S;
+    main().innerHTML=`<h2>☃️ You made a snowball!</h2><p class="muted" style="margin:0">Pick someone to throw it at. A hit freezes them for 4 seconds and grabs some of their snowflakes.</p>
+      <div class="col" style="gap:6px;width:min(360px,100%);margin-top:8px">${targets.sort((a,b)=>((sc[b]&&sc[b].s)||0)-((sc[a]&&sc[a].s)||0)).map(i=>`<button class="btn row between" data-t="${i}" style="width:100%">${skinHTML(S.p[i].skin,28)}<b class="grow" style="text-align:left;margin-left:8px">${esc(S.p[i].name)}</b><span>${fmt((sc[i]&&sc[i].s)||0)} ❄️</span></button>`).join('')}</div><div class="result" id="sb-res"></div>`;
+    let picked=false;
+    $$('[data-t]',main()).forEach(b=>b.onclick=async()=>{ if(picked) return; picked=true; $$('[data-t]',main()).forEach(x=>x.disabled=true);
+      const t=+b.dataset.t, out=$('#sb-res',main()), nm=S.p[X().seat].name;
+      if(Math.random()<.2){ sfx('bad'); out.innerHTML=`<span class="lose">💨 Missed! ${esc(S.p[t].name)} ducked.</span>`; return later(ask,1300); }
+      let amt=0; const res=await RR(X().id+'/sc/'+t+'/s').transaction(v=>{ if(!v||v<=0){ amt=0; return v||0; } amt=Math.max(1,Math.ceil(v*(.12+Math.random()*.18))); return v-amt; });
+      await RR(X().id+'/sc/'+t+'/fz').set({until:MP.now()+4000,by:nm}).catch(()=>{});
+      if(res.committed&&amt) await add('s',amt);
+      sfx('win'); out.innerHTML=`<span class="win">☃️ Direct hit! You froze ${esc(S.p[t].name)}${amt?` and grabbed ${fmt(amt)} snowflakes`:''}!</span>`;
+      sys(`☃️ ${nm} hit ${S.p[t].name} with a snowball${amt?` and grabbed ${amt} snowflakes`:''}!`); later(ask,1400); });
+    later(()=>{ if(!picked){ picked=true; ask(); } },12000); }
   /* ---------- Bit Heist ---------- */
   const PW_WORDS=['PIXEL','ROCKET','BANANA','GALAXY','TURBO','MANGO','NINJA','COMET','WAFFLE','JELLY','LASER','DRAGON','PICKLE','NOODLE','CACTUS','MARBLE','ZEBRA','TOASTER','VIOLET','GLITCH','MUFFIN','PLANET','BUBBLE','CASTLE','SPROUT','RADAR','TACO','HONEY','OTTER','SNOWY'];
   function pickPassword(then){ const opts=shuffle(PW_WORDS.slice()).slice(0,3);
@@ -3351,7 +3511,25 @@ const TRACKS={
   rush:{name:'Arcade Rush',bpm:150,chords:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],
     play(M,ch,i,t,spb){ if(i%4===0) M.kick(t,1); if(i%2===1) M.hat(t,.18);
       M.note(ch[0]-12+(i%2?12:0),t,spb*.9,'square',.14);
-      if(i%4===0||i%4===3) M.note(ch[(i>>2)%3]+24,t,spb*1.2,'square',.07); }}
+      if(i%4===0||i%4===3) M.note(ch[(i>>2)%3]+24,t,spb*1.2,'square',.07); }},
+  snow:{name:'❄️ Snow Day',bpm:108,chords:[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,65]],
+    play(M,ch,i,t,spb,s){ if(i===0) M.note(ch[0]-12,t,spb*15,'sine',.3); if(i===0||i===8) M.kick(t,.35);
+      if(i%2===0) M.hat(t,.05+(i%4===0?.04:0));
+      const bell=[0,2,1,3,2,1,3,0]; if(i%2===0) M.note(ch[bell[(i/2)%8]]+24,t,spb*3,'sine',.12);
+      const mel=[79,0,76,0,74,0,76,0,79,0,81,0,79,0,0,0, 77,0,76,0,74,0,72,0,74,0,76,0,74,0,0,0][s%32]; if(mel&&(s>>5)%2) M.note(mel,t,spb*2.2,'triangle',.16); }},
+  lofi:{name:'🌙 Lo-fi Lounge',bpm:76,chords:[[62,65,69,72],[55,59,62,65],[60,64,67,71],[57,60,64,67]],
+    play(M,ch,i,t,spb){ if(i===0||i===7||i===10) M.kick(t,.55); if(i===4||i===12) M.hat(t,.14); if(i%2===1) M.hat(t,.04);
+      if(i===0||i===8) ch.forEach((n,j)=>M.note(n,t+j*.02,spb*7,'triangle',.07)); if(i===0) M.note(ch[0]-24,t,spb*12,'sine',.38);
+      if(i===6||i===14) M.note(ch[3]+12,t,spb*2,'sine',.07); }},
+  boss:{name:'👾 Boss Battle',bpm:164,chords:[[57,60,64],[57,60,64],[53,57,60],[55,58,62]],
+    play(M,ch,i,t,spb,s){ if(i%2===0) M.kick(t,.95); if(i%4===2) M.hat(t,.3); M.note(ch[0]-24,t,spb*.8,'sawtooth',.12);
+      const rif=[0,0,12,0,7,0,10,12,0,0,12,0,15,12,10,7]; if(i%1===0&&(s>>4)%2) M.note(ch[0]+rif[i],t,spb*.9,'square',.08);
+      if(i===0) M.note(ch[2]+12,t,spb*8,'square',.06); }},
+  sunset:{name:'🌅 Sunset Drive',bpm:112,chords:[[64,68,71],[61,64,68],[57,61,64],[59,63,66]],
+    play(M,ch,i,t,spb,s){ if(i%4===0) M.kick(t,.8); if(i%4===2) M.hat(t,.2); if(i%2===1) M.hat(t,.06);
+      M.note(ch[0]-24+(i%2?12:0),t,spb*.95,'sawtooth',.09);
+      if(i===0) ch.forEach(n=>M.note(n+12,t,spb*15,'triangle',.05));
+      const mel=[76,0,0,78,0,80,0,0,83,0,80,0,78,0,76,0][i]; if(mel&&(s>>4)%2===0) M.note(mel,t,spb*2.4,'triangle',.18); }}
 };
 
 const Music={ ctx:null, master:null, timer:null, step:0, next:0, audio:null, want:null, cache:{}, mine:new Set(), noise:null,
@@ -3375,9 +3553,9 @@ const Music={ ctx:null, master:null, timer:null, step:0, next:0, audio:null, wan
     if(this.audio){ this.audio.pause(); this.audio=null; }
     if(!keepWant){ this.want=null; this.hideBtn(); } },
 
-  synth(id){ const T=TRACKS[id]||TRACKS.groove, c=this.ensureCtx(); if(!c) return; if(c.state==='suspended') this.unlockLater();
-    const g=c.createGain(); g.gain.value=this.vol()*.11; g.connect(c.destination); this.master=g; this.step=0; this.next=c.currentTime+.1;
-    const spb=60/T.bpm/4;
+  synth(id,off=0){ const T=TRACKS[id]||TRACKS.groove, c=this.ensureCtx(); if(!c) return; if(c.state==='suspended') this.unlockLater();
+    const g=c.createGain(); g.gain.value=this.vol()*.11; g.connect(c.destination); this.master=g; this.next=c.currentTime+.1;
+    const spb=60/T.bpm/4; this.step=Math.max(0,Math.floor(off/spb));
     this.timer=setInterval(()=>{ if(!this.master) return; while(this.next<c.currentTime+.25){
       const s=this.step, ch=T.chords[Math.floor(s/16)%T.chords.length]; try{ T.play(this,ch,s%16,this.next,spb,s); }catch(e){}
       this.next+=spb; this.step++; } },60); },
@@ -3413,7 +3591,7 @@ const Music={ ctx:null, master:null, timer:null, step:0, next:0, audio:null, wan
     else if(type!=='none') this.synth(type);
     this.pt=setTimeout(()=>this.stop(),8000); },
 
-  showBtn(){ if(!this.want||['none','preview'].includes(this.want.type)) return this.hideBtn();
+  showBtn(){ if(!this.want||['none','preview','radio'].includes(this.want.type)) return this.hideBtn();
     let b=$('#music-btn'); if(!b){ b=h('<button id="music-btn" class="btn sm" type="button" title="Turn game music on or off"></button>'); b.onclick=()=>this.toggle(); document.body.appendChild(b); }
     b.textContent=this.enabled()?'🎵 Music on':'🔇 Music off'; },
   hideBtn(){ const b=$('#music-btn'); if(b) b.remove(); },
@@ -4472,5 +4650,603 @@ Views.settings=function(el){ const r=_settingsMobile.apply(this,arguments);
     card.appendChild(box);
     $$('[data-mob]',box).forEach(b=>b.onclick=()=>{ me().settings.mobile=b.dataset.mob; save(); applySettings(); sfx('pop'); go('settings'); }); }
   return r; };
+;
+/* =========================================================
+   ❄️ Winter question sets  +  🛠️ Make your own game mode
+   ========================================================= */
+const WINTER_SETS=[
+  {id:'smp_winter',winter:true,title:'Winter Wonderland',desc:'Snow, ice and cozy winter fun.',icon:'☃️',color:'#7ec8ff',owner:'Quizzle',questions:[
+    Q('What season comes after autumn?',['Winter','Spring','Summer','Monsoon']),
+    Q('A huge mass of snow sliding down a mountain is called an...',['Avalanche','Landslide','Glacier','Earthquake']),
+    Q('What do you call a house made of snow blocks?',['Igloo','Yurt','Cabin','Teepee']),
+    Q('Which animal\'s fur turns white in winter?',['Arctic fox','Red fox','Raccoon','Squirrel']),
+    Q('The shortest day of the year is called the winter...',['Solstice','Equinox','Eclipse','Leap day']),
+    Q('What do many bears do for most of the winter?',['Hibernate','Migrate south','Swim','Hunt more']),
+    Q('What is a snowman\'s nose usually made of?',['A carrot','A banana','A button','A pinecone']),
+    Q('Which continent is almost completely covered in ice?',['Antarctica','Europe','Asia','Australia']),
+    Q('Small balls of ice that fall during thunderstorms are called...',['Hail','Frost','Dew','Fog']),
+    Q('In the Northern Hemisphere, winter starts in which month?',['December','January','November','February']),
+    Q('Which drink is a winter favorite topped with marshmallows?',['Hot chocolate','Lemonade','Orange juice','Iced tea']),
+    Q('Penguins mostly live in which half of the world?',['Southern Hemisphere','Northern Hemisphere','Only at the equator','Only in deserts'])]},
+  {id:'smp_snowsci',winter:true,title:'Snow & Ice Science',desc:'The science of the cold.',icon:'🧊',color:'#a5d8ff',owner:'Quizzle',questions:[
+    Q('Water freezes at what °C?',['0','10','-10','32'],0,15),
+    Q('Water freezes at what °F?',['32','0','50','100'],0,15),
+    Q('How many sides (or points) does a snowflake usually have?',['6','4','8','5'],0,15),
+    Q('A giant, slow-moving river of ice is a...',['Glacier','Iceberg','Tundra','Geyser']),
+    Q('About how much of an iceberg is hidden underwater?',['About 90%','About 50%','About 25%','About 10%']),
+    Q('Feathery ice crystals that form on cold surfaces overnight are called...',['Frost','Dew','Mist','Steam']),
+    Q('Why does snow look white?',['It reflects all colors of light','It is made of salt','It has white dye in it','Clouds paint it']),
+    Q('Why do people spread salt on icy roads?',['It lowers the temperature water freezes at','It makes ice thicker','It heats the air','It turns ice into snow']),
+    Q('A storm with strong winds and heavy blowing snow is a...',['Blizzard','Hurricane','Monsoon','Drought']),
+    Q('Which animal stays warm with a thick layer of blubber?',['Walrus','Wolf','Owl','Rabbit']),
+    Q('When water freezes into ice, it...',['Expands','Shrinks','Disappears','Gets heavier'])]},
+  {id:'smp_wsports',winter:true,title:'Winter Sports',desc:'Skates, skis and sleds.',icon:'⛷️',color:'#5b8cff',owner:'Quizzle',questions:[
+    Q('Which sport is played with a puck?',['Ice hockey','Curling','Skiing','Luge']),
+    Q('In curling, what do players slide across the ice?',['Stones','Pucks','Balls','Discs']),
+    Q('Racing feet-first on your back on a small sled is called...',['Luge','Skeleton','Snowshoeing','Biathlon']),
+    Q('Which sport mixes cross-country skiing and target shooting?',['Biathlon','Triathlon','Decathlon','Pentathlon']),
+    Q('How often are the Winter Olympics held?',['Every 4 years','Every year','Every 2 years','Every 10 years']),
+    Q('Riding down a snowy mountain on one board is called...',['Snowboarding','Surfing','Skateboarding','Sledding']),
+    Q('In ski jumping, athletes try to...',['Fly as far as possible','Jump over hurdles','Spin the most times','Ski uphill']),
+    Q('Which city hosted the 2022 Winter Olympics?',['Beijing','Tokyo','Vancouver','Oslo']),
+    Q('How many players per hockey team are on the ice at once, including the goalie?',['6','5','11','4']),
+    Q('What do figure skaters wear on their feet?',['Ice skates','Skis','Snowshoes','Roller skates'])]}
+];
+SAMPLE_SETS.push(...WINTER_SETS);
+
+/* ---------- 🛠️ custom game modes ---------- */
+const MODE_ICONS=['🎮','🚀','🐉','🍕','⚔️','🏆','🌈','🔥','🎪','🧠','👻','🦄','❄️','💎','🎲','⚡','🍩','🐸'];
+const CustomModes={
+  list(){ const u=me(); u.modes=u.modes||[]; return u.modes; },
+  describe(R){ const t=R.time>=60?+(R.time/60).toFixed(1)+' min':R.time+'s';
+    const p=[R.win==='timed'?`most points in ${t}`:R.win==='lives'?`last one standing with ${R.lives} heart${R.lives===1?'':'s'}`:`first to ${fmt(R.goal)} points`,
+      `${fmt(R.pts)} per right answer${R.speed?', faster = more':''}${R.streak?', streak bonus':''}`];
+    if(R.wrong>0) p.push(`wrong = −${fmt(R.wrong)}`);
+    if(R.after==='chest') p.push('🎁 chests'); if(R.after==='snow') p.push('☃️ snowballs');
+    return p.join(' · '); },
+  edit(id,after){
+    const old=id?this.list().find(x=>x.id===id):null;
+    const R=old?{...old}:{id:uid(),name:'',icon:'🎮',win:'goal',goal:1000,time:150,lives:3,pts:100,speed:true,streak:true,wrong:0,after:'none'};
+    const sel=(k,opts)=>`<select data-k="${k}">${opts.map(([v,l])=>`<option value="${v}" ${String(R[k])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
+    const m=modal(`<h2>🛠️ ${old?'Edit':'Make'} a game mode</h2><div class="col">
+      <label>Name<input class="input" data-k="name" maxlength="24" placeholder="Pizza Party, Dragon Dash..." value="${esc(R.name)}"></label>
+      <div><div class="tiny muted">Icon</div><div class="row" style="gap:4px" data-icons>${MODE_ICONS.map(e=>`<button type="button" class="btn sm ${e===R.icon?'pri':''}" data-ic="${e}">${e}</button>`).join('')}</div></div>
+      <div class="row"><label class="grow">🏁 How to win${sel('win',[['goal','First to a score'],['timed','Most points when time runs out'],['lives','Last one standing (hearts)']])}</label>
+        <label class="grow" data-w="goal">Score to win<input class="input" type="number" data-k="goal" min="10" max="1000000" value="${R.goal}"></label>
+        <label class="grow" data-w="timed">Time limit${sel('time',[[60,'1 min'],[90,'1.5 min'],[150,'2.5 min'],[240,'4 min'],[360,'6 min']])}</label>
+        <label class="grow" data-w="lives">Hearts${sel('lives',[[1,'1'],[2,'2'],[3,'3'],[5,'5'],[10,'10']])}</label></div>
+      <div class="row"><label class="grow">✅ Points per right answer<input class="input" type="number" data-k="pts" min="1" max="10000" value="${R.pts}"></label>
+        <label class="grow">❌ Points lost when wrong<input class="input" type="number" data-k="wrong" min="0" max="10000" value="${R.wrong}"></label></div>
+      <label class="row" style="flex-direction:row"><input type="checkbox" data-k="speed" ${R.speed?'checked':''}> ⚡ Faster answers score more</label>
+      <label class="row" style="flex-direction:row"><input type="checkbox" data-k="streak" ${R.streak?'checked':''}> 🔥 Answer streaks give bonus points</label>
+      <label>🎁 After a right answer${sel('after',[['none','Go straight to the next question'],['chest','Pick a treasure chest (gain, double, lose or steal)'],['snow','Dig for snowballs (freeze players and steal)']])}</label>
+      <div class="card tiny" data-sum style="background:var(--paper)"></div><div class="err" data-e></div>
+      <div class="row between"><span>${old?'<button class="btn bad" data-del>Delete</button>':''}</span><div class="row"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Save mode</button></div></div></div>`);
+    const get=k=>$(`[data-k="${k}"]`,m.el), err=$('[data-e]',m.el);
+    const read=()=>{ ['name'].forEach(k=>R[k]=get(k).value.trim()); ['goal','pts','wrong','time','lives'].forEach(k=>R[k]=Math.floor(+get(k).value||0));
+      ['win','after'].forEach(k=>R[k]=get(k).value); ['speed','streak'].forEach(k=>R[k]=get(k).checked); };
+    const upd=()=>{ read(); $$('[data-w]',m.el).forEach(w=>w.classList.toggle('hidden',w.dataset.w!==R.win));
+      $('[data-sum]',m.el).innerHTML=`<b>${esc(R.icon)} ${esc(R.name||'Your mode')}</b><br>${esc(this.describe(R))}`; };
+    m.el.addEventListener('input',upd); m.el.addEventListener('change',upd);
+    $$('[data-ic]',m.el).forEach(b=>b.onclick=()=>{ R.icon=b.dataset.ic; $$('[data-ic]',m.el).forEach(x=>x.classList.toggle('pri',x===b)); upd(); });
+    upd();
+    const close=()=>{ m.close(); after?after():this.manage(); };
+    $('[data-n]',m.el).onclick=close;
+    const del=$('[data-del]',m.el); if(del) del.onclick=async()=>{ if(!await confirmBox(`Delete "${R.name}"?`,'Delete')) return; const u=me(); u.modes=this.list().filter(x=>x.id!==R.id); save(); toast('Game mode deleted'); close(); };
+    $('[data-y]',m.el).onclick=()=>{ read();
+      if(!R.name) return err.textContent='Give your mode a name.';
+      if(typeof moderateText==='function'&&moderateText(R.name).flagged) return err.textContent='That name isn\'t allowed.';
+      if(R.pts<1||R.pts>10000) return err.textContent='Points per right answer must be 1 to 10,000.';
+      if(R.wrong<0||R.wrong>10000) return err.textContent='Points lost must be 0 to 10,000.';
+      if(R.win==='goal'&&(R.goal<10||R.goal>1000000)) return err.textContent='Score to win must be 10 to 1,000,000.';
+      if(R.win==='goal'&&R.goal<R.pts) return err.textContent='Score to win should be bigger than the points for one answer.';
+      const L=this.list(), i=L.findIndex(x=>x.id===R.id);
+      if(i<0&&L.length>=20) return err.textContent='You can have up to 20 game modes. Delete one first.';
+      if(i<0) L.push({...R}); else L[i]={...R}; save(); sfx('win'); toast(`${R.icon} ${R.name} saved! Pick it when you host a game.`,'good'); close(); };
+  },
+  manage(){
+    const L=this.list();
+    const m=modal(`<h2>🛠️ My game modes</h2><p class="muted" style="margin-top:0">Make your own rules, then choose your mode when you host a question game. Everyone in your game plays by your rules.</p>
+      <div class="col">${L.map(x=>`<div class="card row between" style="padding:10px"><div><b>${esc(x.icon)} ${esc(x.name)}</b><div class="tiny muted">${esc(this.describe(x))}</div></div><button class="btn sm" data-ed="${x.id}">Edit</button></div>`).join('')||'<p class="muted">You haven\'t made any game modes yet.</p>'}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-n>Close</button><button class="btn pri" data-new>➕ New game mode</button></div>`);
+    $$('[data-ed]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.edit(b.dataset.ed); });
+    $('[data-new]',m.el).onclick=()=>{ m.close(); this.edit(null); };
+    $('[data-n]',m.el).onclick=()=>m.close();
+  }
+};
+
+/* Play page: ❄️ Winter tab and a 🛠️ My game modes button */
+const _playModes=Views.play;
+Views.play=function(el){ const r=_playModes.apply(this,arguments);
+  const tabs=$('.tabs',el), body=$('#p-body',el);
+  if(tabs&&body){ const t=h('<button class="tab winter-tab" data-t="winter">❄️ Winter</button>'); tabs.appendChild(t);
+    t.onclick=()=>{ $$('.tab',el).forEach(b=>b.classList.toggle('active',b===t));
+      body.innerHTML=`<div class="card winter-note"><b>❄️ Winter games</b> · Try the new <b>❄️ Snowball Fight</b> and <b>⛷️ Ski Slope Race</b> modes. They work with any set, and winter sets start in Snowball Fight.</div>
+        <div class="grid">${WINTER_SETS.map(s=>setCard(s,`<button class="btn pri" data-host="${s.id}">▶ Host game</button>`)).join('')}</div>`;
+      $$('[data-host]',body).forEach(b=>b.onclick=()=>hostSetup(findSet(b.dataset.host))); }; }
+  const pub=$('#pj-pub',el); if(pub){ const b=h('<button class="btn">🛠️ My game modes</button>'); b.onclick=()=>CustomModes.manage(); pub.after(b); }
+  return r; };
+;
+/* =========================================================
+   🎧 Quizzle Music  (Home · Search · Library · Invites)
+   - Search real songs (Apple's free 30-second previews, clean versions only)
+   - Quizzle Originals: full-length built-in tracks
+   - Liked Songs + playlists, recently played
+   - Player bar that keeps playing while you browse Quizzle
+   - Music rooms: everyone hears the same song at the same time + chat
+   Rooms: games/musicrooms/{id}   Invites: mrinv/{uid}/{id}
+   ========================================================= */
+const ORIG_LEN=120;
+const ORIG_ART={groove:['#ff6b9d','#ffb86b','🎶'],chill:['#6bd4ff','#8b7bff','☁️'],rush:['#ff5f5f','#ffd23f','🕹️'],snow:['#bfe6ff','#ffffff','❄️'],lofi:['#2f2a55','#8a6bff','🌙'],boss:['#3b0a45','#ff2e63','👾'],sunset:['#ff7e5f','#feb47b','🌅']};
+const orig=id=>({src:'q',id,name:TRACKS[id].name.replace(/^[^\w]+\s/,''),artist:'Quizzle Originals',dur:ORIG_LEN});
+const songKey=s=>s?s.src+':'+s.id:'';
+const mmss=s=>{ s=Math.max(0,Math.floor(s||0)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const EQ='<span class="eq"><i></i><i></i><i></i><i></i></span>';
+function artHTML(s,size=48){ if(!s) return `<div class="m-art" style="width:${size}px;height:${size}px">🎵</div>`;
+  if(s.art&&/^https:/.test(s.art)) return `<img class="m-art" src="${esc(s.art)}" alt="" style="width:${size}px;height:${size}px" loading="lazy">`;
+  const a=s.src==='q'?ORIG_ART[s.id]||ORIG_ART.groove:['#7a5cff','#3ec7ff','🎵'];
+  return `<div class="m-art" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${a[0]},${a[1]});font-size:${Math.round(size*.45)}px">${a[2]}</div>`; }
+const mLib=()=>{ const u=me(); u.music=u.music||{}; const L=u.music; L.recent=L.recent||[]; L.liked=L.liked||[]; L.playlists=L.playlists||[]; return L; };
+const slim=s=>clean({src:s.src,id:s.id,name:s.name,artist:s.artist,art:s.art,url:s.url,dur:s.dur});
+
+/* ---------- 🔎 song search (iTunes Search API, JSONP so it works on GitHub Pages) ---------- */
+const SongAPI={ cache:{}, n:0,
+  search(term,limit=25){ term=String(term||'').trim(); if(!term) return Promise.resolve([]);
+    const ck=term.toLowerCase()+'|'+limit; if(this.cache[ck]) return Promise.resolve(this.cache[ck]);
+    return new Promise((res,rej)=>{ const cb='qzSong'+(++this.n)+Date.now(), sc=document.createElement('script'); let done=false;
+      const end=()=>{ done=true; delete window[cb]; sc.remove(); };
+      window[cb]=d=>{ end(); const out=(d&&d.results||[]).filter(r=>r.previewUrl&&r.trackExplicitness!=='explicit'&&r.kind==='song')
+          .map(r=>({src:'web',id:String(r.trackId),name:r.trackName,artist:r.artistName,album:r.collectionName,art:(r.artworkUrl100||'').replace('100x100','300x300'),url:r.previewUrl,dur:30,full:Math.round((r.trackTimeMillis||0)/1000)}));
+        this.cache[ck]=out; res(out); };
+      sc.onerror=()=>{ if(!done){ end(); rej(new Error('Song search is unavailable right now.')); } };
+      setTimeout(()=>{ if(!done){ end(); rej(new Error('Song search timed out.')); } },9000);
+      sc.src=`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&explicit=No&limit=${limit}&callback=${cb}`;
+      document.head.appendChild(sc); }); }
+};
+
+/* ---------- ▶ the player ---------- */
+const Player={ q:[], i:-1, cur:null, playing:false, t0:0, pausedAt:0, busy:false, shuffle:false, repeat:false, tick:null, view:null,
+  song(){ return this.q[this.i]||null; },
+  pos(){ if(!this.cur) return 0; if(Music.audio&&this.cur.src!=='q') return Music.audio.currentTime||0; return this.playing?(Date.now()-this.t0)/1000:this.pausedAt; },
+  dur(){ const a=Music.audio; return this.cur&&this.cur.src!=='q'&&a&&isFinite(a.duration)&&a.duration>0?a.duration:(this.cur&&this.cur.dur)||30; },
+  playList(list,i=0){ if(Live.id) return Live.add(list[i]);
+    this.q=list.map(slim); this.i=i; if(this.shuffle){ const first=this.q[i]; this.q=[first,...shuffle(this.q.filter((_,j)=>j!==i))]; this.i=0; } this.start(0); },
+  play(s){ this.playList([s],0); },
+  addQueue(s){ if(Live.id) return Live.add(s); if(!this.cur) return this.play(s); this.q.splice(this.i+1+(this.added||0),0,slim(s)); this.added=(this.added||0)+1; toast('Added to your queue','good'); this.paint(); },
+  _stopAudio(){ this.busy=true; Music.stop(true); this.busy=false; },
+  start(off=0,s=this.song()){ this.added=0; if(!s){ this.clear(); return; }
+    this._stopAudio(); Music.want={type:'radio'}; this.cur=s; this.playing=true; this.t0=Date.now()-off*1000; this.pausedAt=0;
+    if(s.src==='q') Music.synth(s.id,off);
+    else { const key=songKey(s), run=url=>{ if(songKey(this.cur)!==key||!this.playing) return; const a=new Audio(url); a.volume=Math.min(1,Music.vol()*.6); Music.audio=a;
+        a.onloadedmetadata=()=>{ if(off>0.5&&isFinite(a.duration)) a.currentTime=Math.min(off,Math.max(0,a.duration-.5)); };
+        a.onended=()=>{ if(Music.audio===a) this.ended(); }; a.onerror=()=>{ if(Music.audio===a){ toast('Couldn\'t play that song','bad'); this.ended(); } };
+        a.play().catch(()=>Music.unlockLater()); };
+      if(s.src==='mp3') Music.load(s).then(run).catch(()=>{ toast('That uploaded song isn\'t available anymore.','bad'); this.ended(); }); else run(s.url); }
+    if(!Live.id){ const L=mLib(); L.recent=[slim(s),...L.recent.filter(x=>songKey(x)!==songKey(s))].slice(0,16); save(); }
+    if(!this.tick) this.tick=setInterval(()=>this.onTick(),500); this.paint(); },
+  onTick(){ if(!this.cur){ clearInterval(this.tick); this.tick=null; return; }
+    if(this.playing&&this.cur.src==='q'&&this.pos()>=this.dur()) this.ended();
+    const p=this.pos(), d=this.dur(); $$('[data-mp-fill]').forEach(f=>f.style.width=Math.min(100,p/d*100)+'%');
+    $$('[data-mp-t]').forEach(t=>t.textContent=mmss(p)); $$('[data-mp-d]').forEach(t=>t.textContent=mmss(d)); },
+  ended(){ if(Live.id) return Live.ended(); this.next(true); },
+  next(auto){ if(Live.id) return Live.skip();
+    if(this.i<this.q.length-1){ this.i++; this.start(0); } else if(this.repeat&&this.q.length){ this.i=0; this.start(0); }
+    else if(auto){ this._stopAudio(); this.playing=false; this.pausedAt=0; this.paint(); } },
+  prev(){ if(Live.id) return; if(this.pos()>3||this.i<=0) return this.seek(0); this.i--; this.start(0); },
+  toggle(){ if(!this.cur) return;
+    if(Live.id){ Live.muted=!Live.muted; if(Live.muted){ this._stopAudio(); this.playing=false; this.paint(); } else { Live.curKey=''; Live.sync(); } return; }
+    if(this.playing){ this.pausedAt=this.pos(); this.playing=false; if(Music.audio&&this.cur.src!=='q') Music.audio.pause(); else this._stopAudio(); }
+    else { this.playing=true; if(Music.audio&&this.cur.src!=='q'){ Music.audio.play().catch(()=>{}); } else this.start(this.pausedAt>=this.dur()?0:this.pausedAt,this.cur); }
+    this.paint(); },
+  seek(frac){ if(!this.cur||Live.id) return; const t=frac*this.dur();
+    if(Music.audio&&this.cur.src!=='q'){ Music.audio.currentTime=t; if(!this.playing) this.pausedAt=t; }
+    else if(this.playing) this.start(t,this.cur); else this.pausedAt=t; this.onTick(); },
+  clear(){ this._stopAudio(); this.cur=null; this.playing=false; this.q=[]; this.i=-1; this.paint(); },
+  liked(s){ return !!s&&mLib().liked.some(x=>songKey(x)===songKey(s)); },
+  like(s){ const L=mLib(); if(this.liked(s)){ L.liked=L.liked.filter(x=>songKey(x)!==songKey(s)); toast('Removed from Liked Songs'); }
+    else { if(s.src==='mp3') return toast('Uploaded songs can\'t be saved. They disappear when the person leaves.','bad'); L.liked.unshift(slim(s)); L.liked=L.liked.slice(0,300); toast('💖 Added to Liked Songs','good'); }
+    save(); this.paint(); if(currentView==='music') MusicUI.draw(); },
+  /* the bar at the bottom */
+  paint(){ let b=$('#mplayer'); const s=this.cur;
+    document.body.classList.toggle('has-mplayer',!!s);
+    if(!s){ if(b) b.remove(); return; }
+    if(!b){ b=h('<div id="mplayer"></div>'); document.body.appendChild(b); }
+    const lv=Live.id&&Live.room, dj=Live.isDJ();
+    b.innerHTML=`<div class="mp-left">${artHTML(s,46)}<div class="mp-meta"><b>${esc(s.name)}</b><span class="tiny muted">${esc(s.artist||'')}${s.src==='web'?' · preview':''}</span></div>
+        <button class="mp-ic ${this.liked(s)?'on':''}" data-mp="like" title="Like">${this.liked(s)?'💖':'🤍'}</button></div>
+      <div class="mp-mid"><div class="mp-ctl">
+        ${lv?'':`<button class="mp-ic ${this.shuffle?'on':''}" data-mp="shuf" title="Shuffle">🔀</button><button class="mp-ic" data-mp="prev" title="Back">⏮</button>`}
+        <button class="mp-play" data-mp="play" title="${this.playing?'Pause':'Play'}">${this.playing?'⏸':'▶'}</button>
+        ${!lv||dj?'<button class="mp-ic" data-mp="next" title="Next">⏭</button>':''}${lv?'':`<button class="mp-ic ${this.repeat?'on':''}" data-mp="rep" title="Repeat">🔁</button>`}</div>
+        <div class="mp-prog"><span data-mp-t>0:00</span><div class="mp-bar ${lv?'locked':''}" data-mp="seek"><div data-mp-fill></div></div><span data-mp-d>0:00</span></div></div>
+      <div class="mp-right">${lv?`<button class="btn sm" data-mp="room" title="Open the room">🎧 ${esc(lv.name)}</button>`:''}<button class="mp-ic" data-mp="q" title="Queue">📜</button>
+        <input type="range" min="0" max="1" step="0.05" value="${Music.vol()}" data-mp="vol" title="Volume"><button class="mp-ic" data-mp="x" title="${lv?'Leave room':'Close player'}">✖</button></div>`;
+    const A={like:()=>this.like(s),shuf:()=>{ this.shuffle=!this.shuffle; this.paint(); },prev:()=>this.prev(),play:()=>this.toggle(),next:()=>this.next(),rep:()=>{ this.repeat=!this.repeat; this.paint(); },
+      room:()=>go('mroom',Live.id),q:()=>this.queueModal(),x:()=>Live.id?Live.leave():this.clear()};
+    $$('[data-mp]',b).forEach(el=>{ const k=el.dataset.mp; if(A[k]) el.onclick=A[k]; });
+    $('[data-mp="seek"]',b).onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(); this.seek(clamp((e.clientX-r.left)/r.width,0,1)); };
+    $('[data-mp="vol"]',b).oninput=e=>{ me().settings.volume=+e.target.value; save(); applySettings(); };
+    this.onTick(); if(currentView==='music') MusicUI.markPlaying(); },
+  queueModal(){ if(Live.id) return go('mroom',Live.id);
+    const up=this.q.slice(this.i+1);
+    const m=modal(`<h2>📜 Queue</h2><h3 style="margin:6px 0">Now playing</h3>${MusicUI.rowsHTML([this.cur],'np')}
+      <h3 style="margin:12px 0 6px">Up next</h3><div style="max-height:50vh;overflow:auto">${up.length?MusicUI.rowsHTML(up,'qu'):'<p class="muted">Nothing up next.</p>'}</div>`);
+    MusicUI.wire(m.el,{qu:up,np:[this.cur]},(list,i)=>{ this.i=this.i+1+i; this.start(0); m.close(); }); }
+};
+/* games stop the music: stop the player and leave any music room */
+const _mStop=Music.stop;
+Music.stop=function(){ if(!Player.busy&&Player.cur){ Player.cur=null; Player.playing=false; setTimeout(()=>Player.paint(),0); } return _mStop.apply(this,arguments); };
+const _mPlay=Music.play;
+Music.play=function(){ if(Live.id) Live.leave(true); return _mPlay.apply(this,arguments); };
+
+/* ---------- 🎧 live music rooms ---------- */
+const mrRef=p=>FD.ref('games/musicrooms'+(p?'/'+p:''));
+const mrLockS=r=>({id:'mr_'+r.id,owner:r.host,locks:{mr:r.lock||''}});
+const Live={ id:null, ref:null, room:null, curKey:'', muted:false, subs:new Set(),
+  isDJ(){ return !!(this.room&&this.room.hostUid===Net.uid); },
+  canAdd(){ return !!this.room&&(this.isDJ()||this.room.dj!=='host'); },
+  queue(){ return Object.entries((this.room&&this.room.queue)||{}).sort((a,b)=>a[0]<b[0]?-1:1); },
+  async join(r){ if(!r||!r.id) return toast('That room closed','bad');
+    if(this.id===r.id) return go('mroom',r.id);
+    if(r.lock&&!Locks.open(mrLockS(r),'mr')&&!(await Locks.ask(mrLockS(r),'mr','🎧 '+r.name))) return;
+    if(this.id) this.leave(true);
+    Player.clear(); this.id=r.id; this.ref=mrRef(r.id); this.muted=false; this.curKey='';
+    const me_=this.ref.child('people/'+Net.uid);
+    me_.set({name:me().name,skin:me().equipped,at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{}); me_.onDisconnect().remove();
+    this.cb=s=>this.onVal(s.val()); this.ref.on('value',this.cb,e=>{ toast('Couldn\'t open that room: '+e.message,'bad'); this.leave(true); });
+    this.timer=setInterval(()=>this.check(),1000); go('mroom',r.id); },
+  onVal(room){ if(!this.id) return;
+    if(!room||!room.id){ toast('🎧 The music room closed'); return this.leave(true); }
+    this.room=room; const ppl=room.people||{};
+    if(!ppl[Net.uid]) this.ref.child('people/'+Net.uid).set({name:me().name,skin:me().equipped,at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
+    if(!ppl[room.hostUid]){ const first=Object.entries(ppl).sort((a,b)=>(a[1].at||0)-(b[1].at||0))[0]; if(first&&first[0]===Net.uid) this.ref.update({hostUid:Net.uid,host:me().name}); }
+    this.sync(); Player.paint(); this.subs.forEach(f=>f()); },
+  sync(){ const n=this.room&&this.room.now, key=n?n.at+'|'+songKey(n):'';
+    if(key===this.curKey) return; this.curKey=key;
+    if(!n){ Player._stopAudio(); Player.cur=null; Player.playing=false; Player.paint(); return; }
+    if(this.muted){ Player.cur=n; Player.playing=false; Player.paint(); return; }
+    const off=Math.max(0,(MP.now()-n.at)/1000); Player.q=[n]; Player.i=0; Player.start(off,n); Player.t0=Date.now()-off*1000; },
+  check(){ const r=this.room; if(!r||!r.now||!this.isDJ()) return; const t=(MP.now()-r.now.at)/1000;
+    if(r.now.src==='q'&&t>=ORIG_LEN) this.skip(); else if(r.now.src!=='q'&&t>=(r.now.dur||30)+8) this.skip(); },
+  ended(){ if(this.isDJ()) this.skip(); else { Player.playing=false; Player.paint(); } },
+  skip(){ if(!this.isDJ()) return toast('Only the DJ can skip','bad'); const q=this.queue();
+    if(q.length){ const [k,it]=q[0]; this.ref.update({now:{...it,at:MP.now()},['queue/'+k]:null}).catch(()=>{}); } else this.ref.child('now').remove().catch(()=>{}); },
+  async add(s){ if(!s) return; if(!this.canAdd()) return toast('Only the DJ can add songs in this room','bad');
+    if(this.queue().length>=40) return toast('The room queue is full','bad');
+    const item=clean({...slim(s),by:me().name,byUid:Net.uid});
+    try{ if(!this.room.now) await this.ref.child('now').set({...item,at:MP.now()}); else await this.ref.child('queue').push(item);
+      sfx('pop'); toast(this.room.now?'🎧 Added to the room queue':'🎧 Playing in the room','good'); }catch(e){ toast('Couldn\'t add that: '+e.message,'bad'); } },
+  leave(quiet){ const id=this.id, ref=this.ref, room=this.room; if(!id) return;
+    ref.off('value',this.cb); clearInterval(this.timer); this.id=null; this.ref=null; this.room=null; this.curKey='';
+    const meR=ref.child('people/'+Net.uid); meR.onDisconnect().cancel(); meR.remove().catch(()=>{});
+    if(room){ const others=Object.entries(room.people||{}).filter(([u])=>u!==Net.uid).sort((a,b)=>(a[1].at||0)-(b[1].at||0));
+      if(!others.length) ref.remove().catch(()=>{});
+      else { if(room.hostUid===Net.uid) ref.update({hostUid:others[0][0],host:others[0][1].name}).catch(()=>{});
+        Object.entries(room.queue||{}).forEach(([k,it])=>{ if(it.src==='mp3'&&it.byUid===Net.uid) ref.child('queue/'+k).remove().catch(()=>{}); }); } }
+    Music.cleanup(); Player.clear(); if(!quiet) toast('Left the music room'); if(currentView==='mroom') go('music'); },
+  create(){
+    const m=modal(`<h2>🎧 New music room</h2><p class="muted" style="margin-top:0">Everyone in the room hears the same song at the same time.</p><div class="col">
+      <label>Room name<input class="input" data-n maxlength="30" placeholder="${esc(me().name)}'s jams"></label>
+      <label>Who can add songs<select data-dj><option value="all">Everyone in the room</option><option value="host">Only me (the DJ)</option></select></label>
+      <label class="row" style="flex-direction:row"><input type="checkbox" data-p checked> Public (anyone can find it on the Music page)</label>
+      <label>🔒 Passcode (optional)<input class="input" data-l type="password" maxlength="20" placeholder="Leave empty for no lock" autocomplete="off"></label>
+      <div class="err" data-e></div><button class="btn pri big" data-y>Open room</button></div>`);
+    const err=$('[data-e]',m.el);
+    $('[data-y]',m.el).onclick=async()=>{ const name=($('[data-n]',m.el).value.trim()||me().name+'\'s jams').slice(0,30);
+      if(typeof moderateText==='function'&&moderateText(name).flagged) return err.textContent='That name isn\'t allowed.';
+      const id=mrRef().push().key, code=$('[data-l]',m.el).value, first=Player.cur&&!Live.id?slim(Player.cur):null;
+      const r={id,code:String(100000+rnd(900000)),name,host:me().name,hostUid:Net.uid,public:$('[data-p]',m.el).checked,dj:$('[data-dj]',m.el).value,created:Date.now(),
+        lock:code?await Locks.hash('mr_'+id,'mr',code):'',now:first?{...first,by:me().name,byUid:Net.uid,at:MP.now()}:null};
+      if(code){ const st=Locks.store(); st['mr_'+id+'|mr']=r.lock; localStorage.setItem('qz_unlock',JSON.stringify(st)); }
+      try{ await mrRef(id).set(clean(r)); }catch(e){ return err.textContent=/permission/i.test(e.message)?'Firebase blocked this.':e.message; }
+      m.close(); sfx('win'); this.join(r); }; },
+  async invite(){ const fr=(me().friends||[]); if(!fr.length) return toast('Add some friends first','bad');
+    const m=modal(`<h2>📨 Invite friends</h2><p class="muted" style="margin-top:0">They'll get a notification and see it in Music → Invites.</p>
+      <div class="col" style="max-height:55vh;overflow:auto">${fr.map(n=>`<div class="row between"><span class="row" style="gap:8px">${skinHTML((Net.profiles[n]||{}).skin,30)}<b>${esc(nickOf(n))}</b></span><button class="btn sm pri" data-inv="${esc(n)}">Invite</button></div>`).join('')}</div>`);
+    $$('[data-inv]',m.el).forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ const u=await uidOf(b.dataset.inv); if(!u) throw new Error('not found');
+      await FD.ref('mrinv/'+u.uid).push({from:me().name,fromUid:Net.uid,room:this.id,name:this.room.name,at:firebase.database.ServerValue.TIMESTAMP}); b.textContent='Sent ✓'; sfx('pop'); }
+      catch(e){ b.disabled=false; toast(/permission/i.test(e.message)?'Firebase blocked this. Publish the new "mrinv" rules.':'Couldn\'t invite them','bad'); } }); }
+};
+const _goLive=go;
+go=function(name){ const r=_goLive.apply(this,arguments); if(name==='mroom') $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.go==='music')); return r; };
+
+/* ---------- 📨 invites ---------- */
+const Invites={ list:{}, ref:null, t0:0,
+  start(){ if(this.ref) this.ref.off(); this.t0=Date.now(); this.ref=FD.ref('mrinv/'+Net.uid);
+    this.ref.on('child_added',s=>{ const v=s.val(); if(!v) return; v.key=s.key; if(Date.now()-(v.at||0)>864e5){ s.ref.remove(); return; }
+      this.list[s.key]=v; this.badge(); if((v.at||0)>this.t0-5000) notify('🎧',`${nickOf(v.from)} invited you to listen`,v.name,()=>{ MusicUI.tab='invites'; go('music'); }); if(currentView==='music') MusicUI.draw(); },()=>{});
+    this.ref.on('child_removed',s=>{ delete this.list[s.key]; this.badge(); if(currentView==='music') MusicUI.draw(); },()=>{}); },
+  badge(){ const n=Object.keys(this.list).length; const b=$('#nav [data-go="music"]'); if(!b) return; let d=$('.mi-dot',b);
+    if(n&&!d){ d=h('<span class="mi-dot"></span>'); b.appendChild(d); } if(d){ if(n) d.textContent=n; else d.remove(); } },
+  async accept(k){ const v=this.list[k]; if(!v) return; FD.ref('mrinv/'+Net.uid+'/'+k).remove();
+    const r=(await mrRef(v.room).once('value')).val(); if(!r||!r.id) return toast('That room has closed','bad'); Live.join(r); },
+  dismiss(k){ FD.ref('mrinv/'+Net.uid+'/'+k).remove(); }
+};
+const _startMusic=startApp;
+startApp=function(){ _startMusic(); Invites.start(); };
+
+/* ---------- 🎧 the Music page ---------- */
+const SHELVES=[['🔥 Top hits','top hits 2026'],['❄️ Winter & holiday','christmas songs'],['🎮 Video game vibes','video game music'],['😌 Chill','lofi chill'],['🎤 Pop','pop hits'],['🎸 Rock','classic rock hits']];
+const MusicUI={ tab:'home', q:'', results:null, err:'', pl:null, el:null, lists:{},
+  rowsHTML(list,tag){ return `<div class="m-rows">${list.map((s,i)=>`<div class="m-row ${songKey(s)===songKey(Player.cur)?'playing':''}" data-row="${tag}:${i}" data-k="${esc(songKey(s))}">
+      <span class="m-n">${songKey(s)===songKey(Player.cur)&&Player.playing?EQ:i+1}</span>${artHTML(s,40)}<div class="m-meta"><b>${esc(s.name)}</b><span class="tiny muted">${esc(s.artist||'')}${s.src==='web'?' · 30s preview':s.src==='q'?' · full song':''}</span></div>
+      <span class="tiny muted m-dur">${mmss(s.src==='web'?(s.full||30):s.dur||30)}</span><button class="mp-ic" data-act="like" title="Like">${Player.liked(s)?'💖':'🤍'}</button><button class="mp-ic" data-act="more" title="More">⋯</button></div>`).join('')}</div>`; },
+  cardsHTML(list,tag){ return `<div class="m-shelf">${list.map((s,i)=>`<div class="m-card" data-row="${tag}:${i}" data-k="${esc(songKey(s))}"><div class="m-cart">${artHTML(s,150)}<button class="m-cplay" data-act="play">▶</button></div><b>${esc(s.name)}</b><span class="tiny muted">${esc(s.artist||'')}</span></div>`).join('')}</div>`; },
+  wire(root,lists,onPlay){ $$('[data-row]',root).forEach(r=>{ const [tag,i]=r.dataset.row.split(':'), list=lists[tag], s=list&&list[+i]; if(!s) return;
+      r.onclick=e=>{ const a=e.target.closest('[data-act]'), act=a?a.dataset.act:'play';
+        if(act==='like'){ e.stopPropagation(); return Player.like(s); } if(act==='more'){ e.stopPropagation(); return this.more(s,a,tag); }
+        onPlay?onPlay(list,+i):Player.playList(list,+i); }; }); },
+  more(s,anchor,tag){ const L=mLib(), pl=this.pl&&tag==='pl'?L.playlists.find(p=>p.id===this.pl):null;
+    const m=modal(`<div class="row" style="gap:12px">${artHTML(s,64)}<div><h3 style="margin:0">${esc(s.name)}</h3><span class="muted">${esc(s.artist||'')}</span></div></div><div class="col" style="margin-top:12px">
+      ${Live.id?`<button class="btn pri" data-o="room">🎧 Add to the room queue</button>`:'<button class="btn" data-o="next">📜 Add to queue</button>'}
+      <button class="btn" data-o="like">${Player.liked(s)?'💔 Remove from Liked Songs':'💖 Add to Liked Songs'}</button>
+      <div class="tiny muted">Add to a playlist</div><div class="row" style="gap:6px">${L.playlists.map(p=>`<button class="btn sm" data-pl="${p.id}">${esc(p.name)}</button>`).join('')}<button class="btn sm pri" data-o="newpl">➕ New playlist</button></div>
+      ${pl?'<button class="btn bad" data-o="rm">Remove from this playlist</button>':''}${!Live.id?'<button class="btn" data-o="mkroom">🎧 Start a music room with this</button>':''}</div>`);
+    const A={room:()=>Live.add(s),next:()=>Player.addQueue(s),like:()=>Player.like(s),newpl:async()=>{ const p=await this.newPlaylist(); if(p) this.addTo(p,s); },
+      rm:()=>{ pl.songs=pl.songs.filter(x=>songKey(x)!==songKey(s)); save(); this.draw(); },mkroom:()=>{ Player.play(s); Live.create(); }};
+    $$('[data-o]',m.el).forEach(b=>b.onclick=()=>{ m.close(); A[b.dataset.o](); });
+    $$('[data-pl]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.addTo(L.playlists.find(p=>p.id===b.dataset.pl),s); }); },
+  addTo(p,s){ if(!p) return; if(s.src==='mp3') return toast('Uploaded songs can\'t go in playlists','bad');
+    if(p.songs.some(x=>songKey(x)===songKey(s))) return toast('Already in '+p.name); if(p.songs.length>=150) return toast('That playlist is full','bad');
+    p.songs.push(slim(s)); save(); toast(`Added to ${p.name}`,'good'); if(currentView==='music') this.draw(); },
+  async newPlaylist(){ const L=mLib(); if(L.playlists.length>=25) return toast('You can have up to 25 playlists','bad'), null;
+    const n=await promptBox('Name your playlist','My playlist #'+(L.playlists.length+1),'Playlist name'); if(!n) return null;
+    const name=String(n).trim().slice(0,30); if(typeof moderateText==='function'&&moderateText(name).flagged) return toast('That name isn\'t allowed','bad'), null;
+    const p={id:uid(),name,songs:[],made:Date.now()}; L.playlists.push(p); save(); if(currentView==='music') this.draw(); return p; },
+  markPlaying(){ if(!this.el) return; $$('[data-k]',this.el).forEach(r=>r.classList.toggle('playing',r.dataset.k===songKey(Player.cur))); },
+
+  draw(){ const el=this.el; if(!el||!el.isConnected) return; const L=mLib(), inv=Object.keys(Invites.list).length;
+    el.innerHTML=`<div class="m-app"><aside class="m-side card">
+        ${[['home','🏠','Home'],['search','🔎','Search'],['library','📚','Library'],['invites','📨','Invites'+(inv?` <span class="m-pill">${inv}</span>`:'')]].map(([k,i,l])=>`<button class="m-nav ${this.tab===k&&!(k==='library'&&this.pl)?'on':''}" data-tab="${k}"><span>${i}</span>${l}</button>`).join('')}
+        <div class="row between m-libh"><b>Your library</b><button class="mp-ic" data-newpl title="New playlist">➕</button></div>
+        <button class="m-nav sm ${this.pl==='liked'?'on':''}" data-pl="liked"><span class="m-likeart">💖</span>Liked Songs <span class="tiny muted">${L.liked.length}</span></button>
+        ${L.playlists.map(p=>`<button class="m-nav sm ${this.pl===p.id?'on':''}" data-pl="${p.id}">${p.songs[0]?artHTML(p.songs[0],28):'<span class="m-likeart">🎵</span>'}${esc(p.name)}</button>`).join('')}
+      </aside><main class="m-main card" id="m-main"></main></div>`;
+    $$('[data-tab]',el).forEach(b=>b.onclick=()=>{ this.tab=b.dataset.tab; this.pl=null; this.draw(); });
+    $$('.m-side [data-pl]',el).forEach(b=>b.onclick=()=>{ this.tab='library'; this.pl=b.dataset.pl; this.draw(); });
+    $('[data-newpl]',el).onclick=async()=>{ const p=await this.newPlaylist(); if(p){ this.tab='library'; this.pl=p.id; this.draw(); } };
+    const main=$('#m-main',el); this[this.pl?'drawPlaylist':'draw_'+this.tab](main); },
+
+  draw_home(main){ const L=mLib(), hr=new Date().getHours(), origs=Object.keys(TRACKS).map(orig);
+    main.innerHTML=`<h1 style="margin-top:0">${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}, ${esc(me().name)} 👋</h1>
+      <div class="row between"><h2 class="m-h">🔴 Live music rooms</h2><span class="row"><input class="input" id="mr-code" placeholder="Room code" maxlength="6" inputmode="numeric" style="width:120px"><button class="btn sm" id="mr-join">Join</button><button class="btn sm pri" id="mr-new">➕ New room</button></span></div>
+      <div id="mr-list" class="m-shelf"><div class="muted">Loading rooms...</div></div>
+      ${L.recent.length?`<h2 class="m-h">🕘 Jump back in</h2>${this.cardsHTML(L.recent.slice(0,10),'rc')}`:''}
+      <h2 class="m-h">⭐ Quizzle Originals <span class="tag">Full songs</span></h2>${this.cardsHTML(origs,'or')}
+      ${SHELVES.map((s,i)=>`<h2 class="m-h">${s[0]}</h2><div data-shelf="${i}"><div class="m-shelf"><div class="muted">Loading...</div></div></div>`).join('')}
+      <p class="tiny muted">Songs from search play 30-second previews from Apple Music. Only clean versions are shown.</p>`;
+    this.lists={rc:L.recent,or:origs}; this.wire(main,this.lists);
+    SHELVES.forEach((s,i)=>SongAPI.search(s[1],12).then(list=>{ const box=$(`[data-shelf="${i}"]`,main); if(!box||!main.isConnected) return; this.lists['s'+i]=list;
+      box.innerHTML=list.length?this.cardsHTML(list,'s'+i):'<p class="muted">Nothing here right now.</p>'; this.wire(box,this.lists); })
+      .catch(e=>{ const box=$(`[data-shelf="${i}"]`,main); if(box) box.innerHTML=`<p class="muted">${esc(e.message)}</p>`; }));
+    $('#mr-new',main).onclick=()=>Live.create();
+    const jc=async()=>{ const c=$('#mr-code',main).value.trim(); const r=Object.values(this.rooms||{}).find(x=>x&&x.code===c&&x.people); if(!r) return toast('No open room with that code','bad'); Live.join(r); };
+    $('#mr-join',main).onclick=jc; $('#mr-code',main).onkeydown=e=>{ if(e.key==='Enter') jc(); };
+    this.drawRooms(); },
+  drawRooms(){ const list=this.el&&$('#mr-list',this.el); if(!list) return; const now=Date.now(), all=Object.values(this.rooms||{}).filter(r=>r&&r.id);
+    all.forEach(r=>{ if(!r.people&&now-(r.created||0)>60000) mrRef(r.id).remove().catch(()=>{}); });
+    const shown=all.filter(r=>r.people&&(r.public||r.hostUid===Net.uid||r.id===Live.id)).sort((a,b)=>Object.keys(b.people).length-Object.keys(a.people).length);
+    list.innerHTML=shown.length?shown.map(r=>{ const ppl=Object.values(r.people);
+      return `<div class="m-room ${r.id===Live.id?'on':''}" data-j="${r.id}"><div class="m-rart">${artHTML(r.now,64)}${r.now?`<span class="m-live">${EQ} LIVE</span>`:''}</div>
+        <b>${r.lock?'🔒 ':''}${esc(r.name)}</b><span class="tiny muted">${r.now?esc(r.now.name):'Nothing playing'}</span>
+        <span class="row" style="gap:2px">${ppl.slice(0,5).map(p=>skinHTML(p.skin,22)).join('')}<span class="tiny muted">&nbsp;${ppl.length} listening</span></span></div>`; }).join('')
+      :'<div class="muted">No rooms open right now. Start one and invite your friends!</div>';
+    $$('[data-j]',list).forEach(b=>b.onclick=()=>Live.join(this.rooms[b.dataset.j])); },
+
+  draw_search(main){ main.innerHTML=`<div class="m-search"><span>🔎</span><input class="input" id="m-q" placeholder="What do you want to listen to?" value="${esc(this.q)}" maxlength="80" autocomplete="off"></div><div id="m-res"></div>`;
+    const inp=$('#m-q',main), res=$('#m-res',main); let t=null;
+    const show=()=>{ if(this.err){ res.innerHTML=`<p class="err">${esc(this.err)}</p>`; return; }
+      if(!this.q){ const orig_=Object.keys(TRACKS).map(orig); this.lists={or:orig_};
+        res.innerHTML=`<h2 class="m-h">Browse</h2><div class="m-genres">${['Pop','Hip-Hop','Rock','Country','Christmas','Lo-fi','Movie soundtracks','Video games','K-pop','Dance','Disney','Classical'].map((g,i)=>`<button class="m-genre" style="--h:${i*31}" data-g="${g}">${g}</button>`).join('')}</div>
+          <h2 class="m-h">⭐ Quizzle Originals</h2>${this.rowsHTML(orig_,'or')}`;
+        $$('[data-g]',res).forEach(b=>b.onclick=()=>{ inp.value=b.dataset.g; run(); }); this.wire(res,this.lists); return; }
+      if(!this.results){ res.innerHTML='<p class="muted">Searching...</p>'; return; }
+      this.lists={sr:this.results}; res.innerHTML=this.results.length?`<h2 class="m-h">Songs</h2>${this.rowsHTML(this.results,'sr')}`:`<p class="muted">No songs found for "${esc(this.q)}".</p>`;
+      this.wire(res,this.lists); };
+    const run=()=>{ const q=inp.value.trim(); this.q=q; this.err=''; this.results=null;
+      if(q&&typeof moderateText==='function'&&moderateText(q).flagged){ this.err='Try a different search.'; return show(); }
+      show(); if(!q) return; SongAPI.search(q,30).then(r=>{ if(this.q!==q) return; this.results=r; if(main.isConnected) show(); }).catch(e=>{ if(this.q!==q) return; this.err=e.message; show(); }); };
+    inp.oninput=()=>{ clearTimeout(t); t=setTimeout(run,450); }; inp.onkeydown=e=>{ if(e.key==='Enter'){ clearTimeout(t); run(); } };
+    show(); if(this.q&&!this.results&&!this.err) run(); inp.focus(); },
+
+  draw_library(main){ const L=mLib();
+    main.innerHTML=`<div class="row between"><h1 style="margin:0">📚 Your library</h1><button class="btn pri" id="m-newpl">➕ New playlist</button></div>
+      <div class="m-shelf" style="margin-top:14px"><div class="m-card" data-open="liked"><div class="m-cart"><div class="m-art m-likebig">💖</div></div><b>Liked Songs</b><span class="tiny muted">${L.liked.length} songs</span></div>
+      ${L.playlists.map(p=>`<div class="m-card" data-open="${p.id}"><div class="m-cart">${p.songs[0]?artHTML(p.songs[0],150):'<div class="m-art" style="width:150px;height:150px;font-size:60px">🎵</div>'}</div><b>${esc(p.name)}</b><span class="tiny muted">${p.songs.length} songs</span></div>`).join('')}</div>
+      ${L.recent.length?`<h2 class="m-h">🕘 Recently played</h2>${this.rowsHTML(L.recent,'rc')}`:''}`;
+    $$('[data-open]',main).forEach(c=>c.onclick=()=>{ this.pl=c.dataset.open; this.draw(); });
+    $('#m-newpl',main).onclick=async()=>{ const p=await this.newPlaylist(); if(p){ this.pl=p.id; this.draw(); } };
+    this.lists={rc:L.recent}; this.wire(main,this.lists); },
+  drawPlaylist(main){ const L=mLib(), liked=this.pl==='liked', p=liked?{name:'Liked Songs',songs:L.liked}:L.playlists.find(x=>x.id===this.pl);
+    if(!p){ this.pl=null; return this.draw(); }
+    main.innerHTML=`<div class="m-plhead"><div class="m-plart">${liked?'<div class="m-art m-likebig" style="width:160px;height:160px">💖</div>':p.songs[0]?artHTML(p.songs[0],160):'<div class="m-art" style="width:160px;height:160px;font-size:70px">🎵</div>'}</div>
+      <div><div class="tiny muted">PLAYLIST</div><h1 style="margin:2px 0 6px">${esc(p.name)}</h1><div class="muted">${esc(me().name)} · ${p.songs.length} song${p.songs.length===1?'':'s'}</div>
+      <div class="row" style="margin-top:12px"><button class="mp-play big" id="pl-play" ${p.songs.length?'':'disabled'}>▶</button><button class="btn" id="pl-shuf" ${p.songs.length?'':'disabled'}>🔀 Shuffle</button>
+      ${liked?'':'<button class="btn" id="pl-ren">✏️ Rename</button><button class="btn bad" id="pl-del">🗑️ Delete</button>'}</div></div></div>
+      ${p.songs.length?this.rowsHTML(p.songs,'pl'):`<p class="muted">${liked?'Tap 🤍 on any song to save it here.':'Find songs in 🔎 Search, then tap ⋯ to add them here.'}</p>`}`;
+    this.lists={pl:p.songs}; this.wire(main,this.lists);
+    const pp=$('#pl-play',main); if(pp) pp.onclick=()=>{ Player.shuffle=false; Player.playList(p.songs,0); };
+    $('#pl-shuf',main).onclick=()=>{ Player.shuffle=true; Player.playList(p.songs,rnd(p.songs.length)); };
+    const rn=$('#pl-ren',main); if(rn) rn.onclick=async()=>{ const n=await promptBox('Rename playlist',p.name); if(!n) return; p.name=String(n).trim().slice(0,30)||p.name; save(); this.draw(); };
+    const dl=$('#pl-del',main); if(dl) dl.onclick=async()=>{ if(!await confirmBox(`Delete "${p.name}"?`,'Delete')) return; L.playlists=L.playlists.filter(x=>x!==p); this.pl=null; save(); this.draw(); }; },
+  draw_invites(main){ const inv=Object.entries(Invites.list).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+    main.innerHTML=`<h1 style="margin-top:0">📨 Invites</h1><p class="muted">When friends invite you to a music room, it shows up here.</p>
+      <div class="col">${inv.map(([k,v])=>`<div class="card row between" style="padding:12px"><span class="row" style="gap:10px">${skinHTML((Net.profiles[v.from]||{}).skin,36)}<span><b>${esc(nickOf(v.from))}</b> invited you to <b>🎧 ${esc(v.name)}</b><br><span class="tiny muted">${v.at?new Date(v.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}</span></span></span>
+        <span class="row"><button class="btn" data-x="${k}">Dismiss</button><button class="btn pri" data-a="${k}">Join</button></span></div>`).join('')||'<p class="muted">No invites right now.</p>'}</div>`;
+    $$('[data-a]',main).forEach(b=>b.onclick=()=>Invites.accept(b.dataset.a)); $$('[data-x]',main).forEach(b=>b.onclick=()=>Invites.dismiss(b.dataset.x)); }
+};
+Views.music=el=>{ MusicUI.el=el; MusicUI.rooms={}; MusicUI.draw();
+  const ref=mrRef(), cb=s=>{ MusicUI.rooms=s.val()||{}; MusicUI.drawRooms(); }; ref.on('value',cb,()=>{});
+  return ()=>{ ref.off('value',cb); MusicUI.el=null; }; };
+
+/* ---------- 🎧 inside a room ---------- */
+Views.mroom=(el,id)=>{
+  if(Live.id!==id){ mrRef(id).once('value').then(s=>{ const r=s.val(); if(r) Live.join(r); else { toast('That room closed','bad'); go('music'); } }); el.innerHTML='<div class="card muted">Joining...</div>'; return; }
+  el.innerHTML=`<div class="row between" style="margin-bottom:10px"><button class="btn" id="mr-back">← Music</button><span class="row"><span class="tiny muted" id="mr-info"></span><button class="btn sm" id="mr-inv">📨 Invite friends</button><button class="btn sm bad" id="mr-leave">Leave room</button></span></div>
+    <div class="mr-grid"><div class="col">
+      <div class="card mr-now" id="mr-now"></div>
+      <div class="card col" id="mr-add"><h3 style="margin:0">➕ Add songs</h3>
+        <div class="m-search"><span>🔎</span><input class="input" id="mr-q" placeholder="Search songs to add" maxlength="80" autocomplete="off"></div><div id="mr-res"></div>
+        <div class="row"><select id="mr-tr" class="grow">${Object.keys(TRACKS).map(k=>`<option value="${k}">⭐ ${esc(orig(k).name)} (Quizzle Original)</option>`).join('')}</select><button class="btn" id="mr-addt">Add</button>
+          <label class="btn">⬆️ MP3<input type="file" id="mr-file" accept=".mp3,audio/mpeg,audio/mp3" class="hidden"></label></div><span class="tiny muted" id="mr-prog"></span></div>
+      <div class="card" id="mr-q"></div><div class="card" id="mr-ppl"></div><div class="card col hidden" id="mr-set"></div></div>
+    <div class="card mr-chat" id="mr-chat" style="padding:0"></div></div>`;
+  $('#mr-back',el).onclick=()=>go('music'); $('#mr-leave',el).onclick=()=>Live.leave(); $('#mr-inv',el).onclick=()=>Live.invite();
+  const chat=Chat.mount($('#mr-chat',el),'music:'+id,{title:'💬 Room chat',bots:[]});
+  let results=[], lastKey='';
+  const resBox=$('#mr-res',el), qIn=$('#mr-q',el); let qt=null;
+  const showRes=()=>{ resBox.innerHTML=results.length?`<div style="max-height:260px;overflow:auto">${MusicUI.rowsHTML(results.slice(0,15),'sr')}</div>`:'';
+    MusicUI.wire(resBox,{sr:results},(list,i)=>Live.add(list[i])); };
+  qIn.oninput=()=>{ clearTimeout(qt); qt=setTimeout(()=>{ const q=qIn.value.trim(); if(!q){ results=[]; return showRes(); } resBox.innerHTML='<p class="tiny muted">Searching...</p>';
+    SongAPI.search(q,15).then(r=>{ if(qIn.value.trim()===q){ results=r; showRes(); if(!r.length) resBox.innerHTML='<p class="tiny muted">No songs found.</p>'; } }).catch(e=>resBox.innerHTML=`<p class="err">${esc(e.message)}</p>`); },450); };
+  $('#mr-addt',el).onclick=()=>Live.add(orig($('#mr-tr',el).value));
+  $('#mr-file',el).onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; const prog=$('#mr-prog',el);
+    try{ const it=await Music.upload(f,p=>prog.textContent=`Uploading... ${Math.round(p*100)}%`); prog.textContent='Your MP3 stays in the room while you\'re in it.';
+      await Live.add({src:'mp3',id:it.id,name:it.name.replace(/\.mp3$/i,''),artist:'Uploaded by '+me().name,dur:30}); }
+    catch(er){ prog.textContent=''; toast(/permission/i.test(er.message)?'Firebase blocked the upload.':er.message,'bad'); } };
+  const render=()=>{ const room=Live.room; if(!room||!el.isConnected) return;
+    const k=JSON.stringify([room.now,room.queue,room.people,room.dj,room.hostUid,room.lock,room.public,room.name,Live.muted]); if(k===lastKey) return; lastKey=k;
+    const n=room.now, ppl=Object.entries(room.people||{}).sort((a,b)=>(a[1].at||0)-(b[1].at||0)), dj=Live.isDJ(), can=Live.canAdd();
+    $('#mr-info',el).innerHTML=`${room.lock?'🔒 ':''}<b>${esc(room.name)}</b> · code <b>${esc(room.code)}</b>`;
+    $('#mr-now',el).innerHTML=`<div class="row" style="gap:16px;flex-wrap:nowrap"><div class="mr-disc ${n&&!Live.muted?'spin':''}">${artHTML(n,110)}</div>
+      <div class="grow"><div class="tiny muted">NOW PLAYING ${n&&!Live.muted?EQ:''}</div><h2 style="margin:2px 0">${n?esc(n.name):'Nothing playing'}</h2><div class="muted">${n?esc(n.artist||''):''}</div>
+      <div class="tiny muted" style="margin-top:4px">${n?`Added by ${esc(n.by||'?')}`:can?'Search for a song below to start the music.':'Waiting for the DJ to play something.'}</div>
+      <div class="mp-prog" style="margin-top:8px"><span data-mp-t>0:00</span><div class="mp-bar locked"><div data-mp-fill></div></div><span data-mp-d>0:00</span></div>
+      <div class="row" style="margin-top:8px">${n?`<button class="btn" id="mr-mute">${Live.muted?'🔈 Listen again':'🔇 Mute for me'}</button>`:''}${dj&&n?'<button class="btn" id="mr-skip">⏭ Skip</button><button class="btn" id="mr-stop">⏹ Stop</button>':''}</div></div></div>`;
+    const mu=$('#mr-mute',el); if(mu) mu.onclick=()=>Player.toggle(); const sk=$('#mr-skip',el); if(sk) sk.onclick=()=>Live.skip(); const sp=$('#mr-stop',el); if(sp) sp.onclick=()=>Live.ref.child('now').remove();
+    $('#mr-add',el).classList.toggle('disabled-card',!can); $$('#mr-add input,#mr-add select,#mr-add button',el).forEach(x=>x.disabled=!can);
+    const q=Live.queue();
+    $('#mr-q',el).innerHTML=`<h3 style="margin-top:0">📜 Up next (${q.length})</h3>${q.map(([qk,it],i)=>`<div class="row between mr-qi"><span class="row" style="gap:8px;flex-wrap:nowrap"><b>${i+1}</b>${artHTML(it,32)}<span>${esc(it.name)}<br><span class="tiny muted">${esc(it.artist||'')} · added by ${esc(it.by||'?')}</span></span></span>${dj||it.byUid===Net.uid?`<button class="mp-ic" data-rq="${qk}" title="Remove">✖</button>`:''}</div>`).join('')||'<p class="tiny muted" style="margin:0">Nothing queued.</p>'}`;
+    $$('[data-rq]',el).forEach(b=>b.onclick=()=>Live.ref.child('queue/'+b.dataset.rq).remove());
+    $('#mr-ppl',el).innerHTML=`<h3 style="margin-top:0">👥 Listening (${ppl.length})</h3><div class="row" style="gap:10px">${ppl.map(([u,p])=>`<div class="col" style="align-items:center;gap:2px">${skinHTML(p.skin,36)}<span class="tiny">${esc(nickOf(p.name))}${u===room.hostUid?' 🎧':''}</span></div>`).join('')}</div>`;
+    const set=$('#mr-set',el); set.classList.toggle('hidden',!dj);
+    if(dj){ set.innerHTML=`<h3 style="margin:0">⚙️ Room settings <span class="tag">🎧 You're the DJ</span></h3>
+      <div class="row"><label class="grow">Who can add songs<select id="mr-dj"><option value="all" ${room.dj!=='host'?'selected':''}>Everyone</option><option value="host" ${room.dj==='host'?'selected':''}>Only me</option></select></label>
+        <label class="row" style="flex-direction:row"><input type="checkbox" id="mr-pub" ${room.public?'checked':''}> Public</label></div>
+      <div class="row">${room.lock?'<button class="btn" id="mr-unlock">🔓 Remove passcode</button>':''}<button class="btn" id="mr-lock">🔒 ${room.lock?'Change':'Set a'} passcode</button></div>`;
+      $('#mr-dj',set).onchange=e=>Live.ref.child('dj').set(e.target.value);
+      $('#mr-pub',set).onchange=e=>Live.ref.child('public').set(e.target.checked);
+      $('#mr-lock',set).onclick=async()=>{ const c=await promptBox('New room passcode','','Up to 20 characters'); if(!c) return;
+        await Live.ref.child('lock').set(await Locks.hash('mr_'+id,'mr',String(c).slice(0,20))); toast('🔒 Room locked. Friends you invite will need the passcode.','good'); };
+      const ul=$('#mr-unlock',set); if(ul) ul.onclick=()=>Live.ref.child('lock').set(''); }
+    Player.onTick(); };
+  Live.subs.add(render); render();
+  return ()=>{ Live.subs.delete(render); chat&&chat.destroy(); };
+};
+;
+/* =========================================================
+   🐞 Bug Testers: a third staff role (password in /secrets/tester)
+   - everyone can send a bug report
+   - testers, mods and the owner get the 🐞 Bug inbox
+   - testers get a 🐞 badge in chat and a debug overlay
+   Testers can NOT delete messages, time out or ban.
+   ========================================================= */
+const ROLE_INFO={owner:{t:'👑 Owner password',on:'👑 Owner mode on'},mod:{t:'🛡️ Moderator password',on:'🛡️ Moderator mode on'},tester:{t:'🐞 Bug Tester password',on:'🐞 Bug Tester mode on'}};
+Staff.isTester=function(){ return this.role==='tester'; };
+Staff.canSeeBugs=function(){ return !!this.role; };
+Staff.enable=async function(role){
+  const pw=await this.askPass(ROLE_INFO[role].t); if(!pw) return; const u=me();
+  try{ await FD.ref('roles/'+Net.uid).set({role,key:pw,name:u.name}); await FD.ref('staff/'+u.name).set(role); sfx('win'); toast(ROLE_INFO[role].on,'gold'); }
+  catch(e){ sfx('lose'); toast(/permission/i.test(e.message)?'Wrong password.':'Couldn\'t turn that on: '+e.message,'bad'); } };
+
+/* ---------- bug reports ---------- */
+const Bugs={ all:{}, ref:null, seen:null, filter:'open',
+  open(){ return Object.values(this.all).filter(b=>b&&b.status!=='fixed'&&b.status!=='wontfix'); },
+  watch(){ const want=Staff.canSeeBugs();
+    if(!want){ if(this.ref){ this.ref.off(); this.ref=null; this.all={}; this.seen=null; } return; }
+    if(this.ref) return; this.ref=FD.ref('bugs');
+    this.ref.on('value',s=>{ const v=s.val()||{}, prev=this.seen; this.all=v; this.seen=new Set(Object.keys(v));
+      if(prev){ const fresh=Object.values(v).filter(b=>b&&!prev.has(b.id)&&b.uid!==Net.uid);
+        if(fresh.length) notify('🐞',fresh.length===1?'New bug from '+fresh[0].by:fresh.length+' new bug reports',fresh.length===1?String(fresh[0].text).slice(0,80):'Click to open the bug inbox',()=>this.inbox()); }
+      this.badge(); if($('#bug-inbox')) this.drawInbox(); },e=>{ console.warn('bugs',e); this.ref=null; }); },
+  badge(){ const b=$('#staff-card [data-bug]'); if(b) b.textContent=`🐞 Bug inbox (${this.open().length})`; },
+  device(){ const n=navigator; return `${/Android/i.test(n.userAgent)?'Android':/iPhone|iPad|iPod/i.test(n.userAgent)?'iPhone/iPad':/Mac/i.test(n.platform)?'Mac':/Win/i.test(n.platform)?'Windows':/CrOS/i.test(n.userAgent)?'Chromebook':'Other'} · ${(n.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)||['Browser'])[0]} · ${innerWidth}×${innerHeight}${document.body.classList.contains('mobile')?' · mobile mode':''}`; },
+  report(){
+    const m=modal(`<h2>🐞 Report a bug</h2><p class="muted" style="margin-top:0">Something broken? Tell the Quizzle team. Bug testers and staff will see it.</p>
+      <label>What went wrong?<textarea class="input" data-t rows="4" maxlength="600" placeholder="Example: In Snowball Fight, my score went to 0 after I got frozen."></textarea></label>
+      <label>How can we make it happen again? (optional)<textarea class="input" data-s rows="3" maxlength="400" placeholder="1. Host a game  2. Pick Ski Slope Race  3. ..."></textarea></label>
+      <label>Where?<select data-w><option value="${esc(currentView||'')}">This page (${esc(currentView||'home')})</option>${['play','room','arcade','floor','shop','trades','chat','friends','music','settings','other'].map(v=>`<option>${v}</option>`).join('')}</select></label>
+      <p class="tiny muted">We also send your username and device (${esc(this.device())}).</p><div class="err" data-e></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>Send report</button></div>`);
+    const err=$('[data-e]',m.el); $('[data-n]',m.el).onclick=()=>m.close();
+    $('[data-y]',m.el).onclick=async()=>{ const t=$('[data-t]',m.el).value.trim(), st=$('[data-s]',m.el).value.trim();
+      if(t.length<5) return err.textContent='Tell us a little more about the bug.';
+      const now=Date.now(); if(now-(+localStorage.getItem('qz_lastbug')||0)<60000) return err.textContent='You just sent a report. Wait a minute before sending another.';
+      const id=FD.ref('bugs').push().key, text=(t+(st?'\n\nSteps: '+st:'')).slice(0,1000);
+      try{ await FD.ref('bugs/'+id).set({id,uid:Net.uid,by:me().name,text,page:$('[data-w]',m.el).value||'home',device:this.device(),at:firebase.database.ServerValue.TIMESTAMP,status:'open'});
+        localStorage.setItem('qz_lastbug',String(now)); sfx('win'); toast('🐞 Thanks! Your bug report was sent.','good'); m.close(); }
+      catch(e){ err.textContent=/permission/i.test(e.message)?'Firebase blocked this. The owner needs to publish the new "bugs" rules.':e.message; } }; },
+  inbox(){ if(!Staff.canSeeBugs()) return toast('Only bug testers and staff can see bug reports','bad'); this.watch();
+    modal(`<div id="bug-inbox"><h2>🐞 Bug inbox</h2><div class="tabs">${[['open','Open'],['fixing','Working on it'],['fixed','Fixed'],['all','All']].map(([k,l])=>`<button class="tab ${this.filter===k?'active':''}" data-f="${k}">${l}</button>`).join('')}</div><div class="col" data-list style="max-height:60vh;overflow:auto"></div></div>`);
+    this.drawInbox(); },
+  drawInbox(){ const box=$('#bug-inbox'); if(!box) return; const list=$('[data-list]',box), f=this.filter;
+    $$('[data-f]',box).forEach(b=>{ b.classList.toggle('active',b.dataset.f===f); b.onclick=()=>{ this.filter=b.dataset.f; this.drawInbox(); }; });
+    const items=Object.values(this.all).filter(b=>b&&(f==='all'||(f==='open'?(!b.status||b.status==='open'):f==='fixed'?(b.status==='fixed'||b.status==='wontfix'):b.status===f))).sort((a,b)=>(b.at||0)-(a.at||0));
+    const S={open:'🟥 Open',fixing:'🟨 Working on it',fixed:'🟩 Fixed',wontfix:'⬜ Won\'t fix'};
+    list.innerHTML=items.map(b=>`<div class="card col bug-item" data-id="${esc(b.id)}" style="padding:10px;gap:6px"><div class="row between"><b>${esc(b.by)}</b><span class="tag">${S[b.status||'open']}</span></div>
+      <div style="white-space:pre-wrap">${esc(b.text)}</div><div class="tiny muted">📍 ${esc(b.page||'?')} · 💻 ${esc(b.device||'?')} · ${b.at?new Date(b.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}</div>
+      ${(b.notes?Object.values(b.notes):[]).map(n=>`<div class="tiny bug-note">💬 <b>${esc(n.by)}:</b> ${esc(n.text)}</div>`).join('')}
+      <div class="row" style="gap:4px"><button class="btn sm" data-st="fixing">🟨 Working on it</button><button class="btn sm" data-st="fixed">✅ Fixed</button><button class="btn sm" data-st="wontfix">Won't fix</button><button class="btn sm" data-st="open">🔁 Reopen</button><button class="btn sm" data-note>💬 Note</button>${Staff.isOwner()||Staff.isStaff()?'<button class="btn sm bad" data-del>🗑️</button>':''}</div></div>`).join('')||'<p class="muted">No bug reports here. 🎉</p>';
+    $$('.bug-item',list).forEach(c=>{ const id=c.dataset.id, r=FD.ref('bugs/'+id), fail=e=>toast('Couldn\'t do that: '+e.message,'bad');
+      $$('[data-st]',c).forEach(b=>b.onclick=()=>r.update({status:b.dataset.st,by2:me().name}).catch(fail));
+      $('[data-note]',c).onclick=async()=>{ const t=await promptBox('Add a note','','What did you find?'); if(!t) return; r.child('notes').push({by:me().name,text:String(t).slice(0,200),at:Date.now()}).catch(fail); };
+      const d=$('[data-del]',c); if(d) d.onclick=async()=>{ if(await confirmBox('Delete this bug report?','Delete')) r.remove().catch(fail); }; }); }
+};
+
+/* ---------- 🧪 debug overlay (testers) ---------- */
+const Debug={ on:false, t:null, frames:0, fps:0, conn:null,
+  toggle(){ this.on=!this.on; localStorage.setItem('qz_debug',this.on?'1':''); this.on?this.show():this.hide(); },
+  show(){ if(!this.conn){ this.conn=true; FD.ref('.info/connected').on('value',s=>this.online=s.val()); }
+    let b=$('#debug-box'); if(!b){ b=h('<div id="debug-box"></div>'); document.body.appendChild(b); }
+    const loop=()=>{ if(!this.on) return; this.frames++; requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+    clearInterval(this.t); this.t=setInterval(()=>{ this.fps=this.frames; this.frames=0;
+      b.innerHTML=`🧪 <b>Debug</b><br>page: ${esc(currentView)}<br>fps: ${this.fps}<br>firebase: ${this.online?'🟢 online':'🔴 offline'}<br>clock offset: ${Math.round(MP.offset||0)}ms<br>mobile: ${document.body.classList.contains('mobile')?'yes':'no'}<br>${esc(innerWidth+'×'+innerHeight)}`; },1000); },
+  hide(){ clearInterval(this.t); const b=$('#debug-box'); if(b) b.remove(); },
+  info(){ return `Quizzle debug\nuser: ${me().name}\nuid: ${Net.uid}\npage: ${currentView}\ndevice: ${Bugs.device()}\nfirebase: ${this.online?'online':'offline'}\nclock offset: ${Math.round(MP.offset||0)}ms\ntime: ${new Date().toISOString()}`; }
+};
+
+/* ---------- Staff card ---------- */
+const _cardTester=Staff.renderCard;
+Staff.renderCard=function(){ _cardTester.call(this); const c=$('#staff-card'); if(!c) return;
+  if(!this.role){ const row=$('[data-sm="mod"]',c); if(row){ const b=h('<button class="btn" data-sm="tester">🐞 Bug Tester mode</button>'); b.onclick=()=>this.enable('tester'); row.after(b); } return; }
+  if(this.isTester()){
+    c.innerHTML=`<h3>🐞 Staff <span class="tag" style="background:#7dde7a;color:#1d1a2f">🐞 Bug Tester</span></h3>
+      <p class="tiny muted" style="margin-top:0">Find bugs, check the reports people send, and mark what's fixed.</p>
+      <div class="row"><button class="btn pri" data-bug>🐞 Bug inbox</button><button class="btn" data-tt="debug">🧪 Debug overlay: ${Debug.on?'on':'off'}</button><button class="btn" data-tt="copy">📋 Copy debug info</button></div>
+      <div class="row"><button class="btn" data-tt="notif">🔔 Test a notification</button><button class="btn" data-tt="sfx">🔊 Test sounds</button><button class="btn" data-tt="music">🎵 Test music</button><button class="btn" data-tt="report">✏️ Write a bug report</button></div>
+      <button class="btn sm" data-sm="owner" style="width:max-content">👑 Switch to Owner mode</button><button class="btn sm ghost" data-tt="off" style="width:max-content">Turn off tester mode</button>`;
+    $('[data-sm]',c).onclick=()=>this.enable('owner');
+    $$('[data-tt]',c).forEach(b=>b.onclick=()=>({
+      debug:()=>{ Debug.toggle(); this.renderCard(); },
+      copy:()=>{ const t=Debug.info(); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Debug info copied','good')).catch(()=>modal(`<h3>Debug info</h3><textarea class="input" rows="8" style="width:100%">${esc(t)}</textarea>`)); },
+      notif:()=>notify('🐞','Test notification','This is what notifications look like. Click me!',()=>toast('Notification clicked','good')),
+      sfx:async()=>{ for(const s of ['pop','coin','good','bad','win','lose']){ sfx(s); await sleep(450); } },
+      music:()=>{ Player.play(orig(pick(Object.keys(TRACKS)))); toast('Playing a random Quizzle Original. Close it from the player bar.'); },
+      report:()=>Bugs.report(), off:()=>this.disable()
+    })[b.dataset.tt]());
+  } else { const b=h(`<button class="btn" data-bug>🐞 Bug inbox</button>`); const rep=$('[data-rep]',c); if(rep) rep.after(b); else c.appendChild(b); }
+  const bb=$('[data-bug]',c); if(bb) bb.onclick=()=>Bugs.inbox(); Bugs.badge(); };
+
+/* role changes: start or stop listening for bugs */
+const _refreshTester=Staff.refresh;
+Staff.refresh=function(){ const r=_refreshTester.apply(this,arguments); Bugs.watch(); if(!this.isTester()&&Debug.on&&!this.role){ Debug.on=false; Debug.hide(); } return r; };
+if(localStorage.getItem('qz_debug')){ const iv=setInterval(()=>{ if(Staff.role){ clearInterval(iv); if(Staff.role){ Debug.on=true; Debug.show(); } } },1500); setTimeout(()=>clearInterval(iv),30000); }
+
+/* 🐞 badge in chat */
+const _msgTester=Chat.msgHTML;
+Chat.msgHTML=function(msg,m){ let html=_msgTester.call(this,msg,m);
+  if(!msg.sys&&Staff.list[msg.user]==='tester') html=html.replace(/(<div class="who">[^<]*)/,'$1 <span class="tag" style="background:#7dde7a;color:#1d1a2f" title="Quizzle bug tester">🐞 Tester</span>');
+  return html; };
+
+/* Settings: report a bug (everyone) */
+const _settingsBugs=Views.settings;
+Views.settings=function(el){ const r=_settingsBugs.apply(this,arguments); const sc=$('#staff-card',el);
+  const card=h(`<div class="card col"><h3>🐞 Found a bug?</h3><p class="tiny muted" style="margin:0">Tell the Quizzle team what broke and we'll fix it.</p><button class="btn pri" style="width:max-content">🐞 Report a bug</button></div>`);
+  $('button',card).onclick=()=>Bugs.report();
+  if(sc) sc.before(card); else el.appendChild(card); return r; };
+/* home footer link */
+const _homeBugs=Views.home;
+Views.home=function(el){ const r=_homeBugs.apply(this,arguments); const f=$('.foot-links',el);
+  if(f){ const b=h('<button class="linkish">🐞 Report a bug</button>'); b.onclick=()=>Bugs.report(); f.appendChild(b); } return r; };
 ;
 </script></body></html>
