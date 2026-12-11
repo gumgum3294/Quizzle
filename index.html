@@ -13,6 +13,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ff5d73">
 <title>Quizzle Arcade</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5d73'/%3E%3Cstop offset='1' stop-color='%23ffb238'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='16' fill='url(%23g)' stroke='%231d1a2f' stroke-width='4'/%3E%3Ccircle cx='29' cy='30' r='14' fill='none' stroke='%23fff' stroke-width='8'/%3E%3Cpath d='M35 36 L46 48' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='15' r='5' fill='%23ffc83d' stroke='%231d1a2f' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23ff5d73'/%3E%3Ccircle cx='29' cy='30' r='14' fill='none' stroke='%23fff' stroke-width='8'/%3E%3Cpath d='M35 36 L46 48' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
   --ink:#1d1a2f; --paper:#fff8e7; --card:#ffffff; --muted:#6b6580;
@@ -505,6 +507,7 @@ body.mobile #nav button .nl{opacity:.9}
 @media (max-width:760px){ #yt-box{left:10px;right:10px;width:auto} .yt-wrap{width:100%;height:200px} }
 body.mobile #yt-box{left:10px;right:10px;width:auto;bottom:calc(var(--nav-h) + 72px + env(safe-area-inset-bottom))}
 body.mobile .yt-wrap{width:100%}
+.m-partycta{display:flex;align-items:center;gap:12px;margin:6px 0 4px;background:linear-gradient(135deg,rgba(255,93,115,.15),rgba(62,198,255,.15))}
 /* music app layout */
 .m-app{display:grid;grid-template-columns:240px minmax(0,1fr);gap:14px;align-items:start}
 .m-side{position:sticky;top:80px;display:flex;flex-direction:column;gap:4px;padding:12px;max-height:calc(100vh - 190px);overflow:auto}
@@ -4933,10 +4936,10 @@ const Player={ q:[], i:-1, cur:null, playing:false, t0:0, pausedAt:0, busy:false
         <button class="mp-play" data-mp="play" title="${this.playing?'Pause':'Play'}">${this.playing?'⏸':'▶'}</button>
         ${!lv||dj?'<button class="mp-ic" data-mp="next" title="Next">⏭</button>':''}${lv?'':`<button class="mp-ic ${this.repeat?'on':''}" data-mp="rep" title="Repeat">🔁</button>`}</div>
         <div class="mp-prog"><span data-mp-t>0:00</span><div class="mp-bar ${lv?'locked':''}" data-mp="seek"><div data-mp-fill></div></div><span data-mp-d>0:00</span></div></div>
-      <div class="mp-right">${lv?`<button class="btn sm" data-mp="room" title="Open the room">🎧 ${esc(lv.name)}</button>`:''}<button class="mp-ic" data-mp="q" title="Queue">📜</button>
+      <div class="mp-right"><button class="btn sm" data-mp="inv" title="Invite friends to listen with you">📨 ${lv?'Invite':'Listen with friends'}</button>${lv?`<button class="btn sm" data-mp="room" title="Open the room">🎧 ${esc(lv.name)}</button>`:''}<button class="mp-ic" data-mp="q" title="Queue">📜</button>
         <input type="range" min="0" max="1" step="0.05" value="${Music.vol()}" data-mp="vol" title="Volume"><button class="mp-ic" data-mp="x" title="${lv?'Leave room':'Close player'}">✖</button></div>`;
     const A={like:()=>this.like(s),shuf:()=>{ this.shuffle=!this.shuffle; this.paint(); },prev:()=>this.prev(),play:()=>this.toggle(),next:()=>this.next(),rep:()=>{ this.repeat=!this.repeat; this.paint(); },
-      room:()=>go('mroom',Live.id),q:()=>this.queueModal(),x:()=>Live.id?Live.leave():this.clear()};
+      room:()=>go('mroom',Live.id),inv:()=>Live.invite(),q:()=>this.queueModal(),x:()=>Live.id?Live.leave():this.clear()};
     $$('[data-mp]',b).forEach(el=>{ const k=el.dataset.mp; if(A[k]) el.onclick=A[k]; });
     $('[data-mp="seek"]',b).onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(); this.seek(clamp((e.clientX-r.left)/r.width,0,1)); };
     $('[data-mp="vol"]',b).oninput=e=>{ me().settings.volume=+e.target.value; save(); applySettings(); };
@@ -5026,11 +5029,22 @@ const Live={ id:null, ref:null, room:null, curKey:'', muted:false, subs:new Set(
       if(code){ const st=Locks.store(); st['mr_'+id+'|mr']=r.lock; localStorage.setItem('qz_unlock',JSON.stringify(st)); }
       try{ await mrRef(id).set(clean(r)); }catch(e){ return err.textContent=/permission/i.test(e.message)?'Firebase blocked this.':e.message; }
       m.close(); sfx('win'); this.join(r); }; },
+  async sendInvite(name){ const u=await uidOf(name); if(!u) throw new Error('not found');
+    await FD.ref('mrinv/'+u.uid).push({from:me().name,fromUid:Net.uid,room:this.id,name:this.room?this.room.name:'Music party',at:firebase.database.ServerValue.TIMESTAMP}); },
+  /* 🎉 start a private music party in one click (keeps playing your current song) */
+  async party(){ if(this.id) return this.room||(await mrRef(this.id).once('value')).val();
+    const id=mrRef().push().key, first=Player.cur?slim(Player.cur):null;
+    const r={id,code:String(100000+rnd(900000)),name:(me().name+'\'s music party').slice(0,30),host:me().name,hostUid:Net.uid,public:false,dj:'all',created:Date.now(),lock:'',now:first?{...first,by:me().name,byUid:Net.uid,at:MP.now()}:null};
+    try{ await mrRef(id).set(clean(r)); }catch(e){ toast(/permission/i.test(e.message)?'Firebase blocked this.':e.message,'bad'); return null; }
+    await this.join(r); this.room=this.room||r; return r; },
+  async inviteFriend(name){ const r=await this.party(); if(!r) return;
+    try{ await this.sendInvite(name); sfx('pop'); toast(`🎧 Invited ${nickOf(name)} to your music party!`,'good'); }
+    catch(e){ toast(/permission/i.test(e.message)?'Firebase blocked this. Publish the new "mrinv" rules.':'Couldn\'t invite them','bad'); } },
   async invite(){ const fr=(me().friends||[]); if(!fr.length) return toast('Add some friends first','bad');
-    const m=modal(`<h2>📨 Invite friends</h2><p class="muted" style="margin-top:0">They'll get a notification and see it in Music → Invites.</p>
-      <div class="col" style="max-height:55vh;overflow:auto">${fr.map(n=>`<div class="row between"><span class="row" style="gap:8px">${skinHTML((Net.profiles[n]||{}).skin,30)}<b>${esc(nickOf(n))}</b></span><button class="btn sm pri" data-inv="${esc(n)}">Invite</button></div>`).join('')}</div>`);
-    $$('[data-inv]',m.el).forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ const u=await uidOf(b.dataset.inv); if(!u) throw new Error('not found');
-      await FD.ref('mrinv/'+u.uid).push({from:me().name,fromUid:Net.uid,room:this.id,name:this.room.name,at:firebase.database.ServerValue.TIMESTAMP}); b.textContent='Sent ✓'; sfx('pop'); }
+    if(!this.id&&!(await this.party())) return;
+    const m=modal(`<h2>📨 Invite friends</h2><p class="muted" style="margin-top:0">They'll get a notification and see it in Music → Invites. Room code: <b>${esc(this.room&&this.room.code||'')}</b></p>
+      <div class="col" style="max-height:55vh;overflow:auto">${fr.map(n=>`<div class="row between"><span class="row" style="gap:8px">${skinHTML((Net.profiles[n]||{}).skin,30)}<b>${esc(nickOf(n))}</b>${this.room&&this.room.people&&Object.values(this.room.people).some(p=>p.name===n)?' <span class="tag">listening</span>':''}</span><button class="btn sm pri" data-inv="${esc(n)}">Invite</button></div>`).join('')}</div>`);
+    $$('[data-inv]',m.el).forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await this.sendInvite(b.dataset.inv); b.textContent='Sent ✓'; sfx('pop'); }
       catch(e){ b.disabled=false; toast(/permission/i.test(e.message)?'Firebase blocked this. Publish the new "mrinv" rules.':'Couldn\'t invite them','bad'); } }); }
 };
 const _goLive=go;
@@ -5095,6 +5109,7 @@ const MusicUI={ tab:'home', q:'', results:null, err:'', pl:null, el:null, lists:
 
   draw_home(main){ const L=mLib(), hr=new Date().getHours(), origs=Object.keys(TRACKS).map(orig);
     main.innerHTML=`<h1 style="margin-top:0">${hr<12?'Good morning':hr<18?'Good afternoon':'Good evening'}, ${esc(me().name)} 👋</h1>
+      <div class="card m-partycta"><div class="grow"><b>🎉 Music party</b><div class="tiny muted">Start a private room and invite your friends. Everyone hears the same song at the same time.</div></div><button class="btn pri" id="mr-party">📨 Invite friends</button></div>
       <div class="row between"><h2 class="m-h">🔴 Live music rooms</h2><span class="row"><input class="input" id="mr-code" placeholder="Room code" maxlength="6" inputmode="numeric" style="width:120px"><button class="btn sm" id="mr-join">Join</button><button class="btn sm pri" id="mr-new">➕ New room</button></span></div>
       <div id="mr-list" class="m-shelf"><div class="muted">Loading rooms...</div></div>
       ${L.recent.length?`<h2 class="m-h">🕘 Jump back in</h2>${this.cardsHTML(L.recent.slice(0,10),'rc')}`:''}
@@ -5105,7 +5120,7 @@ const MusicUI={ tab:'home', q:'', results:null, err:'', pl:null, el:null, lists:
     SHELVES.forEach((s,i)=>SongAPI.search(s[1],12).then(list=>{ const box=$(`[data-shelf="${i}"]`,main); if(!box||!main.isConnected) return; this.lists['s'+i]=list;
       box.innerHTML=list.length?this.cardsHTML(list,'s'+i):'<p class="muted">Nothing here right now.</p>'; this.wire(box,this.lists); })
       .catch(e=>{ const box=$(`[data-shelf="${i}"]`,main); if(box) box.innerHTML=`<p class="muted">${esc(e.message)}</p>`; }));
-    $('#mr-new',main).onclick=()=>Live.create();
+    $('#mr-new',main).onclick=()=>Live.create(); $('#mr-party',main).onclick=()=>Live.invite();
     const jc=async()=>{ const c=$('#mr-code',main).value.trim(); const r=Object.values(this.rooms||{}).find(x=>x&&x.code===c&&x.people); if(!r) return toast('No open room with that code','bad'); Live.join(r); };
     $('#mr-join',main).onclick=jc; $('#mr-code',main).onkeydown=e=>{ if(e.key==='Enter') jc(); };
     this.drawRooms(); },
@@ -5219,6 +5234,13 @@ Views.mroom=(el,id)=>{
   Live.subs.add(render); render();
   return ()=>{ Live.subs.delete(render); chat&&chat.destroy(); };
 };
+
+/* 👥 Friends page: invite any friend to a music party */
+const _friendsMusic=Views.friends;
+Views.friends=function(el){ const r=_friendsMusic.apply(this,arguments);
+  $$('[data-dm]',el).forEach(b=>{ if(b.nextElementSibling&&b.nextElementSibling.dataset.mpinv!==undefined) return;
+    const x=h(`<button class="btn sm" data-mpinv title="Invite to a music party">🎧 Music</button>`); x.onclick=()=>Live.inviteFriend(b.dataset.dm); b.after(x); });
+  return r; };
 ;
 /* =========================================================
    🐞 Bug Testers: a third staff role (password in /secrets/tester)
