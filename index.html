@@ -2752,7 +2752,8 @@ partySetup=function(game,sub){
 /* friends: real players only */
 Views.friends=(el)=>{
   const u=me(); u.friends=u.friends.filter(f=>!BOT_NAMES.includes(f)); save();
-  const real=()=>Object.keys(Net.profiles).filter(n=>n!==u.name);
+  const permBanned=n=>{ const s=typeof Staff!=='undefined'&&Staff.sanctions&&Staff.sanctions[n]; return !!(s&&s.bannedUntil===-1); };
+  const real=()=>Object.keys(Net.profiles).filter(n=>n!==u.name&&!permBanned(n));
   const skinOf=n=>(Net.profiles[n]&&Net.profiles[n].skin)||'blob';
   const sugg=shuffle(real().filter(n=>!u.friends.includes(n))).sort((a,b)=>Net.isOnline(b)-Net.isOnline(a)).slice(0,8);
   el.innerHTML=`<h1>👥 Friends</h1><div class="game-wrap"><div class="col"><div class="card"><h3>Add a friend</h3><div class="row"><input class="input grow" id="fr-in" placeholder="Enter their username" maxlength="16"><button class="btn pri" id="fr-add">Add</button></div><div class="err" id="fr-err"></div></div>
@@ -5507,5 +5508,13 @@ Staff.listModal=async function(tab='ban'){
   $$('[data-ub]',list).forEach(b=>b.onclick=async()=>{ const n=b.dataset.ub, bad=this.canAct(n); if(bad) return toast(bad,'bad');
     if(await this.sanction(n,tab==='ban'?{bannedUntil:0}:{mutedUntil:0},tab==='ban'?`✅ ${n} was unbanned`:`🔊 ${n}'s timeout ended`)){ m.close(); this.listModal(tab); } });
 };
+
+/* permanently banned players disappear from "Players on Quizzle" right away (and come back if unbanned) */
+let _permSig='';
+const _refreshPerm=Staff.refresh;
+Staff.refresh=function(){ const r=_refreshPerm.apply(this,arguments);
+  const sig=Object.entries(this.sanctions||{}).filter(([,s])=>s&&s.bannedUntil===-1).map(([n])=>n).sort().join('|');
+  if(sig!==_permSig){ _permSig=sig; if(currentView==='friends'&&!$('#modal-root').children.length) go('friends'); }
+  return r; };
 ;
 </script></body></html>
