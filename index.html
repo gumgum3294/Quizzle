@@ -603,6 +603,41 @@ body.mobile .mr-grid{grid-template-columns:1fr}
 .pk-bet{font-size:.75em;font-weight:800;background:var(--gold);color:#1d1a2f;border-radius:999px;padding:0 7px}
 .pk-raise{gap:6px;align-items:center;width:min(360px,100%)}
 .pk-raise input[type=range]{width:100%}
+/* ♟️ chess + checkers */
+.chess{display:grid;grid-template-columns:repeat(8,1fr);width:min(440px,100%);aspect-ratio:1;border:4px solid var(--ink);border-radius:10px;overflow:hidden;user-select:none}
+.chess .sq{position:relative;display:grid;place-items:center;cursor:pointer}
+.chess .sq.lt{background:#f0d9b5} .chess .sq.dk{background:#b58863}
+.chess.ck .sq.lt{background:#f3e9d2} .chess.ck .sq.dk{background:#3d7a4f}
+.chess .sq.last{box-shadow:inset 0 0 0 100px rgba(255,215,0,.35)}
+.chess .sq.sel{box-shadow:inset 0 0 0 100px rgba(62,198,255,.55)}
+.chess .sq.chk{box-shadow:inset 0 0 0 100px rgba(255,71,87,.65)}
+.chess .sq.tg::after{content:'';width:30%;height:30%;border-radius:50%;background:rgba(0,0,0,.28)}
+.chess .sq.cap::after{content:'';position:absolute;inset:6%;border-radius:50%;border:5px solid rgba(0,0,0,.3)}
+.chess .sq.can{box-shadow:inset 0 0 0 3px rgba(255,215,0,.9)}
+.pc{font-size:min(9vw,44px);line-height:1}
+.pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 2px 2px rgba(0,0,0,.5)}
+.pc.b{color:#1d1a2f;text-shadow:0 0 1px #fff}
+.ch-cap{font-size:1.1em} .ch-cap.w{color:#fff;text-shadow:0 0 2px #000} .ch-cap.b{color:#1d1a2f}
+.ckp{width:78%;height:78%;border-radius:50%;border:3px solid rgba(0,0,0,.45);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.35);display:grid;place-items:center}
+.ckp.r{background:#e0243a} .ckp.w{background:#f7f3e8}
+.ckp.king::after{content:'👑';font-size:min(5vw,22px)}
+/* 🎲 backgammon */
+.bgboard{width:min(560px,100%);background:#7a4b2a;border:5px solid #4a2c17;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:14px;user-select:none}
+.bgrow{display:grid;grid-template-columns:repeat(6,1fr) 34px repeat(6,1fr);gap:2px}
+.bgp{position:relative;height:150px;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.bgp.top{justify-content:flex-start} .bgp.bot{justify-content:flex-end;flex-direction:column-reverse}
+.bgp::before{content:'';position:absolute;left:8%;right:8%;top:0;bottom:0;clip-path:polygon(0 0,100% 0,50% 88%)}
+.bgp.bot::before{clip-path:polygon(50% 12%,100% 100%,0 100%)}
+.bgp.a::before{background:#e8d3a8} .bgp.b::before{background:#b23a2c}
+.bgp.sel::before{background:#3ec6ff} .bgp.tg::before{background:#2fcf7a} .bgp.can::before{filter:brightness(1.25)}
+.bgn{position:relative;font-size:9px;color:#fff;opacity:.7}
+.bgs{position:relative;display:flex;flex-direction:inherit;align-items:center;gap:1px}
+.bgc{width:min(6.5vw,30px);height:min(6.5vw,30px);border-radius:50%;border:2px solid rgba(0,0,0,.5);display:grid;place-items:center;font-size:.7em;font-weight:900}
+.bgc.w{background:#fafafa;color:#1d1a2f} .bgc.b{background:#1d1a2f;color:#fff;border-color:#000}
+.bgbar{background:#4a2c17;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer}
+.bgbar.sel{outline:3px solid #3ec6ff} .bgbar.can{outline:3px solid gold}
+.die{font-size:1.9em;line-height:1;margin:0 2px}
+@media (max-width:600px){ .bgp{height:110px} .bgrow{grid-template-columns:repeat(6,1fr) 24px repeat(6,1fr)} }
 .bug-card{gap:10px}
 .bug-types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .bug-type{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);color:inherit;font:inherit;font-size:.78em;font-weight:800;cursor:pointer;transition:transform .12s}
@@ -5643,5 +5678,215 @@ HOUSE.poker={name:'Texas Hold\'em',max:8,icon:'♠️',desc:'Poker! Bet, bluff a
 houseMenu=function(){
   const m=modal(`<h2>🃏 House of Cards</h2><p class="muted">One table, pick one of ${Object.keys(HOUSE).length} classic card games.</p><div class="col">${Object.entries(HOUSE).map(([id,g])=>`<div class="row card tile" style="padding:10px" data-h="${id}"><span style="font-size:2em">${g.icon}</span><div class="grow"><b>${g.name}</b>${id==='poker'?' <span class="tag" style="background:var(--gold)">NEW</span>':''}<div class="tiny muted">${g.desc}</div></div><span class="tag">2 to ${g.max}</span></div>`).join('')}</div>`);
   $$('[data-h]',m.el).forEach(d=>d.onclick=()=>{ m.close(); partySetup('house',d.dataset.h); }); };
+;
+/* =========================================================
+   ♟️ Board games: Chess, Checkers, Backgammon
+   Online (live rooms) + vs computer + two players on one device
+   ========================================================= */
+const BGsel={};  /* remembers what you clicked, per game */
+const bgResign=(S,s)=>{ S.over=true; S.winner=1-s; S.msg=`🏳️ ${S.p[s].name} resigned`; return true; };
+const bgTurnLine=(S,seat,txt)=>S.over?'':S.local?`<b>${esc(S.p[S.turn].name)}'s turn</b> ${txt||''}`:S.turn===seat?`<b>Your turn</b> ${txt||''}`:`${esc(S.p[S.turn].name)} is thinking...`;
+const bgResignBtn=(S,seat)=>!S.over&&seat>=0&&!S.local?'<button class="btn sm ghost" data-resign>🏳️ Resign</button>':'';
+const bgWire=(main,act)=>{ const r=$('[data-resign]',main); if(r) r.onclick=async()=>{ if(await confirmBox('Resign this game?','Resign')) act({t:'resign'}); }; };
+
+/* ================= ♟️ CHESS ================= */
+const CH_START='rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR';
+const CH_G={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}, CH_V={p:1,n:3,b:3,r:5,q:9,k:0};
+const chCol=p=>p==='.'?null:p===p.toUpperCase()?'w':'b';
+const chOpp=c=>c==='w'?'b':'w';
+function chAttacked(b,sq,by){ const r=sq>>3,c=sq&7, at=(rr,cc)=>rr>=0&&rr<8&&cc>=0&&cc<8?b[rr*8+cc]:null, is=(x,t)=>x&&x!=='.'&&chCol(x)===by&&x.toLowerCase()===t;
+  const pr=by==='w'?r+1:r-1; if(is(at(pr,c-1),'p')||is(at(pr,c+1),'p')) return true;
+  for(const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) if(is(at(r+dr,c+dc),'n')) return true;
+  for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++) if((dr||dc)&&is(at(r+dr,c+dc),'k')) return true;
+  for(const [dr,dc,ts] of [[1,0,'rq'],[-1,0,'rq'],[0,1,'rq'],[0,-1,'rq'],[1,1,'bq'],[1,-1,'bq'],[-1,1,'bq'],[-1,-1,'bq']]){
+    let rr=r+dr,cc=c+dc; while(rr>=0&&rr<8&&cc>=0&&cc<8){ const x=b[rr*8+cc]; if(x!=='.'){ if(chCol(x)===by&&ts.includes(x.toLowerCase())) return true; break; } rr+=dr; cc+=dc; } }
+  return false; }
+function chPseudo(b,col,ep,cr){ const out=[], push=(f,t,x)=>out.push({f,t,...(x||{})});
+  for(let i=0;i<64;i++){ const p=b[i]; if(chCol(p)!==col) continue; const r=i>>3,c=i&7,t=p.toLowerCase(), ok=(rr,cc)=>rr>=0&&rr<8&&cc>=0&&cc<8;
+    if(t==='p'){ const d=col==='w'?-1:1, st=col==='w'?6:1, one=i+d*8;
+      if(ok(r+d,c)&&b[one]==='.'){ push(i,one); if(r===st&&b[one+d*8]==='.') push(i,one+d*8,{dbl:1}); }
+      for(const dc of [-1,1]) if(ok(r+d,c+dc)){ const j=(r+d)*8+c+dc; if(b[j]!=='.'&&chCol(b[j])!==col) push(i,j); else if(j===ep) push(i,j,{ep:1}); }
+    } else if(t==='n'||t==='k'){ const D=t==='n'?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]:[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for(const [dr,dc] of D) if(ok(r+dr,c+dc)){ const j=(r+dr)*8+c+dc; if(chCol(b[j])!==col) push(i,j); }
+      if(t==='k'){ const o=chOpp(col), K=col==='w'?60:4, [ks,qs]=col==='w'?['K','Q']:['k','q'];
+        if(i===K&&!chAttacked(b,K,o)){
+          if(cr.includes(ks)&&b[K+1]==='.'&&b[K+2]==='.'&&!chAttacked(b,K+1,o)&&!chAttacked(b,K+2,o)) push(i,K+2,{cs:1});
+          if(cr.includes(qs)&&b[K-1]==='.'&&b[K-2]==='.'&&b[K-3]==='.'&&!chAttacked(b,K-1,o)&&!chAttacked(b,K-2,o)) push(i,K-2,{cs:1}); } }
+    } else { const D=[]; if('rq'.includes(t)) D.push([1,0],[-1,0],[0,1],[0,-1]); if('bq'.includes(t)) D.push([1,1],[1,-1],[-1,1],[-1,-1]);
+      for(const [dr,dc] of D){ let rr=r+dr,cc=c+dc; while(ok(rr,cc)){ const j=rr*8+cc; if(b[j]==='.') push(i,j); else { if(chCol(b[j])!==col) push(i,j); break; } rr+=dr; cc+=dc; } } } }
+  return out; }
+function chDo(b,m){ const nb=b.slice(), p=nb[m.f]; let cap=nb[m.t]; nb[m.t]=p; nb[m.f]='.';
+  if(m.ep){ const k=(m.f>>3)*8+(m.t&7); cap=nb[k]; nb[k]='.'; }
+  if(m.cs){ const [rf,rt]=m.t===62?[63,61]:m.t===58?[56,59]:m.t===6?[7,5]:[0,3]; nb[rt]=nb[rf]; nb[rf]='.'; }
+  if(p.toLowerCase()==='p'&&(m.t<8||m.t>55)){ const q=(m.pr||'q'); nb[m.t]=chCol(p)==='w'?q.toUpperCase():q.toLowerCase(); }
+  return {nb,cap:cap==='.'?null:cap}; }
+function chLegal(b,col,ep,cr){ return chPseudo(b,col,ep,cr).filter(m=>{ const {nb}=chDo(b,m); return !chAttacked(nb,nb.indexOf(col==='w'?'K':'k'),chOpp(col)); }); }
+function chInsufficient(b){ const p=b.filter(x=>x!=='.'&&x.toLowerCase()!=='k'); return !p.length||(p.length===1&&'nb'.includes(p[0].toLowerCase())); }
+function chEval(b,col){ let s=0; for(let i=0;i<64;i++){ const x=b[i]; if(x==='.') continue; const v=CH_V[x.toLowerCase()]+(((i>>3)>1&&(i>>3)<6&&(i&7)>1&&(i&7)<6)?.1:0); s+=chCol(x)===col?v:-v; } return s; }
+function chCPU(S,col){ const b=S.b.split(''), moves=chLegal(b,col,S.ep,S.cr); let best=null,bs=-1e9;
+  for(const m of moves){ const {nb}=chDo(b,m), o=chOpp(col), rep=chLegal(nb,o,-1,'');
+    let sc; if(!rep.length) sc=chAttacked(nb,nb.indexOf(o==='w'?'K':'k'),col)?1000:0;
+    else { sc=1e9; for(const r of rep){ const v=chEval(chDo(nb,r).nb,col); if(v<sc) sc=v; } }
+    sc+=Math.random()*.3; if(sc>bs){ bs=sc; best=m; } }
+  return best&&{t:'mv',f:best.f,to:best.t}; }
+MP.games.chess={name:'Chess',icon:'♟️',min:2,max:2,cat:'duel',local:true,turnMs:120000,
+  init(){ const S={b:CH_START,cr:'KQkq',ep:-1,hm:0,ply:0,cap:['',''],last:null}; setTurn(S,0); return S; },
+  apply(S,a,s){ if(a.t==='resign') return bgResign(S,s); if(a.t!=='mv'||S.turn!==s) return false;
+    const col=s===0?'w':'b', b=S.b.split(''), m=chLegal(b,col,S.ep,S.cr).find(x=>x.f===a.f&&x.t===a.to); if(!m) return false;
+    m.pr=['q','r','b','n'].includes(a.pr)?a.pr:'q';
+    const p=b[m.f], {nb,cap}=chDo(b,m); S.b=nb.join(''); S.last=[m.f,m.t]; S.ply++;
+    if(cap) S.cap[s]+=cap; S.hm=(cap||p.toLowerCase()==='p')?0:S.hm+1; S.ep=m.dbl?(m.f+m.t)/2:-1;
+    if(p.toLowerCase()==='k') S.cr=S.cr.replace(col==='w'?/[KQ]/g:/[kq]/g,'');
+    [[63,'K'],[56,'Q'],[7,'k'],[0,'q']].forEach(([sq,f])=>{ if(m.f===sq||m.t===sq) S.cr=S.cr.replace(f,''); });
+    const o=chOpp(col), rep=chLegal(nb,o,S.ep,S.cr), chk=chAttacked(nb,nb.indexOf(o==='w'?'K':'k'),col); S.chk=chk;
+    if(!rep.length){ S.over=true; S.winner=chk?s:-1; S.msg=chk?`♚ Checkmate! ${S.p[s].name} wins`:'🤝 Stalemate. It\'s a draw'; return true; }
+    if(S.hm>=100||chInsufficient(nb)||S.ply>=400){ S.over=true; S.winner=-1; S.msg='🤝 Draw'; return true; }
+    S.msg=chk?'⚠️ Check!':''; setTurn(S,1-s); return true; },
+  auto(S){ const m=pick(chLegal(S.b.split(''),S.turn===0?'w':'b',S.ep,S.cr)); return m?{t:'mv',f:m.f,to:m.t}:null; },
+  cpu(S){ return chCPU(S,S.turn===0?'w':'b'); },
+  onLeave(S,s){ S.over=true; S.winner=1-s; },
+  view({S,seat,main,hand,act}){ const me_=S.local?S.turn:seat, col=me_===0?'w':'b', flip=!S.local&&seat===1, b=S.b.split('');
+    const mine=!S.over&&S.turn===me_&&me_>=0, moves=mine?chLegal(b,col,S.ep,S.cr):[], sel=BGsel.chess&&BGsel.chess.v===S.ply?BGsel.chess.f:-1;
+    const tg=new Set(moves.filter(m=>m.f===sel).map(m=>m.t)), K=S.chk?b.indexOf(S.turn===0?'K':'k'):-1, order=[...Array(64).keys()]; if(flip) order.reverse();
+    const capHTML=i=>S.cap[i].split('').map(x=>`<span class="ch-cap ${chCol(x)}">${CH_G[x.toUpperCase()]}</span>`).join('');
+    main.innerHTML=`<div class="result">${S.over?esc(S.msg||''):bgTurnLine(S,seat,(col==='w'?'· ⚪ White':'· ⚫ Black')+(S.chk?' · <span class="lose">⚠️ Check!</span>':''))}</div>
+      <div class="row between tiny" style="width:min(440px,100%)"><span>⚫ ${esc(S.p[1].name)} ${capHTML(1)}</span></div>
+      <div class="chess ${flip?'flip':''}">${order.map(i=>{ const r=i>>3,c=i&7, x=b[i];
+        return `<div class="sq ${(r+c)%2?'dk':'lt'} ${sel===i?'sel':''} ${tg.has(i)?(x!=='.'?'cap':'tg'):''} ${S.last&&S.last.includes(i)?'last':''} ${i===K?'chk':''}" data-i="${i}">${x!=='.'?`<span class="pc ${chCol(x)}">${CH_G[x.toUpperCase()]}</span>`:''}</div>`; }).join('')}</div>
+      <div class="row between tiny" style="width:min(440px,100%)"><span>⚪ ${esc(S.p[0].name)} ${capHTML(0)}</span>${bgResignBtn(S,seat)}</div>`;
+    hand.innerHTML=''; bgWire(main,act);
+    $$('.sq',main).forEach(q=>q.onclick=async()=>{ if(!mine) return; const i=+q.dataset.i;
+      if(tg.has(i)){ const m=moves.find(x=>x.f===sel&&x.t===i); BGsel.chess=null; let pr='q';
+        if(b[sel].toLowerCase()==='p'&&(i<8||i>55)) pr=await new Promise(res=>{ const pm=modal(`<h3>Promote your pawn to...</h3><div class="row center" style="gap:8px">${['q','r','b','n'].map(k=>`<button class="btn big" data-pr="${k}"><span class="pc ${col}" style="font-size:1.6em">${CH_G[k.toUpperCase()]}</span></button>`).join('')}</div>`,{onClose:()=>res('q')}); $$('[data-pr]',pm.el).forEach(x=>x.onclick=()=>{ res(x.dataset.pr); pm.close(); }); });
+        sfx('pop'); return act({t:'mv',f:m.f,to:i,pr}); }
+      BGsel.chess=chCol(b[i])===col?{v:S.ply,f:i}:null; this.view({S,seat,main,hand,act}); }); } };
+
+/* ================= 🔴 CHECKERS ================= */
+const CK_START=(()=>{ const b=Array(64).fill('.'); for(let i=0;i<64;i++){ const r=i>>3,c=i&7; if((r+c)%2) { if(r<3) b[i]='w'; else if(r>4) b[i]='r'; } } return b.join(''); })();
+const ckSide=x=>x==='.'?-1:'rR'.includes(x)?0:1;
+function ckMoves(b,s,chain){ const caps=[],steps=[];
+  for(let i=0;i<64;i++){ if(ckSide(b[i])!==s) continue; if(chain>=0&&i!==chain) continue; const r=i>>3,c=i&7, king=b[i]===b[i].toUpperCase();
+    const dirs=king?[-1,1]:[s===0?-1:1];
+    for(const dr of dirs)for(const dc of [-1,1]){ const r1=r+dr,c1=c+dc, r2=r+2*dr,c2=c+2*dc;
+      if(r1<0||r1>7||c1<0||c1>7) continue; const j=r1*8+c1;
+      if(b[j]==='.'){ steps.push({f:i,t:j}); continue; }
+      if(ckSide(b[j])===1-s&&r2>=0&&r2<=7&&c2>=0&&c2<=7&&b[r2*8+c2]==='.') caps.push({f:i,t:r2*8+c2,x:j}); } }
+  return caps.length?caps:chain>=0?[]:steps; }
+function ckCPU(S){ const s=S.turn, b=S.b.split(''), mv=ckMoves(b,s,S.chain); let best=null,bs=-1e9;
+  for(const m of mv){ const nb=b.slice(); nb[m.t]=nb[m.f]; nb[m.f]='.'; if(m.x!=null) nb[m.x]='.';
+    let sc=(m.x!=null?10:0)+((m.t>>3)===(s===0?0:7)&&nb[m.t]===nb[m.t].toLowerCase()?5:0);
+    sc-=ckMoves(nb,1-s,-1).filter(o=>o.x!=null).length*4; sc+=Math.random();
+    if(sc>bs){ bs=sc; best=m; } }
+  return best&&{t:'mv',f:best.f,to:best.t}; }
+MP.games.checkers={name:'Checkers',icon:'🔴',min:2,max:2,cat:'duel',local:true,turnMs:60000,
+  init(){ const S={b:CK_START,chain:-1,quiet:0,mv:0,last:null}; setTurn(S,0); return S; },
+  apply(S,a,s){ if(a.t==='resign') return bgResign(S,s); if(a.t!=='mv'||S.turn!==s) return false;
+    const b=S.b.split(''), m=ckMoves(b,s,S.chain).find(x=>x.f===a.f&&x.t===a.to); if(!m) return false;
+    b[m.t]=b[m.f]; b[m.f]='.'; if(m.x!=null) b[m.x]='.'; S.last=[m.f,m.t]; S.mv++;
+    let crowned=false; if((m.t>>3)===(s===0?0:7)&&b[m.t]===b[m.t].toLowerCase()){ b[m.t]=b[m.t].toUpperCase(); crowned=true; }
+    S.b=b.join(''); S.quiet=m.x!=null?0:S.quiet+1;
+    if(m.x!=null&&!crowned&&ckMoves(b,s,m.t).length){ S.chain=m.t; S.msg='🔁 Keep jumping!'; setTurn(S,s); return true; }
+    S.chain=-1; S.msg=crowned?'👑 Crowned a king!':m.x!=null?'💥 Captured!':'';
+    if(!ckMoves(b,1-s,-1).length){ S.over=true; S.winner=s; S.msg=`🏆 ${S.p[s].name} wins! ${S.p[1-s].name} has no moves left`; return true; }
+    if(S.quiet>=80||S.mv>=400){ S.over=true; S.winner=-1; S.msg='🤝 Draw'; return true; }
+    setTurn(S,1-s); return true; },
+  auto(S){ const m=pick(ckMoves(S.b.split(''),S.turn,S.chain)); return m?{t:'mv',f:m.f,to:m.t}:null; },
+  cpu:ckCPU, onLeave(S,s){ S.over=true; S.winner=1-s; },
+  view({S,seat,main,hand,act}){ const me_=S.local?S.turn:seat, flip=!S.local&&seat===1, b=S.b.split('');
+    const mine=!S.over&&S.turn===me_&&me_>=0, mv=mine?ckMoves(b,me_,S.chain):[], must=mv.length&&mv[0].x!=null;
+    let sel=BGsel.ck&&BGsel.ck.v===S.mv+'|'+S.chain?BGsel.ck.f:-1; if(S.chain>=0&&mine) sel=S.chain;
+    const tg=new Set(mv.filter(m=>m.f===sel).map(m=>m.t)), movable=new Set(mv.map(m=>m.f)), order=[...Array(64).keys()]; if(flip) order.reverse();
+    const cnt=k=>b.filter(x=>ckSide(x)===k).length;
+    main.innerHTML=`<div class="result">${S.over?esc(S.msg||''):bgTurnLine(S,seat,(me_===0?'· 🔴 Red':'· ⚪ White')+(must?' · <span class="lose">you must jump!</span>':'')+(S.msg&&!S.over?' · '+esc(S.msg):''))}</div>
+      <div class="row between tiny" style="width:min(440px,100%)"><span>⚪ ${esc(S.p[1].name)} · ${cnt(1)} left</span></div>
+      <div class="chess ck ${flip?'flip':''}">${order.map(i=>{ const r=i>>3,c=i&7,x=b[i];
+        return `<div class="sq ${(r+c)%2?'dk':'lt'} ${sel===i?'sel':''} ${tg.has(i)?'tg':''} ${mine&&movable.has(i)&&sel<0?'can':''} ${S.last&&S.last.includes(i)?'last':''}" data-i="${i}">${x!=='.'?`<span class="ckp ${ckSide(x)?'w':'r'} ${x===x.toUpperCase()?'king':''}"></span>`:''}</div>`; }).join('')}</div>
+      <div class="row between tiny" style="width:min(440px,100%)"><span>🔴 ${esc(S.p[0].name)} · ${cnt(0)} left</span>${bgResignBtn(S,seat)}</div>`;
+    hand.innerHTML=''; bgWire(main,act);
+    $$('.sq',main).forEach(q=>q.onclick=()=>{ if(!mine) return; const i=+q.dataset.i;
+      if(tg.has(i)){ BGsel.ck=null; sfx('pop'); return act({t:'mv',f:sel,to:i}); }
+      if(S.chain>=0) return; BGsel.ck=movable.has(i)?{v:S.mv+'|'+S.chain,f:i}:null; this.view({S,seat,main,hand,act}); }); } };
+
+/* ================= 🎲 BACKGAMMON (simplified: every move just has to be legal) ================= */
+function bgStart(){ const p=Array(24).fill(0); p[23]=2; p[12]=5; p[7]=3; p[5]=5; p[0]=-2; p[11]=-5; p[16]=-3; p[18]=-5; return p; }
+function bgMoves(S,s){ const out=[], sg=s===0?1:-1, own=i=>S.pt[i]*sg>0, blocked=i=>S.pt[i]*sg<=-2, ds=[...new Set(S.dice)];
+  const allHome=!S.bar[s]&&S.pt.every((v,i)=>!(v*sg>0)||(s===0?i<=5:i>=18));
+  for(const d of ds){
+    if(S.bar[s]){ const t=s===0?24-d:d-1; if(!blocked(t)) out.push({f:'bar',to:t,d}); continue; }
+    for(let i=0;i<24;i++){ if(!own(i)) continue; const t=s===0?i-d:i+d;
+      if(t>=0&&t<=23){ if(!blocked(t)) out.push({f:i,to:t,d}); }
+      else if(allHome){ const exact=s===0?i===d-1:i+d===24, farther=s===0?S.pt.some((v,j)=>j>i&&v>0):S.pt.some((v,j)=>j<i&&v<0);
+        if(exact||!farther) out.push({f:i,to:'off',d}); } } }
+  return out; }
+function bgRoll(S){ const a=1+rnd(6),b=1+rnd(6); S.roll=[a,b]; S.dice=a===b?[a,a,a,a]:[a,b]; S.phase='move'; }
+function bgPass(S,s,why){ S.dice=[]; S.phase='roll'; S.msg=why||''; setTurn(S,1-s); }
+MP.games.backgammon={name:'Backgammon',icon:'🎲',min:2,max:2,cat:'duel',local:true,turnMs:60000,
+  init(){ const S={pt:bgStart(),bar:[0,0],off:[0,0],dice:[],roll:null,phase:'roll',n:0}; setTurn(S,0); return S; },
+  apply(S,a,s){ if(a.t==='resign') return bgResign(S,s); if(S.turn!==s) return false;
+    if(a.t==='roll'){ if(S.phase!=='roll') return false; bgRoll(S); S.n++; S.msg='';
+      if(!bgMoves(S,s).length) bgPass(S,s,`🚫 ${S.p[s].name} rolled ${S.roll.join(' and ')} but can't move`); return true; }
+    if(a.t!=='mv'||S.phase!=='move') return false;
+    const opts=bgMoves(S,s).filter(m=>String(m.f)===String(a.f)&&String(m.to)===String(a.to)); if(!opts.length) return false;
+    const m=opts.sort((x,y)=>x.d-y.d)[0], sg=s===0?1:-1;
+    if(m.f==='bar') S.bar[s]--; else S.pt[m.f]-=sg;
+    if(m.to==='off') S.off[s]++;
+    else { if(S.pt[m.to]*sg===-1){ S.pt[m.to]=0; S.bar[1-s]++; S.msg=`💥 ${S.p[s].name} hit a checker!`; } S.pt[m.to]+=sg; }
+    S.dice.splice(S.dice.indexOf(m.d),1); S.last=m.to; S.n++;
+    if(S.off[s]>=15){ S.over=true; S.winner=s; S.msg=`🏆 ${S.p[s].name} bore off all 15 checkers!`; return true; }
+    if(!S.dice.length||!bgMoves(S,s).length) bgPass(S,s,S.dice.length?'No more moves with the dice left':S.msg); else setTurn(S,s);
+    return true; },
+  auto(S){ if(S.phase==='roll') return {t:'roll'}; const m=pick(bgMoves(S,S.turn)); return m?{t:'mv',f:m.f,to:m.to}:null; },
+  cpu(S){ if(S.phase==='roll') return {t:'roll'}; const s=S.turn, sg=s===0?1:-1; let best=null,bs=-1e9;
+    for(const m of bgMoves(S,s)){ let sc=Math.random(); if(m.to==='off') sc+=6; else { const v=S.pt[m.to]*sg; if(v===-1) sc+=5; if(v===1) sc+=3; if(v===0) sc-=1.5; }
+      if(m.f!=='bar'&&S.pt[m.f]*sg===2) sc-=1.5; if(sc>bs){ bs=sc; best=m; } }
+    return best&&{t:'mv',f:best.f,to:best.to}; },
+  onLeave(S,s){ S.over=true; S.winner=1-s; },
+  view({S,seat,main,hand,act}){ const me_=S.local?S.turn:seat, mine=!S.over&&S.turn===me_&&me_>=0, mv=mine&&S.phase==='move'?bgMoves(S,me_):[];
+    const key=S.n+'|'+S.turn, sel=BGsel.bg&&BGsel.bg.v===key?BGsel.bg.f:null, tg=new Set(mv.filter(m=>String(m.f)===String(sel)).map(m=>String(m.to))), src=new Set(mv.map(m=>String(m.f)));
+    const die=n=>`<span class="die">${'⚀⚁⚂⚃⚄⚅'[n-1]}</span>`;
+    const stack=(v,top)=>{ const n=Math.abs(v), cl=v>0?'w':'b'; return Array.from({length:Math.min(n,5)},(_,k)=>`<span class="bgc ${cl}">${k===4&&n>5?n:''}</span>`).join(''); };
+    const point=i=>`<div class="bgp ${i>=12?'top':'bot'} ${(i%2)?'a':'b'} ${String(sel)===String(i)?'sel':''} ${tg.has(String(i))?'tg':''} ${src.has(String(i))&&sel===null?'can':''}" data-p="${i}"><span class="bgn">${i+1}</span><div class="bgs">${stack(S.pt[i])}</div></div>`;
+    const top=[12,13,14,15,16,17,'BAR',18,19,20,21,22,23], bot=[11,10,9,8,7,6,'BAR',5,4,3,2,1,0];
+    const barCell=pos=>{ const s_=pos==='top'?1:0; return `<div class="bgbar ${String(sel)==='bar'&&me_===s_?'sel':''} ${src.has('bar')&&me_===s_&&sel===null?'can':''}" data-bar="${s_}">${S.bar[s_]?stack(s_===0?S.bar[0]:-S.bar[1]):''}</div>`; };
+    main.innerHTML=`<div class="result">${S.over?esc(S.msg||''):bgTurnLine(S,seat,(me_===0?'· ⚪ White':'· ⚫ Black')+(S.msg?' · '+esc(S.msg):''))}</div>
+      <div class="row between tiny" style="width:min(560px,100%)"><span>⚫ ${esc(S.p[1].name)} · home ${S.off[1]}/15</span><span>${S.roll?die(S.roll[0])+die(S.roll[1]):''}</span></div>
+      <div class="bgboard"><div class="bgrow">${top.map(x=>x==='BAR'?barCell('top'):point(x)).join('')}</div><div class="bgrow">${bot.map(x=>x==='BAR'?barCell('bot'):point(x)).join('')}</div></div>
+      <div class="row between tiny" style="width:min(560px,100%)"><span>⚪ ${esc(S.p[0].name)} · home ${S.off[0]}/15</span>${bgResignBtn(S,seat)}</div>`;
+    hand.innerHTML=mine?`<div class="card col" style="align-items:center;gap:8px">${S.phase==='roll'?'<button class="btn pri big" data-roll>🎲 Roll the dice</button>'
+      :`<div>Dice left: ${S.dice.map(die).join(' ')}</div><span class="tiny muted">${sel===null?(S.bar[me_]?'Click your checker on the bar first':'Click one of your checkers'):'Click where to move it'}</span>${tg.has('off')?'<button class="btn ok" data-off>🏠 Bear off</button>':''}`}
+      <span class="tiny muted">${me_===0?'⚪ White moves 24 → 1':'⚫ Black moves 1 → 24'}. Get all 15 home and off the board to win.</span></div>`:'';
+    bgWire(main,act); const go_=(f,to)=>{ BGsel.bg=null; sfx('pop'); act({t:'mv',f,to}); };
+    const r=$('[data-roll]',hand); if(r) r.onclick=()=>{ sfx('pop'); act({t:'roll'}); };
+    const o=$('[data-off]',hand); if(o) o.onclick=()=>go_(sel,'off');
+    $$('[data-p]',main).forEach(p=>p.onclick=()=>{ if(!mine) return; const i=p.dataset.p;
+      if(tg.has(i)) return go_(sel,+i); BGsel.bg=src.has(i)?{v:key,f:+i}:null; this.view({S,seat,main,hand,act}); });
+    $$('[data-bar]',main).forEach(p=>p.onclick=()=>{ if(!mine||!src.has('bar')) return; BGsel.bg={v:key,f:'bar'}; this.view({S,seat,main,hand,act}); }); } };
+
+/* ================= vs computer / same device (runs the same rules locally) ================= */
+['chess','checkers','backgammon'].forEach(key=>{ const G=MP.games[key];
+  Views[key]=(el,arg)=>{ if(!arg) return go('arcade','duel');
+    if(BGcpu===key){ BGcpu=null; arg={opp:{name:'🤖 Computer',skin:'space_robot'},wager:0}; }
+    const D=duelShell(el,G.icon+' '+G.name,arg), p=[{name:me().name,skin:me().equipped},{name:arg.opp.name,skin:arg.opp.skin}];
+    let S=G.init(2,{},p); S.g=key; S.p=p; S.v=0; S.local=!!arg.local; BGsel.chess=BGsel.ck=BGsel.bg=null;
+    D.main.innerHTML='<div class="col" style="align-items:center;gap:8px" data-m></div><div data-h style="margin-top:10px"></div>';
+    const M=$('[data-m]',D.main), H=$('[data-h]',D.main);
+    const act=(a,who)=>{ if(S.over||D.isDone()) return; const c=JSON.parse(JSON.stringify(S)); if(!G.apply(c,a,who!=null?who:S.turn)) return; c.v++; S=c; draw(); };
+    const draw=()=>{ G.view({S,seat:0,main:M,hand:H,act:a=>act(a,a.t==='resign'?0:S.turn),room:{},L:{},id:'local'});
+      D.players(`<span class="tiny">${key==='chess'?'⚪':key==='checkers'?'🔴':'⚪'}</span>`,`<span class="tiny">${key==='chess'?'⚫':key==='checkers'?'⚪':'⚫'}</span>`);
+      if(S.over) return D.end(S.winner===0?'win':S.winner===-1?'draw':'lose');
+      if(!S.local&&S.turn===1) D.T2(()=>{ if(D.isDone()||S.over||S.turn!==1) return; const a=G.cpu(S)||G.auto(S); if(a) act(a,1); },key==='chess'?700:550); };
+    draw(); return ()=>D.cleanup(); }; });
+
+/* show them in Arcade → 1v1, with a "vs computer" button in the game menu */
+ARCADE.duel.push({id:'chess',icon:'♟️',name:'Chess',desc:'The classic. Checkmate the king to win.',tag:'1v1'},
+  {id:'checkers',icon:'🔴',name:'Checkers',desc:'Jump your opponent\'s pieces and crown your kings.',tag:'1v1'},
+  {id:'backgammon',icon:'🎲',name:'Backgammon',desc:'Roll the dice and race all 15 checkers home.',tag:'1v1'});
+const _browseBG=MP.browse;
+MP.browse=function(key){ const r=_browseBG.apply(this,arguments);
+  if(['chess','checkers','backgammon'].includes(key)){ const m=$('#modal-root').lastElementChild, lo=m&&$('#mb-local',m);
+    if(lo){ const b=h('<button class="btn pri big">🤖 Play vs computer</button>'); lo.before(b);
+      b.onclick=()=>{ BGcpu=key; lo.click(); }; } }
+  return r; };
+let BGcpu=null;
 ;
 </script></body></html>
