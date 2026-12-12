@@ -2916,7 +2916,10 @@ Views.room=(el,id)=>{
     if(room.status==='play') RR(id+'/status').set('done').catch(()=>{});
     const n=S.p.length, pot=(room.stake||0)*n, won=S.winner===seat, draw=S.winner===-1, w=S.winner>=0?S.p[S.winner]:null;
     const key='qz_res_'+Net.uid+'_'+id+'_'+room.round;
+    /* save the win in Firebase too, so the winner still gets paid if they weren't on this page when it ended */
+    if(!G.payout&&w&&w.uid&&n>1&&!draw){ const pk=id+'_'+room.round; FD.ref('games/payouts/'+w.uid+'/'+pk).transaction(v=>v===null?{amt:pot+30,game:G.name,at:Date.now(),k:'qz_res_'+w.uid+'_'+id+'_'+room.round}:undefined).catch(()=>{}); }
     if(seat>=0&&!localStorage.getItem(key)){ localStorage.setItem(key,'1'); delete MP.paid[id];
+      if(won) FD.ref('games/payouts/'+Net.uid+'/'+id+'_'+room.round).remove().catch(()=>{});
       if(G.payout) G.payout({S,seat,room,won,n});
       else if(won){ addCoins(pot+(n>1?30:0),'you won!'); sfx('win'); } else if(draw){ addCoins((room.stake||0)+5,'draw'); } else { addCoins(5,'for playing'); sfx('lose'); }
       recordGame(won&&n>1,G.cat==='quiz'?'quiz':'arcade'); }
@@ -3035,6 +3038,13 @@ Views.play=el=>{ _playView(el);
   const bar=h(`<div class="card row" style="margin-bottom:14px"><b>🎟️ Join a game</b><input class="input grow" id="pj-code" placeholder="6-digit game code" maxlength="6" inputmode="numeric" style="max-width:220px"><button class="btn pri" id="pj-go">Join</button><button class="btn" id="pj-pub">🌐 Public games</button></div>`);
   el.insertBefore(bar,el.children[2]);
   const c=$('#pj-code',bar); $('#pj-go',bar).onclick=()=>MP.joinCode(c.value); c.onkeydown=e=>{ if(e.key==='Enter') MP.joinCode(c.value); }; $('#pj-pub',bar).onclick=()=>MP.browse('quiz'); };
+
+/* 🪙 collect any wins that weren't paid out (you left the page before the game ended) */
+const _startPayouts=startApp;
+startApp=function(){ _startPayouts();
+  FD.ref('games/payouts/'+Net.uid).on('child_added',s=>{ const v=s.val(); s.ref.remove().catch(()=>{}); if(!v||!v.k||localStorage.getItem(v.k)) return;
+    if(Date.now()-(v.at||0)>7*864e5) return; localStorage.setItem(v.k,'1');
+    addCoins(v.amt||0,`you won ${v.game||'a game'}!`); recordGame(true,'arcade'); sfx('win'); },()=>{}); };
 ;
 /* ============ LIVE GAMES 1: Connect Four, Dots and Boxes, Battleship, Question Game ============ */
 /* ---- Connect Four ---- */
