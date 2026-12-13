@@ -614,6 +614,7 @@ body.mobile .mr-grid{grid-template-columns:1fr}
 #debug-box{position:fixed;left:10px;top:70px;z-index:600;background:rgba(10,12,20,.85);color:#9fffa8;font:12px/1.4 ui-monospace,monospace;padding:8px 10px;border-radius:10px;pointer-events:none}
 
 /* ===== ♟️ board games (chess, checkers, backgammon) ===== */
+#voice-tap{position:fixed;left:50%;transform:translateX(-50%);top:80px;z-index:650;box-shadow:var(--shadow);animation:fzshake .5s 2}
 .bg-wrap{width:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;align-items:stretch;gap:8px}
 .bg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:800;font-size:.9em;padding:6px 10px;border-radius:10px;background:var(--paper);border:2px solid var(--ink)}
 .bg-bar.turn{background:var(--gold);color:#1d1a2f}
@@ -3949,6 +3950,8 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
     if(this.room===key) return true;
     const st=typeof Staff!=='undefined'?Staff.mine():{}; if(st.banned) return; if(st.muted) return toast('You\'re timed out, so you can\'t join voice right now.','bad');
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.RTCPeerConnection) return toast('Voice chat doesn\'t work in this browser.','bad');
+    /* Safari: unlock sound right now, while we still have the click, so friends' voices can play later */
+    try{ const C=window.AudioContext||window.webkitAudioContext; if(C){ this.actx=this.actx||new C(); this.actx.resume&&this.actx.resume(); const o=this.actx.createOscillator(), g=this.actx.createGain(); g.gain.value=0; o.connect(g); g.connect(this.actx.destination); o.start(); o.stop(this.actx.currentTime+.05); } }catch(e){}
     let stream; try{ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}); }
     catch(e){ return toast(e.name==='NotAllowedError'?'Quizzle needs microphone access for voice. Click the icon in the address bar and allow the microphone.':'Couldn\'t use your microphone: '+e.message,'bad'); }
     await this.leave(true);
@@ -3977,8 +3980,12 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
     pc.ontrack=e=>{ if(e.track.kind==='video'){ P.vstream=new MediaStream([e.track]); e.track.onunmute=()=>this.renderVideo(); e.track.onmute=()=>this.renderVideo(); this.renderVideo(); return; }
       /* each audio stream gets its own player: mic, or screen audio (told apart by stream id) */
       const sid=(e.streams&&e.streams[0]&&e.streams[0].id)||e.track.id; P.auds=P.auds||{};
-      let a=P.auds[sid]; if(!a){ a=document.createElement('audio'); a.autoplay=true; a.setAttribute('playsinline',''); a.style.display='none'; document.body.appendChild(a); P.auds[sid]=a; }
-      a.srcObject=new MediaStream([e.track]); a.play().catch(()=>this.needTap()); this.renderVideo(); };
+      let a=P.auds[sid]; if(!a){ a=document.createElement('audio'); a.autoplay=true; a.setAttribute('playsinline',''); a.setAttribute('webkit-playsinline','');
+        a.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;bottom:0'; document.body.appendChild(a); P.auds[sid]=a; }
+      /* Safari: use the stream WebRTC gave us (not a copy), and try playing again when the sound actually starts */
+      a.srcObject=(e.streams&&e.streams[0])||new MediaStream([e.track]); a.muted=false; a.volume=1;
+      const tryPlay=()=>a.play().catch(()=>this.needTap());
+      tryPlay(); e.track.onunmute=tryPlay; this.watchAudio(); this.renderVideo(); };
     pc.onconnectionstatechange=()=>{ if(pc.connectionState==='failed'){ try{ pc.restartIce(); }catch(e){} toast('Couldn\'t connect voice with '+(P.name||'a player')+'. Their network may block it.','bad'); } };
     this.stream.getAudioTracks().forEach(t=>pc.addTrack(t,this.stream));
     if(this.vtrack) P.vsender=pc.addTrack(this.vtrack,this.stream);
@@ -4054,9 +4061,19 @@ const Voice={ room:null, label:'', stream:null, peers:{}, refs:[], muted:false, 
       const v=$('video',el); if(v.srcObject!==t.stream&&(!v.srcObject||v.srcObject.getVideoTracks()[0]!==t.stream.getVideoTracks()[0])){ v.srcObject=t.stream; v.play().catch(()=>{}); }
       el.classList.toggle('mirror',!!t.me&&t.kind==='cam');
       $('.vp-name',el).textContent=(t.kind==='screen'?'🖥️ ':'📷 ')+t.name+(t.kind==='screen'?"'s screen":''); }); },
-  needTap(){ if(this.tapWait) return; this.tapWait=true; toast('🔊 Click anywhere to hear voice chat');
-    const go=()=>{ this.tapWait=false; Object.values(this.peers).forEach(P=>Object.values(P.auds||{}).forEach(a=>a.play().catch(()=>{}))); document.removeEventListener('click',go,true); };
-    document.addEventListener('click',go,true); },
+  needTap(){ let b=$('#voice-tap');
+    if(!b){ b=h('<button id="voice-tap" class="btn pri">🔊 Tap here to hear the call</button>'); document.body.appendChild(b);
+      b.onclick=()=>{ this.playAll(); b.remove(); }; }
+    if(this.tapWait) return; this.tapWait=true; toast('🔊 Tap anywhere to hear voice chat');
+    const go=()=>{ this.tapWait=false; this.playAll(); document.removeEventListener('click',go,true); document.removeEventListener('touchend',go,true); };
+    document.addEventListener('click',go,true); document.addEventListener('touchend',go,true); },
+  playAll(){ let fail=false; const ps=[];
+    Object.values(this.peers).forEach(P=>Object.values(P.auds||{}).forEach(a=>{ a.muted=false; ps.push(a.play().catch(()=>{ fail=true; })); }));
+    Promise.all(ps).then(()=>{ const b=$('#voice-tap'); if(!fail&&b) b.remove(); }); },
+  /* every 2 seconds, restart any call audio Safari paused */
+  watchAudio(){ if(this.audT) return; this.audT=setInterval(()=>{ const all=Object.values(this.peers||{}).flatMap(P=>Object.values(P.auds||{}));
+      if(!all.length){ clearInterval(this.audT); this.audT=null; const b=$('#voice-tap'); if(b) b.remove(); return; }
+      all.forEach(a=>{ if(a.paused&&a.srcObject) a.play().catch(()=>this.needTap()); }); },2000); },
   toggleMute(){ if(!this.stream) return; this.muted=!this.muted; this.stream.getAudioTracks().forEach(t=>t.enabled=!this.muted);
     this.meRef&&this.meRef.update({muted:this.muted}).catch(()=>{}); this.bar(); },
   async leave(quiet){
