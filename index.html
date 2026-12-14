@@ -669,6 +669,21 @@ body.mobile .mr-grid{grid-template-columns:1fr}
 .skin.r-owner{display:inline-flex;align-items:center;justify-content:center;text-align:center;border-color:#ffc83d;box-shadow:0 0 0 2px #1d1a2f,0 0 16px 4px rgba(255,93,115,.8);animation:hue 5s linear infinite,staffglow 2.2s ease-in-out infinite}
 .skin.r-owner::after{content:"";position:absolute;inset:-50%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.9) 50%,transparent 62%);animation:shine 1.6s infinite}
 .rar-owner{background:linear-gradient(90deg,#ff5d73,#ffb238,#7b2cff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+
+/* ⚡ Admin Abuse */
+#abuse-bar{position:fixed;left:50%;transform:translateX(-50%);top:6px;z-index:650;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:calc(100vw - 16px);padding:6px 14px;border:var(--line);border-radius:999px;color:#fff;font-size:.9em;background:linear-gradient(90deg,#ff2d55,#ff9500,#ffcc00,#34c759,#007aff,#af52de,#ff2d55);background-size:300% 100%;animation:abuseBar 4s linear infinite;box-shadow:var(--shadow);text-shadow:0 1px 2px rgba(0,0,0,.5);pointer-events:none}
+#abuse-bar .tag{background:#1d1a2f;color:#fff;text-shadow:none}
+@keyframes abuseBar{to{background-position:300% 0}}
+.abuse-drop{position:fixed;top:-60px;z-index:640;background:none;border:0;padding:0;line-height:1;pointer-events:none;animation:abuseFall linear forwards;opacity:.85}
+.abuse-drop.prize{pointer-events:auto;cursor:pointer;opacity:1;filter:drop-shadow(0 0 6px gold)}
+.abuse-drop.glow{filter:drop-shadow(0 0 8px #7cf0ff) drop-shadow(0 0 4px #fff)}
+@keyframes abuseFall{to{transform:translateY(calc(100vh + 120px)) rotate(360deg)}}
+body.abuse-chaos #view{animation:abuseHue 3s linear infinite}
+body.abuse-chaos .card{animation:abuseWobble 1.6s ease-in-out infinite}
+body.abuse-chaos .card:nth-child(2n){animation-delay:-.8s}
+@keyframes abuseHue{to{filter:hue-rotate(360deg)}}
+@keyframes abuseWobble{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg) scale(1.01)}}
+.abuse-card{background:linear-gradient(135deg,#ffe9a8,#ffd0e8);border-width:3px;display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -6103,5 +6118,124 @@ FG.crash=c=>{
   return ()=>{ R.off('value',onRound); if(betRef) betRef.off('value',betCb);
     if(next){ c.pay(next); next=0; } };
 };
+;
+/* =========================================================
+   📣 Announcements + ⚡ Admin Abuse events (owner only)
+   config/announce = {id,msg,title,at,by}
+   config/abuse/{type} = {id,until,by,at}   (several can run at once)
+   Scheduled times shown to everyone: Saturday 3 PM ET, Tuesday 6 PM ET
+   ========================================================= */
+const ABUSE_TYPES={
+  luck:  {icon:'🍀',name:'Luck Boost ×3',desc:'Rare, epic, legendary and chroma skins are 3× more likely from packs.'},
+  double:{icon:'💰',name:'Double Coins',desc:'Every coin anyone earns is doubled.'},
+  rain:  {icon:'🪙',name:'Coin Rain',desc:'Coins fall from the sky. Click them to grab them!'},
+  drop:  {icon:'🎁',name:'Skin Drop',desc:'Everyone online gets a free epic-or-better skin (once per drop).'},
+  spins: {icon:'🌀',name:'Free Spins',desc:'Everyone online gets 5 free spins (once per event).'},
+  chaos: {icon:'🌪️',name:'Chaos Mode',desc:'The whole site goes disco: colors spin and things wobble.'},
+  snow:  {icon:'❄️',name:'Blizzard',desc:'A snowstorm covers the screen. Some snowflakes are worth coins.'}
+};
+const Abuse={ ev:{}, ann:null, loaded:Date.now(), timer:null,
+  start(){
+    FD.ref('config/abuse').on('value',s=>{ this.ev=s.val()||{}; this.apply(); },()=>{});
+    FD.ref('config/announce').on('value',s=>{ const v=s.val(); this.ann=v;
+      if(v&&v.id&&(v.at||0)>Date.now()-3600000&&localStorage.getItem('qz_ann_seen')!==v.id) this.showAnn(v); },()=>{});
+    clearInterval(this.timer); this.timer=setInterval(()=>this.tick(),1000); },
+  on(t){ const e=this.ev[t]; return !!(e&&e.until>MP.now()); },
+  live(){ return Object.keys(ABUSE_TYPES).filter(t=>this.on(t)); },
+
+  /* ---------- effects ---------- */
+  apply(){ const u=me(); if(!u) return; u.abuseGot=u.abuseGot||{};
+    if(this.on('drop')&&!u.abuseGot[this.ev.drop.id]){ u.abuseGot[this.ev.drop.id]=1;
+      const pool=SKINS.filter(s=>!s.special&&['epic','legendary','chroma'].includes(s.rarity)), notOwned=pool.filter(s=>!u.skins[s.id]);
+      const s=pick(notOwned.length?notOwned:pool);
+      if(s){ const dup=!!u.skins[s.id]; if(dup) u.coins+=RARITY[s.rarity].sell; else u.skins[s.id]=1; save(); refreshWallet();
+        const m=modal(`<div style="text-align:center"><h2>🎁 Admin Abuse Skin Drop!</h2>${skinHTML(s.id,120)}<h3 style="margin:6px 0">${esc(s.name)}</h3><span class="tag rar-${s.rarity}">${s.rarity}</span>
+          <p>${dup?`You already had it, so it sold for 🪙 ${fmt(RARITY[s.rarity].sell)}.`:'It\'s yours to keep!'}</p><button class="btn pri" data-x>Awesome!</button></div>`); sfx('win');
+        $('[data-x]',m.el).onclick=()=>m.close(); } }
+    if(this.on('spins')&&!u.abuseGot[this.ev.spins.id]){ u.abuseGot[this.ev.spins.id]=1; addSpins(5,'Admin Abuse free spins!'); }
+    document.body.classList.toggle('abuse-chaos',this.on('chaos'));
+    this.tick(); },
+  tick(){ const L=this.live(); let b=$('#abuse-bar');
+    document.body.classList.toggle('abuse-chaos',this.on('chaos'));
+    if(!L.length){ if(b) b.remove(); return; }
+    if(!b){ b=h('<div id="abuse-bar"></div>'); document.body.appendChild(b); sfx('win'); }
+    const left=Math.max(...L.map(t=>this.ev[t].until))-MP.now(), mm=Math.floor(left/60000), ss=Math.floor(left/1000)%60;
+    b.innerHTML=`<b>⚡ ADMIN ABUSE</b><span>${L.map(t=>ABUSE_TYPES[t].icon+' '+ABUSE_TYPES[t].name).join(' · ')}</span><span class="tag">${mm}:${String(ss).padStart(2,'0')} left</span>`;
+    if(this.on('rain')&&Math.random()<.55) this.fall('🪙',[40,250]);
+    if(this.on('snow')){ for(let i=0;i<2;i++) this.fall('❄️',null); if(Math.random()<.2) this.fall('❄️',[25,120],true); } },
+  fall(icon,prize,glow){ const d=h(`<button class="abuse-drop${prize?' prize':''}${glow?' glow':''}">${icon}</button>`);
+    d.style.left=(Math.random()*94+2)+'vw'; d.style.animationDuration=(prize?4+Math.random()*3:6+Math.random()*5)+'s'; d.style.fontSize=(prize?28+Math.random()*16:14+Math.random()*14)+'px';
+    if(prize){ d.onclick=()=>{ const n=Math.round(prize[0]+Math.random()*(prize[1]-prize[0])); addCoins(n); sfx('coin'); toast('+'+fmt(n)+' 🪙','gold'); d.remove(); }; }
+    else d.tabIndex=-1;
+    document.body.appendChild(d); setTimeout(()=>d.remove(),12000); },
+
+  /* ---------- announcements ---------- */
+  showAnn(v){ sfx('pop');
+    const m=modal(`<div style="text-align:center"><div style="font-size:3em">📣</div><h2 style="margin:4px 0">${esc(v.title||'Announcement')}</h2>
+      <p style="white-space:pre-wrap;font-size:1.1em">${esc(v.msg)}</p><p class="tiny muted">From ${esc(v.by||'the owner')} · ${new Date(v.at).toLocaleString()}</p><button class="btn pri" data-x>Got it</button></div>`,
+      {onClose:()=>localStorage.setItem('qz_ann_seen',v.id)});
+    $('[data-x]',m.el).onclick=()=>m.close(); },
+  annModal(){ if(!Staff.isOwner()) return toast('Only the owner can send announcements','bad');
+    const m=modal(`<h2>📣 Send an announcement</h2><p class="muted" style="margin-top:0">Everyone online sees it right away. People who log in within the next hour see it too.</p>
+      <label>Title<input class="input" data-t maxlength="60" placeholder="Announcement"></label>
+      <label>Message<textarea class="input" data-m maxlength="500" rows="4" placeholder="What do you want everyone to know?"></textarea></label>
+      <div class="err" data-e></div><div class="row" style="justify-content:flex-end"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>📣 Send to everyone</button></div>`);
+    $('[data-n]',m.el).onclick=()=>m.close();
+    $('[data-y]',m.el).onclick=async()=>{ const msg=$('[data-m]',m.el).value.trim(); if(!msg) return $('[data-e]',m.el).textContent='Write a message first.';
+      try{ const id=uid(); await FD.ref('config/announce').set({id,title:$('[data-t]',m.el).value.trim().slice(0,60)||'Announcement',msg:msg.slice(0,500),at:firebase.database.ServerValue.TIMESTAMP,by:me().name});
+        localStorage.setItem('qz_ann_seen',id); toast('📣 Announcement sent','good'); m.close(); }
+      catch(e){ $('[data-e]',m.el).textContent=/permission/i.test(e.message)?'Firebase blocked this. Make sure Owner mode is on.':e.message; } }; },
+
+  /* ---------- owner control panel ---------- */
+  panel(){ if(!Staff.isOwner()) return toast('Only the owner can start Admin Abuse','bad');
+    const m=modal(`<h2>⚡ Admin Abuse</h2><p class="muted" style="margin-top:0">Start events for everyone on Quizzle. Several can run at the same time.</p>
+      <label class="row" style="flex-direction:row;align-items:center;gap:8px">Length <select class="input" data-d style="width:auto">${[5,10,15,30,60].map(n=>`<option value="${n}" ${n===15?'selected':''}>${n} min</option>`).join('')}</select></label>
+      <div class="col" data-l style="gap:6px;max-height:50vh;overflow:auto"></div><div class="err" data-e></div>
+      <div class="row" style="justify-content:space-between"><button class="btn" data-stop>⏹ Stop everything</button><span class="row" style="gap:6px"><button class="btn" data-n>Close</button><button class="btn pri" data-all>⚡ Start ALL</button></span></div>`);
+    const err=e=>$('[data-e]',m.el).textContent=/permission/i.test(e.message)?'Firebase blocked this. Make sure Owner mode is on.':e.message;
+    const startT=t=>FD.ref('config/abuse/'+t).set({id:uid(),until:MP.now()+(+$('[data-d]',m.el).value)*60000,at:firebase.database.ServerValue.TIMESTAMP,by:me().name});
+    const draw=()=>{ const box=$('[data-l]',m.el); if(!box) return;
+      box.innerHTML=Object.entries(ABUSE_TYPES).map(([t,a])=>{ const on=this.on(t);
+        return `<div class="card row between" style="padding:8px 12px;align-items:center;${on?'outline:3px solid var(--ok)':''}"><span><b>${a.icon} ${a.name}</b><div class="tiny muted">${a.desc}</div></span>
+          ${on?`<button class="btn sm" data-off="${t}">Stop</button>`:`<button class="btn pri sm" data-on="${t}">Start</button>`}</div>`; }).join('');
+      $$('[data-on]',box).forEach(b=>b.onclick=()=>startT(b.dataset.on).then(()=>{ toast(ABUSE_TYPES[b.dataset.on].icon+' Started!','gold'); setTimeout(draw,300); }).catch(err));
+      $$('[data-off]',box).forEach(b=>b.onclick=()=>FD.ref('config/abuse/'+b.dataset.off).remove().then(()=>setTimeout(draw,300)).catch(err)); };
+    draw();
+    $('[data-n]',m.el).onclick=()=>m.close();
+    $('[data-all]',m.el).onclick=()=>Promise.all(Object.keys(ABUSE_TYPES).map(startT)).then(()=>{ toast('⚡ ADMIN ABUSE IS LIVE!','gold'); setTimeout(draw,300); }).catch(err);
+    $('[data-stop]',m.el).onclick=()=>FD.ref('config/abuse').remove().then(()=>{ toast('All events stopped'); setTimeout(draw,300); }).catch(err); },
+
+  /* ---------- schedule (Eastern Time) ---------- */
+  etOffset(d){ const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).map(x=>[x.type,x.value]));
+    return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)-Math.floor(d.getTime()/60000)*60000; },
+  nextSlots(){ const out=[], now=Date.now();
+    for(let i=-1;i<9;i++){ const d=new Date(now+i*86400000), off=this.etOffset(d);
+      const et=new Date(d.getTime()+off), dow=et.getUTCDay(), slot=dow===6?[15,'Saturday Update']:dow===2?[18,'Taco Tuesday']:null; if(!slot) continue;
+      const at=Date.UTC(et.getUTCFullYear(),et.getUTCMonth(),et.getUTCDate(),slot[0])-off; if(at+3600000>now) out.push({at,name:slot[1]}); }
+    return out.sort((a,b)=>a.at-b.at); },
+  homeCard(){ const s=this.nextSlots()[0]; const c=h('<div class="card abuse-card"></div>');
+    const draw=()=>{ if(!c.isConnected&&c._drawn) return clearInterval(c._iv); c._drawn=1; const L=this.live();
+      if(L.length) c.innerHTML=`<b>⚡ ADMIN ABUSE IS LIVE!</b><div>${L.map(t=>`<span class="tag">${ABUSE_TYPES[t].icon} ${ABUSE_TYPES[t].name}</span>`).join(' ')}</div>`;
+      else if(s){ const left=s.at-Date.now(); const when=left<=0?'<b>Happening now!</b> Waiting for the owner to start it…':`in ${Math.floor(left/86400000)?Math.floor(left/86400000)+'d ':''}${Math.floor(left/3600000)%24}h ${Math.floor(left/60000)%60}m ${Math.floor(left/1000)%60}s`;
+        c.innerHTML=`<b>⚡ Next Admin Abuse: ${s.name}</b><div class="tiny">${new Date(s.at).toLocaleString([], {weekday:'long',hour:'numeric',minute:'2-digit'})} · ${when}</div><div class="tiny muted">Every Saturday at 3 PM ET and Taco Tuesday at 6 PM ET</div>`; }
+      if(Staff.isOwner()){ const b=h('<button class="btn pri sm" style="margin-top:6px">⚡ Open Admin Abuse controls</button>'); b.onclick=()=>this.panel(); c.appendChild(b); } };
+    draw(); c._iv=setInterval(draw,1000); return c; }
+};
+const _addCoinsAb=addCoins;
+addCoins=function(n,why){ if(n>0&&Abuse.on('double')) n*=2; return _addCoinsAb(n,why); };
+const _rollAb=rollPack;
+rollPack=function(p){ if(!Abuse.on('luck')) return _rollAb(p);
+  const W=s=>RARITY[s[2]].w*(['rare','epic','legendary','chroma'].includes(s[2])?3:1);
+  const tot=p.skins.reduce((a,s)=>a+W(s),0); let r=Math.random()*tot;
+  for(const s of p.skins){ r-=W(s); if(r<=0) return p.id+'_'+s[1].toLowerCase().replace(/\W+/g,''); }
+  return _rollAb(p); };
+const _startAb=startApp;
+startApp=function(){ _startAb(); Abuse.start(); };
+const _homeAb=Views.home;
+Views.home=function(el){ const r=_homeAb.apply(this,arguments); const card=Abuse.homeCard(); el.insertBefore(card,el.firstChild); return r; };
+const _cardAb=Staff.renderCard;
+Staff.renderCard=function(){ _cardAb.call(this); const c=$('#staff-card'); if(!c||!this.isOwner()) return;
+  const a=h('<button class="btn pri">📣 Send announcement</button>'); a.onclick=()=>Abuse.annModal(); c.appendChild(a);
+  const b=h('<button class="btn pri">⚡ Admin Abuse</button>'); b.onclick=()=>Abuse.panel(); c.appendChild(b); };
 ;
 </script></body></html>
