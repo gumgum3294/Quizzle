@@ -6028,4 +6028,80 @@ startApp=function(){ _startOS(); OwnerSkin.start(); };
 const _refOS=Staff.refresh;
 Staff.refresh=function(){ _refOS.apply(this,arguments); OwnerSkin.check(); };
 ;
+/* =========================================================
+   📈 Crash, truly live: one shared round for everyone.
+   games/crash/round = {id, start, crashAt, hist, prev}
+     start = server time when the rocket takes off
+   games/crash/bets/{roundId}/{uid} = {name, bet, cashed}
+   Any player whose round has ended starts the next one with
+   a transaction, so it keeps going as long as someone is on.
+   ========================================================= */
+FG.crash=c=>{
+  const K=0.00012, WAIT=6000, END=3000, R=FD.ref('games/crash/round'), B=FD.ref('games/crash/bets');
+  let round=null, bets={}, my=null, next=0, betRef=null, betCb=null, lastTry=0, lostShown="";
+  c.stage.innerHTML=`<div class="row between" style="width:min(620px,100%)"><div class="row" id="cr-h" style="gap:4px"></div><span class="tag" id="cr-n">🟢 Live</span></div>
+    <div style="position:relative;width:min(620px,100%)"><canvas id="cr-c" width="620" height="300" style="width:100%;border:3px solid var(--ink);border-radius:16px;background:#1d1a2f"></canvas>
+    <div id="cr-m" class="big-num" style="position:absolute;inset:0;display:grid;place-items:center;color:#fff;pointer-events:none"></div></div>
+    <div class="row"><label style="width:150px">Auto cash out at<input class="input" id="cr-a" type="number" step="0.01" min="1.01" placeholder="off"></label><button class="btn pri big" id="cr-b">Bet</button></div>
+    <div class="card" style="width:min(620px,100%);padding:10px"><b>Players this round</b><div id="cr-p" class="tiny" style="columns:2;margin-top:4px"></div></div>`;
+  const cv=$('#cr-c',c.stage), g=cv.getContext('2d'), mEl=$('#cr-m',c.stage), btn=$('#cr-b',c.stage);
+  const now=()=>MP.now();
+  const flight=r=>Math.log(r.crashAt)/K;
+  const phaseOf=r=>{ if(!r) return 'none'; const t=now(); if(t<r.start) return 'wait'; if(t<r.start+flight(r)) return 'fly'; if(t<r.start+flight(r)+END) return 'crashed'; return 'over'; };
+  const multAt=r=>Math.max(1,Math.floor(Math.exp(K*(now()-r.start))*100)/100);
+  const roll=()=>{ const u=Math.random(); return Math.min(1000,Math.max(1,Math.floor(99/(1-u))/100)); };
+
+  const tryNext=()=>{ if(Date.now()-lastTry<1500) return; lastTry=Date.now();
+    R.transaction(cur=>{ if(cur&&now()<cur.start+Math.log(cur.crashAt)/K+END) return; // still running
+      return {id:uid(),start:now()+WAIT,crashAt:roll(),hist:cur?[cur.crashAt,...(cur.hist||[])].slice(0,12):[],prev:cur?cur.id:''};
+    },(e,ok,snap)=>{ const v=ok&&snap&&snap.val(); if(v&&v.prev) B.once('value',s=>{ Object.keys(s.val()||{}).forEach(k=>{ if(k!==v.id&&k!==v.prev) B.child(k).remove().catch(()=>{}); }); }); },false); };
+
+  const watchBets=id=>{ if(betRef) betRef.off('value',betCb); bets={};
+    betRef=B.child(id); betCb=s=>{ bets=s.val()||{}; const mine=bets[Net.uid]; if(mine&&(!my||my.rid!==id)) my={rid:id,bet:mine.bet,cashed:mine.cashed||0}; };
+    betRef.on('value',betCb,()=>{}); };
+  const onRound=s=>{ const v=s.val(); const changed=!round||!v||v.id!==round.id; round=v;
+    if(!v){ tryNext(); return; }
+    if(changed){ watchBets(v.id); if(my&&my.rid!==v.id) my=null;
+      if(next&&phaseOf(v)==='wait'){ place(next); next=0; } } };
+  R.on('value',onRound,e=>c.res('Couldn\'t connect to the live round: '+esc(e.message),'lose'));
+
+  function place(b){ if(!round) return; my={rid:round.id,bet:b,cashed:0}; sfx('pop');
+    B.child(round.id+'/'+Net.uid).set({name:me().name,bet:b,cashed:0}).catch(()=>{}); }
+  function cashOut(m){ if(!my||my.cashed||!round||my.rid!==round.id) return; if(m>=round.crashAt) return;
+    my.cashed=m; c.pay(my.bet*m); c.res(`Cashed out at ${m.toFixed(2)}× · +${fmt(my.bet*m-my.bet)}`,'win');
+    B.child(round.id+'/'+Net.uid+'/cashed').set(m).catch(()=>{}); }
+
+  btn.onclick=()=>{ const ph=phaseOf(round);
+    if(ph==='wait'){ if(my&&my.rid===round.id) return; const b=c.take(); if(!b) return; place(b); }
+    else if(ph==='fly'&&my&&my.rid===round.id&&!my.cashed) cashOut(multAt(round));
+    else { if(next) return; const b=c.take(); if(!b) return; next=b; toast('Bet placed for next round','good'); } };
+
+  function draw(m,el){ const W=cv.width,H=cv.height, ph=phaseOf(round); g.clearRect(0,0,W,H); g.strokeStyle='rgba(255,255,255,.12)'; g.lineWidth=1;
+    for(let i=1;i<5;i++){ g.beginPath(); g.moveTo(0,H*i/5); g.lineTo(W,H*i/5); g.stroke(); }
+    if(ph==='wait'||ph==='none') return; const tmax=Math.max(8000,el), mmax=Math.max(2,m*1.15);
+    g.beginPath(); for(let t=0;t<=el;t+=el/60||1){ const x=20+(W-40)*t/tmax, y=H-20-(H-40)*(Math.exp(K*t)-1)/(mmax-1); t===0?g.moveTo(x,y):g.lineTo(x,y); }
+    g.strokeStyle=ph==='crashed'||ph==='over'?'#ff4757':'#2fcf7a'; g.lineWidth=5; g.stroke(); }
+
+  c.T.every(()=>{ if(!c.stage.isConnected) return; const ph=phaseOf(round);
+    if(ph==='none'||ph==='over'){ mEl.innerHTML='<span style="font-size:.5em">Starting the next round…</span>'; draw(1,0); btn.disabled=!!next; btn.textContent=next?`Bet placed 🪙 ${fmt(next)}`:'Bet next round'; tryNext(); }
+    else if(ph==='wait'){ const left=Math.max(0,round.start-now()); mEl.innerHTML=`<span style="font-size:.5em">Next round in ${(left/1000).toFixed(1)}s</span>`; draw(1,0);
+      const in_=my&&my.rid===round.id; btn.textContent=in_?`Bet placed 🪙 ${fmt(my.bet)}`:'Bet'; btn.disabled=in_; }
+    else if(ph==='fly'){ const m=multAt(round), el=now()-round.start; mEl.textContent=m.toFixed(2)+'×'; draw(m,el);
+      const a=+$('#cr-a',c.stage).value, in_=my&&my.rid===round.id&&!my.cashed;
+      if(in_&&a>=1.01&&m>=a) cashOut(Math.floor(a*100)/100);
+      btn.disabled=!!(!in_&&next); btn.textContent=in_?`💰 Cash out 🪙 ${fmt(my.bet*m)}`:(next?'Bet placed for next round':'Bet next round'); }
+    else { const el=flight(round); mEl.innerHTML=`<span style="color:#ff4757">CRASHED @ ${round.crashAt.toFixed(2)}×</span>`; draw(round.crashAt,el);
+      if(my&&my.rid===round.id&&!my.cashed&&lostShown!==round.id){ lostShown=round.id; c.res(`💥 Crashed at ${round.crashAt.toFixed(2)}×. Lost 🪙 ${fmt(my.bet)}`,'lose'); }
+      btn.disabled=!!next; btn.textContent=next?`Bet placed 🪙 ${fmt(next)}`:'Bet next round'; }
+    const hist=round?(ph==='crashed'||ph==='over'?[round.crashAt,...(round.hist||[])]:(round.hist||[])).slice(0,12):[];
+    $('#cr-h',c.stage).innerHTML=hist.map(h=>`<span class="tag" style="background:${h>=2?'var(--ok)':'#ffd0d5'}">${h.toFixed(2)}×</span>`).join('')||'<span class="tiny muted">Round history appears here</span>';
+    const list=Object.entries(bets).map(([u,b])=>({...b,me:u===Net.uid})).sort((x,y)=>y.bet-x.bet), done=ph==='crashed'||ph==='over';
+    $('#cr-n',c.stage).textContent=`🟢 Live · ${list.length} playing`;
+    $('#cr-p',c.stage).innerHTML=list.length?list.map(o=>`<div>${o.me?'<b>You</b>':esc(o.name||'Player')} · 🪙${fmt(o.bet)} ${o.cashed?`<b style="color:var(--ok)">✓ ${(+o.cashed).toFixed(2)}×</b>`:done?'<b style="color:var(--bad)">✗</b>':''}</div>`).join('')
+      :'<span class="muted">No bets yet. Be the first!</span>';
+  },60);
+  return ()=>{ R.off('value',onRound); if(betRef) betRef.off('value',betCb);
+    if(next){ c.pay(next); next=0; } };
+};
+;
 </script></body></html>
