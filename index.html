@@ -665,6 +665,11 @@ body.mobile .mr-grid{grid-template-columns:1fr}
 .skin.r-staff::before{content:"✦";position:absolute;top:6%;right:12%;font-size:.32em;color:#ffc83d;text-shadow:0 0 6px #ffc83d}
 @keyframes staffglow{0%,100%{box-shadow:0 0 0 2px #1d1a2f,0 0 10px 2px rgba(255,200,61,.55)}50%{box-shadow:0 0 0 2px #1d1a2f,0 0 20px 6px rgba(255,200,61,.95)}}
 .rar-staff{color:#d99a00;font-weight:800}
+/* 💎 Quizzle Owner skin */
+.skin.r-owner{border-color:#ffc83d;box-shadow:0 0 0 2px #1d1a2f,0 0 16px 4px rgba(255,93,115,.8);animation:hue 5s linear infinite,staffglow 2.2s ease-in-out infinite}
+.skin.r-owner::after{content:"";position:absolute;inset:-50%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.9) 50%,transparent 62%);animation:shine 1.6s infinite}
+.skin.r-owner::before{content:"👑";position:absolute;top:-2%;left:50%;transform:translateX(-50%);font-size:.34em;z-index:1}
+.rar-owner{background:linear-gradient(90deg,#ff5d73,#ffb238,#7b2cff);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -927,7 +932,7 @@ function gameHeader(title, back='arcade', extra=''){
 }
 ;
 /* ============ SKINS + SHOP ============ */
-const RARITY={common:{w:60,sell:10},uncommon:{w:25,sell:25},rare:{w:10,sell:60},epic:{w:4,sell:150},legendary:{w:0.9,sell:400},chroma:{w:0.1,sell:1500},staff:{w:0,sell:0}};
+const RARITY={common:{w:60,sell:10},uncommon:{w:25,sell:25},rare:{w:10,sell:60},epic:{w:4,sell:150},legendary:{w:0.9,sell:400},chroma:{w:0.1,sell:1500},staff:{w:0,sell:0},owner:{w:0,sell:0}};
 const PACKS=[
   {id:'forest',name:'Forest Pals',cost:150,color:'#3fbf6f',icon:'🌲',skins:[['🐸','Frog','common'],['🐿️','Squirrel','common'],['🦔','Hedgehog','common'],['🐻','Bear','uncommon'],['🦉','Owl','uncommon'],['🦌','Deer','rare'],['🦊','Fox','epic'],['🐺','Moon Wolf','legendary'],['🦄','Rainbow Unicorn','chroma']]},
   {id:'ocean',name:'Ocean Crew',cost:180,color:'#2f9bff',icon:'🌊',skins:[['🐠','Clownfish','common'],['🦀','Crab','common'],['🐡','Puffer','common'],['🐢','Turtle','uncommon'],['🐬','Dolphin','uncommon'],['🦑','Squid','rare'],['🐙','Octopus','epic'],['🦈','Mega Shark','legendary'],['🐳','Cosmic Whale','chroma']]},
@@ -950,10 +955,11 @@ const PACKS=[
   {id:'royal',name:'Royal Court',cost:350,color:'#b8860b',icon:'🏰',skins:[['🪙','Gold Coin','common'],['📜','Scroll','common'],['🗝️','Old Key','common'],['💍','Ring','uncommon'],['🏹','Archer','uncommon'],['🤴','Prince','rare'],['👸','Princess','epic'],['🏰','Castle','legendary'],['💎','Crown Jewel','chroma']]},
   {id:'deep',name:'Deep Sea',cost:280,color:'#0d3b66',icon:'🤿',skins:[['🐚','Shell','common'],['🦐','Shrimp','common'],['🪸','Coral','common'],['🦞','Lobster','uncommon'],['🪼','Jellyfish','uncommon'],['🦭','Seal','rare'],['🐋','Blue Whale','epic'],['🧜','Merfolk','legendary'],['🔱','Sea Trident','chroma']]},
 ];
-const GRADS={common:['#e9ecf2','#cdd3de'],uncommon:['#c9f7d5','#7fe0a0'],rare:['#c7ddff','#7aa8ff'],epic:['#ead2ff','#b77bff'],legendary:['#ffe6a8','#ffb238'],chroma:['#ff9ad5','#7cf0ff'],staff:['#2a2350','#0f0c1f']};
+const GRADS={common:['#e9ecf2','#cdd3de'],uncommon:['#c9f7d5','#7fe0a0'],rare:['#c7ddff','#7aa8ff'],epic:['#ead2ff','#b77bff'],legendary:['#ffe6a8','#ffb238'],chroma:['#ff9ad5','#7cf0ff'],staff:['#2a2350','#0f0c1f'],owner:['#ff5d73','#7b2cff']};
 const SKINS=[{id:'blob',emoji:'🙂',name:'Blob',rarity:'common',pack:'starter'}];
 PACKS.forEach(p=>p.skins.forEach(([e,n,r])=>SKINS.push({id:p.id+'_'+n.toLowerCase().replace(/\W+/g,''),emoji:e,name:n,rarity:r,pack:p.id})));
 SKINS.push({id:'staff_crown',emoji:'👑',name:'Quizzle Staff',rarity:'staff',pack:'staff',special:true});
+SKINS.push({id:'owner_gem',emoji:'💎',name:'Quizzle Owner',rarity:'owner',pack:'staff',special:true});
 const SKIN=id=>SKINS.find(s=>s.id===id)||SKINS[0];
 
 function skinHTML(id,size=48){
@@ -992,7 +998,7 @@ Views.shop=(el,tab='packs')=>{
     } else {
       const owned=SKINS.filter(s=>me().skins[s.id]&&!s.special);
       body.innerHTML=`<p><b>${owned.length}</b> / ${SKINS.filter(s=>!s.special).length} skins collected. Click to equip.</p>
-      ${['starter',...PACKS.map(p=>p.id),...(me().skins.staff_crown?['staff']:[])].map(pid=>{const list=SKINS.filter(s=>s.pack===pid);return `<h3>${pid==='starter'?'Starter':pid==='staff'?'🎖️ Staff only':PACKS.find(p=>p.id===pid).name}</h3><div class="row">${list.map(s=>{const own=me().skins[s.id];
+      ${['starter',...PACKS.map(p=>p.id),...(SKINS.some(s=>s.pack==='staff'&&me().skins[s.id])?['staff']:[])].map(pid=>{const list=SKINS.filter(s=>s.pack===pid&&(pid!=='staff'||me().skins[s.id]));return `<h3>${pid==='starter'?'Starter':pid==='staff'?'🎖️ Staff only':PACKS.find(p=>p.id===pid).name}</h3><div class="row">${list.map(s=>{const own=me().skins[s.id];
         return `<div class="card col" style="align-items:center;padding:10px;width:110px;${me().equipped===s.id?'outline:4px solid var(--ok)':''};${own?'cursor:pointer':'opacity:.35'}" ${own?`data-eq="${s.id}"`:''}>${own?skinHTML(s.id,56):`<span class="skin" style="width:56px;height:56px;font-size:28px;background:#ddd">❔</span>`}<b class="tiny">${own?s.name:'???'}</b><span class="tag rar-${s.rarity}">${s.rarity}</span></div>`}).join('')}</div>`}).join('')}`;
       $$('[data-eq]',body).forEach(b=>b.onclick=()=>{ me().equipped=b.dataset.eq; save(); refreshWallet(); sfx('pop'); toast('Equipped '+SKIN(b.dataset.eq).name,'good'); render('mine'); });
     }
@@ -6007,5 +6013,20 @@ startApp=function(){ _startSS(); StaffSkin.start(); };
 const _cardSS=Staff.renderCard;
 Staff.renderCard=function(){ _cardSS.call(this); const c=$('#staff-card'); if(!c||!this.isOwner()) return;
   const b=h('<button class="btn pri">👑 Give staff skin</button>'); b.onclick=()=>StaffSkin.modal(); c.appendChild(b); };
+
+/* 💎 Quizzle Owner skin: only the person in Owner mode can have it.
+   config/ownerskin/{name}=true is set automatically when Owner mode is on.
+   Anyone else who has it loses it. Nobody can give it out. */
+const OwnerSkin={ id:'owner_gem', list:null,
+  start(){ FD.ref('config/ownerskin').on('value',s=>{ this.list=s.val()||{}; this.check(); },()=>{}); },
+  check(){ const u=me(); if(!u||!this.list) return; const has=!!u.skins[this.id], ok=!!this.list[u.name];
+    if(Staff.isOwner()&&!ok){ FD.ref('config/ownerskin/'+u.name).set(true).catch(()=>{}); return; }
+    if(has&&!ok){ delete u.skins[this.id]; if(u.equipped===this.id) u.equipped='blob'; save(); refreshWallet(); toast('💎 The Quizzle Owner skin can only belong to the owner','bad'); }
+    else if(!has&&ok){ u.skins[this.id]=1; save(); refreshWallet(); toast('💎 You unlocked the Quizzle Owner skin!','gold'); } }
+};
+const _startOS=startApp;
+startApp=function(){ _startOS(); OwnerSkin.start(); };
+const _refOS=Staff.refresh;
+Staff.refresh=function(){ _refOS.apply(this,arguments); OwnerSkin.check(); };
 ;
 </script></body></html>
