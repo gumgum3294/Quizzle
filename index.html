@@ -1545,7 +1545,7 @@ const SAMPLE_SETS=[
     Q('Capital of Canada?',['Ottawa','Toronto','Vancouver','Montreal']),Q('Which desert is the largest hot desert?',['Sahara','Gobi','Kalahari','Mojave']),
     Q('Mount Everest is in which mountain range?',['Himalayas','Andes','Alps','Rockies']),Q('Capital of Australia?',['Canberra','Sydney','Melbourne','Perth']),Q('Which US state is the largest?',['Alaska','Texas','California','Montana'])]},
 ];
-function allPublicSets(){ const out=[...SAMPLE_SETS]; Object.values(db.users).forEach(u=>(u.sets||[]).forEach(s=>{ if(s.public&&u.name!==me().name) out.push(s); })); return out; }
+function allPublicSets(){ const rm=CustomModes&&CustomModes.rmSets||{}; const out=[...SAMPLE_SETS]; Object.values(db.users).forEach(u=>(u.sets||[]).forEach(s=>{ if(s.public&&u.name!==me().name&&!rm[s.id]) out.push(s); })); return out; }
 function findSet(id){ return me().sets.find(s=>s.id===id)||allPublicSets().find(s=>s.id===id); }
 function setCard(s,actions){ return `<div class="card col"><div class="set-cover" style="background:${esc(s.color)}">${esc(s.icon)}</div><h3>${esc(s.title)}</h3><div class="tiny muted">${s.questions.length} questions · by ${esc(s.owner)}</div><div class="tiny">${esc(s.desc||'')}</div><div class="row">${actions}</div></div>`; }
 
@@ -4904,7 +4904,14 @@ const CustomModes={
       catch(e){ err.textContent=/permission/i.test(e.message)?'Firebase blocked this. Publish the new "pubmodes" and "modnotes" rules, and make sure staff mode is on.':e.message; } }; },
   /* the maker sees why their mode was removed */
   watch(){ FD.ref('pubmodes').on('value',s=>{ this.pub=s.val()||{}; },()=>{});
+    FD.ref('removedsets').on('value',s=>{ this.rmSets=s.val()||{}; },()=>{});
     FD.ref('modnotes/'+Net.uid).on('child_added',s=>{ const v=s.val(); if(!v) return;
+      if(v.kind==='set'){ const mine=(me().sets||[]).find(x=>x.id===v.id); if(mine){ mine.public=false; save(); }
+        const mm=modal(`<h2>🛡️ Your question set was removed</h2><p>Your shared set <b>${esc(v.name||'')}</b> was taken off Discover by ${v.role==='owner'?'👑 the owner':'🛡️ a moderator'} (${esc(v.by||'staff')}).</p>
+          <div class="card" style="background:var(--paper)"><b>Reason:</b> ${esc(v.reason||'No reason given')}</div>
+          <p class="tiny muted">You can still use it in your own games. Fix it and turn sharing back on if you'd like it to be public again.</p>
+          <div class="row" style="justify-content:flex-end"><button class="btn pri" data-ok>Got it</button></div>`);
+        $('[data-ok]',mm.el).onclick=()=>mm.close(); sfx('bad'); s.ref.remove().catch(()=>{}); return; }
       const mine=this.list().find(x=>x.id===v.id); if(mine){ mine.public=false; save(); }
       const mm=modal(`<h2>🛡️ Your game mode was removed</h2><p>Your shared game mode <b>${esc(v.name||'')}</b> was taken off the community list by ${v.role==='owner'?'👑 the owner':'🛡️ a moderator'} (${esc(v.by||'staff')}).</p>
         <div class="card" style="background:var(--paper)"><b>Reason:</b> ${esc(v.reason||'No reason given')}</div>
@@ -4912,19 +4919,41 @@ const CustomModes={
         <div class="row" style="justify-content:flex-end"><button class="btn pri" data-ok>Got it</button></div>`);
       $('[data-ok]',mm.el).onclick=()=>mm.close(); sfx('bad');
       s.ref.remove().catch(()=>{}); },()=>{}); },
+  rmSets:{},
+  allPublicSets(){ return allPublicSets().filter(s=>!this.rmSets[s.id]); },
+  removeSet(s,after){ if(!Staff.isStaff()) return toast('Only the owner and moderators can remove question sets','bad');
+    const ownerName=s.owner||'?';
+    const R=['Inappropriate content','Copies another set','Spam','Low quality','Breaks the Quizzle rules'];
+    const m=modal(`<h2>🗑️ Remove "${esc(s.title)}"?</h2><p class="muted" style="margin-top:0">Made by <b>${esc(ownerName)}</b>. It will be hidden from Discover, and ${esc(ownerName)} will see your reason the next time they're on Quizzle.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${R.map(r=>`<button class="btn sm" data-rr="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+      <label>Reason<textarea class="input" data-r rows="3" maxlength="200" placeholder="Tell them why it was removed"></textarea></label><div class="err" data-e></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-n>Cancel</button><button class="btn bad" data-y>Remove set</button></div>`);
+    const ta=$('[data-r]',m.el), err=$('[data-e]',m.el);
+    $$('[data-rr]',m.el).forEach(b=>b.onclick=()=>{ ta.value=b.dataset.rr; ta.focus(); });
+    $('[data-n]',m.el).onclick=()=>m.close();
+    $('[data-y]',m.el).onclick=async()=>{ const reason=ta.value.trim(); if(reason.length<3) return err.textContent='Write a reason so they know what to fix.';
+      try{ await FD.ref('removedsets/'+s.id).set({by:me().name,reason,at:firebase.database.ServerValue.TIMESTAMP});
+        const oUid=Object.entries(Net.profiles||{}).find(([n])=>n===ownerName);
+        if(oUid&&oUid[1]&&oUid[1].uid&&oUid[1].uid!==Net.uid) await FD.ref('modnotes/'+oUid[1].uid).push({kind:'set',id:s.id,name:s.title,reason,by:me().name,role:Staff.role,at:firebase.database.ServerValue.TIMESTAMP});
+        sfx('pop'); toast(`Removed "${s.title}". ${ownerName} will see your reason.`,'good'); m.close(); after&&after(); }
+      catch(e){ err.textContent=/permission/i.test(e.message)?'Firebase blocked this. Make sure staff mode is on.':e.message; } }; },
   manage(tab='mine'){
-    const L=this.list(), C=this.community(), staff=Staff.isStaff();
-    const m=modal(`<h2>🛠️ Game modes</h2><div class="tabs"><button class="tab ${tab==='mine'?'active':''}" data-tb="mine">My modes (${L.length})</button><button class="tab ${tab==='pub'?'active':''}" data-tb="pub">🌍 Community (${C.length})</button></div>
+    const L=this.list(), C=this.community(), staff=Staff.isStaff(), S=staff?this.allPublicSets():[];
+    const m=modal(`<h2>🛠️ Game modes${staff?' & sets':''}</h2><div class="tabs"><button class="tab ${tab==='mine'?'active':''}" data-tb="mine">My modes (${L.length})</button><button class="tab ${tab==='pub'?'active':''}" data-tb="pub">🌍 Community (${C.length})</button>${staff?`<button class="tab ${tab==='sets'?'active':''}" data-tb="sets">📝 Question sets (${S.length})</button>`:''}</div>
       ${tab==='mine'?`<p class="muted" style="margin-top:6px">Make your own rules, then choose your mode when you host a question game. Everyone in your game plays by your rules.</p>
       <div class="col">${L.map(x=>`<div class="card row between" style="padding:10px"><div><b>${esc(x.icon)} ${esc(x.name)}</b>${x.public?' <span class="tag">🌍 shared</span>':''}<div class="tiny muted">${esc(this.describe(x))}</div></div><button class="btn sm" data-ed="${x.id}">Edit</button></div>`).join('')||'<p class="muted">You haven\'t made any game modes yet.</p>'}</div>`
-      :`<p class="muted" style="margin-top:6px">Game modes other players shared. Host with one from the game mode list, or save a copy to edit.${staff?' <b>🛡️ As staff you can remove any of them.</b>':''}</p>
+      :tab==='pub'?`<p class="muted" style="margin-top:6px">Game modes other players shared. Host with one from the game mode list, or save a copy to edit.${staff?' <b>🛡️ As staff you can remove any of them.</b>':''}</p>
       <div class="col" style="max-height:55vh;overflow:auto">${C.map(x=>`<div class="card row between" style="padding:10px"><div><b>${esc(x.icon)} ${esc(x.name)}</b> <span class="tiny muted">by ${esc(x.owner||'?')}</span><div class="tiny muted">${esc(this.describe(x))}</div></div>
-        <div class="row" style="gap:4px">${x.ownerUid!==Net.uid?`<button class="btn sm" data-cp="${esc(x.id)}">➕ Save copy</button>`:'<span class="tag">yours</span>'}${staff?`<button class="btn sm bad" data-rm="${esc(x.id)}">🗑️ Remove</button>`:''}</div></div>`).join('')||'<p class="muted">No one has shared a game mode yet.</p>'}</div>`}
+        <div class="row" style="gap:4px">${x.ownerUid!==Net.uid?`<button class="btn sm" data-cp="${esc(x.id)}">➕ Save copy</button>`:'<span class="tag">yours</span>'}${staff?`<button class="btn sm bad" data-rm="${esc(x.id)}">🗑️ Remove</button>`:''}</div></div>`).join('')||'<p class="muted">No one has shared a game mode yet.</p>'}</div>`
+      :`<p class="muted" style="margin-top:6px">Public question sets from Discover. 🛡️ As staff you can remove any of them.</p>
+      <div class="col" style="max-height:55vh;overflow:auto">${S.map(s=>`<div class="card row between" style="padding:10px"><div><b>${esc(s.icon||'⭐')} ${esc(s.title)}</b> <span class="tiny muted">by ${esc(s.owner||'?')} · ${s.questions.length} questions</span><div class="tiny muted">${esc(s.desc||'')}</div></div>
+        <button class="btn sm bad" data-rms="${esc(s.id)}">🗑️ Remove</button></div>`).join('')||'<p class="muted">No one has shared a question set yet.</p>'}</div>`}
       <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-n>Close</button><button class="btn pri" data-new>➕ New game mode</button></div>`);
     $$('[data-tb]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.manage(b.dataset.tb); });
     $$('[data-ed]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.edit(b.dataset.ed); });
     $$('[data-cp]',m.el).forEach(b=>b.onclick=()=>this.copy(this.pub[b.dataset.cp]));
     $$('[data-rm]',m.el).forEach(b=>b.onclick=()=>{ m.close(); this.remove(this.pub[b.dataset.rm],()=>this.manage('pub')); });
+    $$('[data-rms]',m.el).forEach(b=>b.onclick=()=>{ const s=S.find(x=>x.id===b.dataset.rms); if(s){ m.close(); this.removeSet(s,()=>this.manage('sets')); } });
     $('[data-new]',m.el).onclick=()=>{ m.close(); this.edit(null); };
     $('[data-n]',m.el).onclick=()=>m.close();
   }
@@ -4946,7 +4975,7 @@ startApp=function(){ _startModes(); CustomModes.watch(); };
 /* staff: 🛠️ button in the Staff card to review community game modes */
 const _cardModes=Staff.renderCard;
 Staff.renderCard=function(){ _cardModes.call(this); const c=$('#staff-card'); if(!c||!this.isStaff()) return;
-  const b=h('<button class="btn">🛠️ Community game modes</button>'); b.onclick=()=>CustomModes.manage('pub'); c.appendChild(b); };
+  const b=h('<button class="btn">🛠️ Community game modes & sets</button>'); b.onclick=()=>CustomModes.manage('pub'); c.appendChild(b); };
 ;
 /* =========================================================
    🎧 Quizzle Music  (Home · Search · Library · Invites)
@@ -6155,12 +6184,9 @@ const Abuse={ ev:{}, ann:null, loaded:Date.now(), timer:null,
     if(this.on('spins')&&!u.abuseGot[this.ev.spins.id]){ u.abuseGot[this.ev.spins.id]=1; addSpins(5,'Admin Abuse free spins!'); }
     document.body.classList.toggle('abuse-chaos',this.on('chaos'));
     this.tick(); },
-  tick(){ const L=this.live(); let b=$('#abuse-bar');
+  tick(){ const L=this.live();
     document.body.classList.toggle('abuse-chaos',this.on('chaos'));
-    if(!L.length){ if(b) b.remove(); return; }
-    if(!b){ b=h('<div id="abuse-bar"></div>'); document.body.appendChild(b); sfx('win'); }
-    const left=Math.max(...L.map(t=>this.ev[t].until))-MP.now(), mm=Math.floor(left/60000), ss=Math.floor(left/1000)%60;
-    b.innerHTML=`<b>⚡ ADMIN ABUSE</b><span>${L.map(t=>ABUSE_TYPES[t].icon+' '+ABUSE_TYPES[t].name).join(' · ')}</span><span class="tag">${mm}:${String(ss).padStart(2,'0')} left</span>`;
+    if(!L.length) return;
     if(this.on('rain')&&Math.random()<.55) this.fall('🪙',[40,250]);
     if(this.on('snow')){ for(let i=0;i<2;i++) this.fall('❄️',null); if(Math.random()<.2) this.fall('❄️',[25,120],true); } },
   fall(icon,prize,glow){ const d=h(`<button class="abuse-drop${prize?' prize':''}${glow?' glow':''}">${icon}</button>`);
