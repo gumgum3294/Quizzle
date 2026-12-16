@@ -686,8 +686,7 @@ body.abuse-chaos .card:nth-child(2n){animation-delay:-.8s}
 .abuse-card{background:linear-gradient(135deg,#ffe9a8,#ffd0e8);border-width:3px;display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
 
 /* legendary/chroma pull animation */
-#pk-flash{position:fixed;inset:0;z-index:999;pointer-events:none;opacity:0;background:#fff}
-.pk-flash-go{animation:pkFlash .6s ease-out forwards!important;opacity:1!important}
+.pk-flash-go{position:fixed;inset:0;z-index:9999;pointer-events:none;background:#fff;animation:pkFlash .5s ease-out forwards}
 @keyframes pkFlash{0%{opacity:1}100%{opacity:0}}
 .pull-reveal{animation:pullIn .5s cubic-bezier(.2,1.4,.4,1) both}
 .pull-big{animation:pullBig .7s cubic-bezier(.2,1.6,.4,1) both}
@@ -1044,25 +1043,25 @@ Views.shop=(el,tab='packs')=>{
     if(dup){ me().coins+=RARITY[s.rarity].sell; } else me().skins[id]=1;
     save(); refreshWallet(); upd();
     const big=['legendary','chroma'].includes(s.rarity), epic=s.rarity==='epic';
-    const m=modal(`<div class="col" style="align-items:center;text-align:center"><h2>Opening ${p.name}...</h2><div id="pk-anim" style="font-size:5em">${p.icon}</div><div id="pk-res" class="col hidden" style="align-items:center"></div>${big?'<div id="pk-flash"></div>':''}</div>`,{lock:true});
-    const a=$('#pk-anim',m.el); let n=0, speed=big?130:110, total=big?22:14;
-    const iv=setInterval(()=>{
-      a.textContent=pick(p.skins)[0]; a.style.transform=`rotate(${rnd(30)-15}deg) scale(${1+Math.random()*.3})`;
-      sfx(n>total-6&&big?'pop':'tick');
-      if(big&&n>total-8) a.style.filter=`hue-rotate(${n*40}deg) brightness(${1+n*.04})`;
-      if(big&&n===total-6){ speed=250; clearInterval(iv); slowFinish(); return; }
-      if(++n>total){ clearInterval(iv); a.remove(); show(); }
-    },speed);
-    function slowFinish(){ let k=total-6;
-      const iv2=setInterval(()=>{
-        a.textContent=pick(p.skins)[0]; a.style.transform=`scale(${1.2+k*.05}) rotate(${rnd(10)-5}deg)`;
-        a.style.filter=`hue-rotate(${k*60}deg) brightness(${1.2+k*.06})`; sfx('pop');
-        if(++k>total){ clearInterval(iv2); flash(); }
-      },300); }
-    function flash(){ const f=$('#pk-flash',m.el); if(f){ f.className='pk-flash-go'; setTimeout(()=>{ a.remove(); f.remove(); show(); },600); } else { a.remove(); show(); } }
+    const m=modal(`<div class="col" style="align-items:center;text-align:center"><h2>Opening ${p.name}...</h2><div id="pk-anim" style="font-size:5em;transition:transform .1s,filter .2s">${p.icon}</div><div id="pk-res" class="col hidden" style="align-items:center"></div></div>`,{lock:true});
+    const a=$('#pk-anim',m.el);
+    const steps=big?[...Array(16)].map((_,i)=>({d:110,i})).concat([...Array(6)].map((_,i)=>({d:280+i*40,i:16+i}))):[...Array(14)].map((_,i)=>({d:100,i}));
+    let si=0;
+    function tick(){
+      if(si>=steps.length){ if(big) flash(); else { a.remove(); show(); } return; }
+      const st=steps[si], k=si;
+      a.textContent=pick(p.skins)[0];
+      if(big&&k>=12){ a.style.transform=`scale(${1.2+(k-12)*.1}) rotate(${rnd(8)-4}deg)`;
+        a.style.filter=`hue-rotate(${k*50}deg) brightness(${1.1+(k-12)*.08})`; sfx('pop');
+      } else { a.style.transform=`rotate(${rnd(24)-12}deg) scale(${1+Math.random()*.25})`; a.style.filter='none'; sfx('tick'); }
+      si++; setTimeout(tick,st.d);
+    }
+    tick();
+    function flash(){ if(!big){ a.remove(); show(); return; }
+      const f=document.createElement('div'); f.className='pk-flash-go'; document.body.appendChild(f);
+      setTimeout(()=>{ a.remove(); f.remove(); show(); },500); }
     function show(){
-      if(big||epic) sfx('win');
-      else sfx('good');
+      if(big||epic) sfx('win'); else sfx('good');
       const r=$('#pk-res',m.el); r.classList.remove('hidden');
       const glow=big?`style="animation:${s.rarity==='chroma'?'hue 3s linear infinite,':''}pullGlow 1.5s ease-in-out infinite"`:'';
       r.innerHTML=`<div class="pull-reveal${big?' pull-big':''}" ${glow}>${skinHTML(id,big?160:130)}</div><h2 class="${big?'pull-title':''}">${s.name}</h2><span class="tag rar-${s.rarity}" style="font-size:1.1em">${s.rarity.toUpperCase()}</span>
@@ -2873,6 +2872,30 @@ partySetup=function(game,sub){
 };
 
 /* friends: real players only */
+window.viewProfile=function(name){
+  if(name===me().name) return go('profile');
+  const p=Net.profiles[name]; if(!p) return toast('That player hasn\'t been online yet','bad');
+  const isFriend=me().friends.includes(name), online=Net.isOnline(name);
+  const owned=(p.owned||'').split(',').filter(x=>x&&x!=='blob'&&SKINS.some(s=>s.id===x));
+  const title=typeof Staff!=='undefined'&&Staff.titles&&Staff.titles[name];
+  const role=typeof Staff!=='undefined'&&Staff.list&&Staff.list[name];
+  const roleTag=role==='owner'?'<span class="tag" style="background:#ffc83d;color:#1d1a2f">👑 Owner</span>':role==='mod'?'<span class="tag" style="background:#3ea0ff;color:#fff">🛡️ Moderator</span>':role==='tester'?'<span class="tag" style="background:#ff9500;color:#fff">🐞 Bug Tester</span>':'';
+  const m=modal(`<div class="col" style="align-items:center;text-align:center;max-width:460px;margin:0 auto">
+    ${skinHTML(p.skin||'blob',110)}<h1 style="margin:4px 0">${esc(name)}</h1>
+    ${title?'<div class="tag" style="font-size:.9em">'+esc(title)+'</div>':''}${roleTag}
+    <p class="muted" style="margin:4px 0">${esc(p.bio||'No bio yet.')}</p>
+    <span class="dot ${online?'on':''}" style="display:inline-block"></span> <span class="tiny">${online?'Online now':'Offline'}</span>
+    <div class="row center" style="margin:8px 0"><span class="tag">🏆 ${p.wins||0} wins</span><span class="tag">🎮 ${p.games||0} games</span><span class="tag">🎨 ${owned.length} skins</span></div>
+    ${owned.length?'<div class="row center" style="flex-wrap:wrap;gap:4px;max-height:120px;overflow:auto">'+owned.slice(0,30).map(id=>skinHTML(id,36)).join('')+(owned.length>30?'<span class="tiny muted">+'+( owned.length-30)+' more</span>':'')+'</div>':''}
+    <div class="row center" style="margin-top:12px;gap:6px">
+      ${isFriend?'<button class="btn sm ghost" data-rm>✕ Remove friend</button>':'<button class="btn sm pri" data-add>＋ Add friend</button>'}
+      <button class="btn sm" data-dm>💬 Message</button>
+      <button class="btn" data-x>Close</button></div></div>`);
+  const xa=$('[data-add]',m.el); if(xa) xa.onclick=()=>{ me().friends.push(name); save(); toast(name+' added!','good'); m.close(); };
+  const xr=$('[data-rm]',m.el); if(xr) xr.onclick=async()=>{ if(!(await confirmBox('Remove '+name+' from friends?','Remove'))) return; me().friends=me().friends.filter(f=>f!==name); save(); toast('Removed','good'); m.close(); };
+  const xd=$('[data-dm]',m.el); if(xd) xd.onclick=()=>{ m.close(); openDM(name); };
+  $('[data-x]',m.el).onclick=()=>m.close();
+};
 Views.friends=(el)=>{
   const u=me(); u.friends=u.friends.filter(f=>!BOT_NAMES.includes(f)); save();
   const permBanned=n=>{ const s=typeof Staff!=='undefined'&&Staff.sanctions&&Staff.sanctions[n]; return !!(s&&s.bannedUntil===-1); };
@@ -2880,9 +2903,9 @@ Views.friends=(el)=>{
   const skinOf=n=>(Net.profiles[n]&&Net.profiles[n].skin)||'blob';
   const sugg=shuffle(real().filter(n=>!u.friends.includes(n))).sort((a,b)=>Net.isOnline(b)-Net.isOnline(a)).slice(0,8);
   el.innerHTML=`<h1>👥 Friends</h1><div class="game-wrap"><div class="col"><div class="card"><h3>Add a friend</h3><div class="row"><input class="input grow" id="fr-in" placeholder="Enter their username" maxlength="16"><button class="btn pri" id="fr-add">Add</button></div><div class="err" id="fr-err"></div></div>
-      <div class="card"><h3>My friends (${u.friends.length})</h3>${u.friends.length?u.friends.map(f=>`<div class="row" style="padding:6px 0;border-bottom:2px dashed color-mix(in srgb,var(--ink) 15%,transparent)"><span class="dot ${Net.isOnline(f)?'on':''}"></span>${skinHTML(skinOf(f),40)}<b class="grow">${esc(f)}</b><span class="tiny muted">${Net.isOnline(f)?'Online':'Offline'}</span>
+      <div class="card"><h3>My friends (${u.friends.length})</h3>${u.friends.length?u.friends.map(f=>`<div class="row" style="padding:6px 0;border-bottom:2px dashed color-mix(in srgb,var(--ink) 15%,transparent)"><span class="dot ${Net.isOnline(f)?'on':''}"></span>${skinHTML(skinOf(f),40)}<b class="grow" data-vp="${esc(f)}" style="cursor:pointer">${esc(f)}</b><span class="tiny muted">${Net.isOnline(f)?'Online':'Offline'}</span>
         <button class="btn sm" data-dm="${esc(f)}">💬 Message</button><button class="btn sm ghost" data-rm="${esc(f)}">✕</button></div>`).join(''):'<p class="muted">No friends yet. Add someone by their username.</p>'}</div></div>
-    <div class="side card"><h3>Players on Quizzle</h3>${sugg.length?sugg.map(s=>`<div class="row" style="padding:4px 0"><span class="dot ${Net.isOnline(s)?'on':''}"></span>${skinHTML(skinOf(s),32)}<b class="grow">${esc(s)}</b><button class="btn sm" data-sg="${esc(s)}">＋ Add</button></div>`).join(''):'<p class="muted tiny">No other players yet. Share your link with friends!</p>'}</div></div>`;
+    <div class="side card"><h3>Players on Quizzle</h3>${sugg.length?sugg.map(s=>`<div class="row" style="padding:4px 0"><span class="dot ${Net.isOnline(s)?'on':''}"></span>${skinHTML(skinOf(s),32)}<b class="grow" data-vp="${esc(s)}" style="cursor:pointer">${esc(s)}</b><button class="btn sm" data-sg="${esc(s)}">＋ Add</button></div>`).join(''):'<p class="muted tiny">No other players yet. Share your link with friends!</p>'}</div></div>`;
   const add=n=>{ const err=$('#fr-err',el); n=n.trim(); if(!n) return;
     const name=real().find(k=>k.toLowerCase()===n.toLowerCase()); if(n.toLowerCase()===u.name.toLowerCase()) return err.textContent='You can\'t add yourself!';
     if(!name) return err.textContent='No player with that username.'; if(u.friends.includes(name)) return err.textContent='Already friends.';
@@ -2891,6 +2914,7 @@ Views.friends=(el)=>{
   $$('[data-sg]',el).forEach(b=>b.onclick=()=>add(b.dataset.sg));
   $$('[data-rm]',el).forEach(b=>b.onclick=async()=>{ if(!(await confirmBox('Remove '+b.dataset.rm+' from friends?','Remove'))) return; u.friends=u.friends.filter(f=>f!==b.dataset.rm); save(); go('friends'); });
   $$('[data-dm]',el).forEach(b=>b.onclick=()=>openDM(b.dataset.dm));
+  $$('[data-vp]',el).forEach(b=>b.onclick=()=>viewProfile(b.dataset.vp));
 };
 ;
 /* ============ LIVE MULTIPLAYER: rooms, lobbies, invites, shared game state ============ */
