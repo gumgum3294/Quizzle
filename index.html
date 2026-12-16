@@ -6333,22 +6333,23 @@ const SBoard={
   ctx(){ if(!this.actx||this.actx.state==='closed') this.actx=new (window.AudioContext||window.webkitAudioContext)();
     if(this.actx.state==='suspended') this.actx.resume(); return this.actx; },
   synth(id){
-    const c=this.ctx(), t=c.currentTime;
-    const osc=(f,dur,type='sine',gain=.3)=>{ const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); o.connect(g); g.connect(this.dest||c.destination); o.start(t); o.stop(t+dur); };
-    const noise=(dur,gain=.15)=>{ const buf=c.createBuffer(1,c.sampleRate*dur,c.sampleRate), d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1); const s=c.createBufferSource(), g=c.createGain(); s.buffer=buf; g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); s.connect(g); g.connect(this.dest||c.destination); s.start(t); s.stop(t+dur); };
+    const c=this.ctx(), D=this.dest||c.destination;
+    const osc=(f,dur,type,gain,delay)=>{ type=type||'sine'; gain=gain||.3; delay=delay||0; const t=c.currentTime+delay; const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); o.connect(g); g.connect(D); o.start(t); o.stop(t+dur); };
+    const noise=(dur,gain,delay)=>{ gain=gain||.15; delay=delay||0; const t=c.currentTime+delay; const buf=c.createBuffer(1,Math.max(1,c.sampleRate*dur),c.sampleRate), d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1); const s=c.createBufferSource(), g=c.createGain(); s.buffer=buf; g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); s.connect(g); g.connect(D); s.start(t); s.stop(t+dur); };
+    const sweep=(f1,f2,dur,type,gain,delay)=>{ type=type||'sine'; gain=gain||.25; delay=delay||0; const t=c.currentTime+delay; const o=c.createOscillator(),g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f1,t); o.frequency.linearRampToValueAtTime(f2,t+dur*.8); g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.01,t+dur); o.connect(g); g.connect(D); o.start(t); o.stop(t+dur); };
     switch(id){
-      case 'air_horn': [0,.15,.3,.45].forEach(d=>{ const o=c.createOscillator(),g=c.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(400,t+d); o.frequency.linearRampToValueAtTime(500,t+d+.12); g.gain.setValueAtTime(.25,t+d); g.gain.exponentialRampToValueAtTime(.01,t+d+.14); o.connect(g); g.connect(this.dest||c.destination); o.start(t+d); o.stop(t+d+.15); }); break;
-      case 'drum_roll': for(let i=0;i<30;i++) noise(.06,.08+i*.005); break;
-      case 'rimshot': noise(.08,.3); setTimeout(()=>{ noise(.05,.25); osc(200,.15,'triangle',.2); },120); break;
-      case 'sad_trombone': [300,280,260,200].forEach((f,i)=>osc(f,.35,'sawtooth',.2)); break;
-      case 'cricket': for(let i=0;i<6;i++){ osc(4500,.04,'square',.08); osc(4800,.04,'square',.06); } break;
-      case 'applause': noise(.8,.2); noise(1,.15); noise(1.2,.1); break;
-      case 'fart': osc(120,.4,'sawtooth',.35); osc(80,.5,'sawtooth',.2); break;
-      case 'oof': osc(300,.1,'sine',.3); setTimeout(()=>osc(180,.25,'sine',.25),100); break;
-      case 'vine_boom': osc(80,.5,'sine',.4); osc(60,.6,'sine',.3); noise(.15,.2); break;
-      case 'bruh': osc(180,.12,'square',.2); setTimeout(()=>osc(140,.2,'square',.18),130); setTimeout(()=>osc(100,.3,'square',.15),280); break;
-      case 'wow': { const o=c.createOscillator(),g=c.createGain(); o.type='sine'; o.frequency.setValueAtTime(300,t); o.frequency.linearRampToValueAtTime(600,t+.2); o.frequency.linearRampToValueAtTime(300,t+.5); g.gain.setValueAtTime(.25,t); g.gain.exponentialRampToValueAtTime(.01,t+.6); o.connect(g); g.connect(this.dest||c.destination); o.start(t); o.stop(t+.6); break; }
-      case 'dun_dun': osc(220,.3,'square',.25); setTimeout(()=>osc(220,.3,'square',.25),350); setTimeout(()=>osc(165,.5,'square',.3),750); break;
+      case 'air_horn': [0,.15,.3,.45].forEach(d=>sweep(400,520,.14,'sawtooth',.3,d)); break;
+      case 'drum_roll': for(let i=0;i<30;i++) noise(.06,.08+i*.006,i*.03); break;
+      case 'rimshot': noise(.08,.3,0); noise(.05,.25,.12); osc(200,.15,'triangle',.2,.12); break;
+      case 'sad_trombone': [300,280,260,200].forEach((f,i)=>osc(f,.4,'sawtooth',.2,i*.38)); break;
+      case 'cricket': for(let i=0;i<6;i++){ osc(4500,.04,'square',.08,i*.12); osc(4800,.04,'square',.06,i*.12+.05); } break;
+      case 'applause': for(let i=0;i<20;i++) noise(.12,.1+Math.random()*.1,i*.06); break;
+      case 'fart': osc(120,.4,'sawtooth',.35,0); osc(80,.5,'sawtooth',.2,.05); break;
+      case 'oof': osc(300,.1,'sine',.3,0); osc(180,.25,'sine',.25,.1); break;
+      case 'vine_boom': osc(80,.5,'sine',.4,0); osc(60,.6,'sine',.3,.02); noise(.15,.2,0); break;
+      case 'bruh': osc(180,.12,'square',.2,0); osc(140,.2,'square',.18,.13); osc(100,.3,'square',.15,.28); break;
+      case 'wow': sweep(300,600,.2,'sine',.25,0); sweep(600,300,.3,'sine',.2,.2); break;
+      case 'dun_dun': osc(220,.3,'square',.25,0); osc(220,.3,'square',.25,.35); osc(165,.5,'square',.3,.75); break;
       default: osc(440,.2); break;
     }
   },
