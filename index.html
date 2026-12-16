@@ -684,6 +684,26 @@ body.abuse-chaos .card:nth-child(2n){animation-delay:-.8s}
 @keyframes abuseHue{to{filter:hue-rotate(360deg)}}
 @keyframes abuseWobble{0%,100%{transform:rotate(-.6deg)}50%{transform:rotate(.6deg) scale(1.01)}}
 .abuse-card{background:linear-gradient(135deg,#ffe9a8,#ffd0e8);border-width:3px;display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+
+/* legendary/chroma pull animation */
+#pk-flash{position:fixed;inset:0;z-index:999;pointer-events:none;opacity:0;background:#fff}
+.pk-flash-go{animation:pkFlash .6s ease-out forwards!important;opacity:1!important}
+@keyframes pkFlash{0%{opacity:1}100%{opacity:0}}
+.pull-reveal{animation:pullIn .5s cubic-bezier(.2,1.4,.4,1) both}
+.pull-big{animation:pullBig .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pullIn{from{transform:scale(0) rotate(-20deg);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes pullBig{0%{transform:scale(0) rotate(-30deg);opacity:0}60%{transform:scale(1.3) rotate(5deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes pullGlow{0%,100%{filter:drop-shadow(0 0 12px rgba(255,200,60,.6))}50%{filter:drop-shadow(0 0 28px rgba(255,200,60,1))}}
+.pull-title{animation:pullTitle .4s .2s both;font-size:1.6em;margin:4px 0 0}
+@keyframes pullTitle{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+.pull-stars{font-size:1.5em;letter-spacing:8px;color:#ffc83d;text-shadow:0 0 10px #ffc83d;animation:pullStars 1.2s ease-in-out infinite alternate}
+@keyframes pullStars{from{transform:scale(.9);opacity:.7}to{transform:scale(1.1);opacity:1}}
+
+/* soundboard */
+.sb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:6px}
+.sb-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:1.6em;min-height:70px}
+.sb-btn .tiny{font-size:.45em}
+.sb-custom{position:relative}.sb-rm{position:absolute;top:-4px;right:-4px;font-size:.6em;padding:2px 5px;border-radius:50%}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -981,8 +1001,9 @@ function skinHTML(id,size=48){
   return `<span class="skin r-${s.rarity}" title="${esc(s.name)}" style="width:${size}px;height:${size}px;font-size:${size*0.58}px;background:linear-gradient(135deg,${g[0]},${g[1]});border-width:${size<34?2:3}px">${s.emoji}</span>`;
 }
 function rollPack(p){
-  const tot=p.skins.reduce((a,s)=>a+RARITY[s[2]].w,0); let r=Math.random()*tot;
-  for(const s of p.skins){ r-=RARITY[s[2]].w; if(r<=0) return p.id+'_'+s[1].toLowerCase().replace(/\W+/g,''); }
+  const tiers={}; p.skins.forEach(s=>{ (tiers[s[2]]=tiers[s[2]]||[]).push(s); });
+  const tot=Object.keys(tiers).reduce((a,r)=>a+RARITY[r].w,0); let r=Math.random()*tot;
+  for(const rar of Object.keys(tiers)){ r-=RARITY[rar].w; if(r<=0){ const s=pick(tiers[rar]); return p.id+'_'+s[1].toLowerCase().replace(/\W+/g,''); } }
   return p.id+'_'+p.skins[0][1].toLowerCase().replace(/\W+/g,'');
 }
 function directPrice(s){ return {common:120,uncommon:300,rare:800,epic:2000,legendary:6000,chroma:20000}[s.rarity]; }
@@ -1022,12 +1043,32 @@ Views.shop=(el,tab='packs')=>{
     const id=rollPack(p), s=SKIN(id), dup=!!me().skins[id];
     if(dup){ me().coins+=RARITY[s.rarity].sell; } else me().skins[id]=1;
     save(); refreshWallet(); upd();
-    const m=modal(`<div class="col" style="align-items:center;text-align:center"><h2>Opening ${p.name}...</h2><div id="pk-anim" style="font-size:5em">${p.icon}</div><div id="pk-res" class="col hidden" style="align-items:center"></div></div>`,{lock:true});
-    const a=$('#pk-anim',m.el); let n=0; const iv=setInterval(()=>{ a.textContent=pick(p.skins)[0]; a.style.transform=`rotate(${rnd(30)-15}deg) scale(${1+Math.random()*.3})`; sfx('tick'); if(++n>14){ clearInterval(iv); a.remove(); show(); } },110);
-    function show(){ sfx(['legendary','chroma','epic'].includes(s.rarity)?'win':'good');
+    const big=['legendary','chroma'].includes(s.rarity), epic=s.rarity==='epic';
+    const m=modal(`<div class="col" style="align-items:center;text-align:center"><h2>Opening ${p.name}...</h2><div id="pk-anim" style="font-size:5em">${p.icon}</div><div id="pk-res" class="col hidden" style="align-items:center"></div>${big?'<div id="pk-flash"></div>':''}</div>`,{lock:true});
+    const a=$('#pk-anim',m.el); let n=0, speed=big?130:110, total=big?22:14;
+    const iv=setInterval(()=>{
+      a.textContent=pick(p.skins)[0]; a.style.transform=`rotate(${rnd(30)-15}deg) scale(${1+Math.random()*.3})`;
+      sfx(n>total-6&&big?'pop':'tick');
+      if(big&&n>total-8) a.style.filter=`hue-rotate(${n*40}deg) brightness(${1+n*.04})`;
+      if(big&&n===total-6){ speed=250; clearInterval(iv); slowFinish(); return; }
+      if(++n>total){ clearInterval(iv); a.remove(); show(); }
+    },speed);
+    function slowFinish(){ let k=total-6;
+      const iv2=setInterval(()=>{
+        a.textContent=pick(p.skins)[0]; a.style.transform=`scale(${1.2+k*.05}) rotate(${rnd(10)-5}deg)`;
+        a.style.filter=`hue-rotate(${k*60}deg) brightness(${1.2+k*.06})`; sfx('pop');
+        if(++k>total){ clearInterval(iv2); flash(); }
+      },300); }
+    function flash(){ const f=$('#pk-flash',m.el); if(f){ f.className='pk-flash-go'; setTimeout(()=>{ a.remove(); f.remove(); show(); },600); } else { a.remove(); show(); } }
+    function show(){
+      if(big||epic) sfx('win');
+      else sfx('good');
       const r=$('#pk-res',m.el); r.classList.remove('hidden');
-      r.innerHTML=`${skinHTML(id,130)}<h2>${s.name}</h2><span class="tag rar-${s.rarity}" style="font-size:1em">${s.rarity}</span>${dup?`<p>Duplicate! Sold for 🪙 ${RARITY[s.rarity].sell}</p>`:'<p>New skin unlocked!</p>'}
-      <div class="row center"><button class="btn" data-x>Close</button>${dup?'':'<button class="btn ok" data-e>Equip</button>'}<button class="btn sec" data-a>Open another</button></div>`;
+      const glow=big?`style="animation:${s.rarity==='chroma'?'hue 3s linear infinite,':''}pullGlow 1.5s ease-in-out infinite"`:'';
+      r.innerHTML=`<div class="pull-reveal${big?' pull-big':''}" ${glow}>${skinHTML(id,big?160:130)}</div><h2 class="${big?'pull-title':''}">${s.name}</h2><span class="tag rar-${s.rarity}" style="font-size:1.1em">${s.rarity.toUpperCase()}</span>
+        ${big?`<div class="pull-stars">${'✦'.repeat(s.rarity==='chroma'?5:3)}</div>`:''}
+        ${dup?`<p>Duplicate! Sold for 🪙 ${RARITY[s.rarity].sell}</p>`:'<p>New skin unlocked!</p>'}
+        <div class="row center"><button class="btn" data-x>Close</button>${dup?'':'<button class="btn ok" data-e>Equip</button>'}<button class="btn sec" data-a>Open another</button></div>`;
       $('[data-x]',r).onclick=()=>{m.close();render(tab);}; $('[data-a]',r).onclick=()=>{m.close();openPack(p);};
       const e=$('[data-e]',r); if(e) e.onclick=()=>{ me().equipped=id; save(); refreshWallet(); m.close(); render(tab); };
     }
@@ -6251,9 +6292,10 @@ const _addCoinsAb=addCoins;
 addCoins=function(n,why){ if(n>0&&Abuse.on('double')) n*=2; return _addCoinsAb(n,why); };
 const _rollAb=rollPack;
 rollPack=function(p){ if(!Abuse.on('luck')) return _rollAb(p);
-  const W=s=>RARITY[s[2]].w*(['rare','epic','legendary','chroma'].includes(s[2])?3:1);
-  const tot=p.skins.reduce((a,s)=>a+W(s),0); let r=Math.random()*tot;
-  for(const s of p.skins){ r-=W(s); if(r<=0) return p.id+'_'+s[1].toLowerCase().replace(/\W+/g,''); }
+  const tiers={}; p.skins.forEach(s=>{ (tiers[s[2]]=tiers[s[2]]||[]).push(s); });
+  const W=r=>RARITY[r].w*(['rare','epic','legendary','chroma'].includes(r)?3:1);
+  const tot=Object.keys(tiers).reduce((a,r)=>a+W(r),0); let r=Math.random()*tot;
+  for(const rar of Object.keys(tiers)){ r-=W(rar); if(r<=0){ const s=pick(tiers[rar]); return p.id+'_'+s[1].toLowerCase().replace(/\W+/g,''); } }
   return _rollAb(p); };
 const _startAb=startApp;
 startApp=function(){ _startAb(); Abuse.start(); };
@@ -6263,5 +6305,110 @@ const _cardAb=Staff.renderCard;
 Staff.renderCard=function(){ _cardAb.call(this); const c=$('#staff-card'); if(!c||!this.isOwner()) return;
   const a=h('<button class="btn pri">📣 Send announcement</button>'); a.onclick=()=>Abuse.annModal(); c.appendChild(a);
   const b=h('<button class="btn pri">⚡ Admin Abuse</button>'); b.onclick=()=>Abuse.panel(); c.appendChild(b); };
+;
+/* =========================================================
+   🔊 Soundboard for voice calls and group chats
+   Built-in sounds + custom uploads stored in localStorage.
+   When in a voice call, sounds play for everyone through
+   a shared audio stream mixed into WebRTC.
+   ========================================================= */
+const SBoard={
+  BUILT_IN:[
+    {id:'air_horn',name:'Air Horn',emoji:'📯'},
+    {id:'drum_roll',name:'Drum Roll',emoji:'🥁'},
+    {id:'rimshot',name:'Rimshot',emoji:'🪘'},
+    {id:'sad_trombone',name:'Sad Trombone',emoji:'🎺'},
+    {id:'cricket',name:'Crickets',emoji:'🦗'},
+    {id:'applause',name:'Applause',emoji:'👏'},
+    {id:'fart',name:'Fart',emoji:'💨'},
+    {id:'oof',name:'Oof',emoji:'😩'},
+    {id:'vine_boom',name:'Vine Boom',emoji:'💥'},
+    {id:'bruh',name:'Bruh',emoji:'🗿'},
+    {id:'wow',name:'Wow',emoji:'😮'},
+    {id:'dun_dun',name:'Dun Dun Dun',emoji:'🎵'}
+  ],
+  custom:[], actx:null, dest:null,
+  init(){ try{ this.custom=JSON.parse(localStorage.getItem('qz_sb_custom')||'[]'); }catch(e){ this.custom=[]; } },
+  saveCustom(){ localStorage.setItem('qz_sb_custom',JSON.stringify(this.custom)); },
+  ctx(){ if(!this.actx||this.actx.state==='closed') this.actx=new (window.AudioContext||window.webkitAudioContext)();
+    if(this.actx.state==='suspended') this.actx.resume(); return this.actx; },
+  synth(id){
+    const c=this.ctx(), t=c.currentTime;
+    const osc=(f,dur,type='sine',gain=.3)=>{ const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); o.connect(g); g.connect(this.dest||c.destination); o.start(t); o.stop(t+dur); };
+    const noise=(dur,gain=.15)=>{ const buf=c.createBuffer(1,c.sampleRate*dur,c.sampleRate), d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1); const s=c.createBufferSource(), g=c.createGain(); s.buffer=buf; g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); s.connect(g); g.connect(this.dest||c.destination); s.start(t); s.stop(t+dur); };
+    switch(id){
+      case 'air_horn': [0,.15,.3,.45].forEach(d=>{ const o=c.createOscillator(),g=c.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(400,t+d); o.frequency.linearRampToValueAtTime(500,t+d+.12); g.gain.setValueAtTime(.25,t+d); g.gain.exponentialRampToValueAtTime(.01,t+d+.14); o.connect(g); g.connect(this.dest||c.destination); o.start(t+d); o.stop(t+d+.15); }); break;
+      case 'drum_roll': for(let i=0;i<30;i++) noise(.06,.08+i*.005); break;
+      case 'rimshot': noise(.08,.3); setTimeout(()=>{ noise(.05,.25); osc(200,.15,'triangle',.2); },120); break;
+      case 'sad_trombone': [300,280,260,200].forEach((f,i)=>osc(f,.35,'sawtooth',.2)); break;
+      case 'cricket': for(let i=0;i<6;i++){ osc(4500,.04,'square',.08); osc(4800,.04,'square',.06); } break;
+      case 'applause': noise(.8,.2); noise(1,.15); noise(1.2,.1); break;
+      case 'fart': osc(120,.4,'sawtooth',.35); osc(80,.5,'sawtooth',.2); break;
+      case 'oof': osc(300,.1,'sine',.3); setTimeout(()=>osc(180,.25,'sine',.25),100); break;
+      case 'vine_boom': osc(80,.5,'sine',.4); osc(60,.6,'sine',.3); noise(.15,.2); break;
+      case 'bruh': osc(180,.12,'square',.2); setTimeout(()=>osc(140,.2,'square',.18),130); setTimeout(()=>osc(100,.3,'square',.15),280); break;
+      case 'wow': { const o=c.createOscillator(),g=c.createGain(); o.type='sine'; o.frequency.setValueAtTime(300,t); o.frequency.linearRampToValueAtTime(600,t+.2); o.frequency.linearRampToValueAtTime(300,t+.5); g.gain.setValueAtTime(.25,t); g.gain.exponentialRampToValueAtTime(.01,t+.6); o.connect(g); g.connect(this.dest||c.destination); o.start(t); o.stop(t+.6); break; }
+      case 'dun_dun': osc(220,.3,'square',.25); setTimeout(()=>osc(220,.3,'square',.25),350); setTimeout(()=>osc(165,.5,'square',.3),750); break;
+      default: osc(440,.2); break;
+    }
+  },
+  playCustom(idx){
+    const s=this.custom[idx]; if(!s||!s.data) return;
+    const c=this.ctx(); fetch(s.data).then(r=>r.arrayBuffer()).then(buf=>c.decodeAudioData(buf)).then(ab=>{
+      const src=c.createBufferSource(), g=c.createGain(); src.buffer=ab; g.gain.value=.5; src.connect(g); g.connect(this.dest||c.destination); src.start(); }).catch(()=>toast('Couldn\'t play that sound','bad'));
+  },
+  play(id,idx){
+    if(Voice.room&&Voice.stream&&!this.dest){
+      const c=this.ctx(); this.dest=c.createMediaStreamDestination();
+      const micSrc=c.createMediaStreamSource(Voice.stream);
+      micSrc.connect(this.dest);
+      const mixed=this.dest.stream;
+      Object.values(Voice.peers).forEach(P=>{ if(P.asender){ const t=mixed.getAudioTracks()[0]; if(t) P.asender.replaceTrack(t).catch(()=>{}); } });
+    }
+    if(typeof idx==='number') this.playCustom(idx);
+    else this.synth(id);
+    if(Voice.room) FD.ref('voice/'+Voice.room+'/sb').push({id:id||'',idx:typeof idx==='number'?idx:-1,by:me().name,at:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});
+  },
+  upload(){ const inp=h('<input type="file" accept="audio/*">');
+    inp.onchange=()=>{ const f=inp.files[0]; if(!f) return;
+      if(f.size>512000) return toast('File too big. Max 500 KB.','bad');
+      if(this.custom.length>=20) return toast('You can have up to 20 custom sounds. Remove one first.','bad');
+      const reader=new FileReader(); reader.onload=()=>{
+        const name=f.name.replace(/\.[^.]+$/,'').slice(0,24);
+        this.custom.push({name,data:reader.result}); this.saveCustom(); toast('Added "'+name+'" to your soundboard','good');
+      }; reader.readAsDataURL(f); }; inp.click(); },
+  remove(idx){ this.custom.splice(idx,1); this.saveCustom(); },
+  panel(){
+    const m=modal(`<h2>🔊 Soundboard</h2><p class="muted" style="margin-top:0">${Voice.room?'Sounds play for everyone in the call.':'Join a voice call to share sounds with others.'}</p>
+      <div class="sb-grid" data-b></div>
+      <h3 style="margin:12px 0 6px">🎵 My sounds <span class="muted tiny">(${this.custom.length}/20)</span></h3>
+      <div class="sb-grid" data-c></div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-up>⬆️ Upload sound</button><button class="btn" data-n>Close</button></div>`);
+    const draw=()=>{
+      $('[data-b]',m.el).innerHTML=this.BUILT_IN.map(s=>`<button class="btn sb-btn" data-s="${s.id}" title="${esc(s.name)}">${s.emoji}<span class="tiny">${esc(s.name)}</span></button>`).join('');
+      $('[data-c]',m.el).innerHTML=this.custom.length?this.custom.map((s,i)=>`<div class="sb-custom"><button class="btn sb-btn" data-ci="${i}" title="${esc(s.name)}">🎵<span class="tiny">${esc(s.name)}</span></button><button class="btn sm bad sb-rm" data-ri="${i}" title="Remove">✖</button></div>`).join('')
+        :'<p class="muted tiny">No custom sounds yet. Upload .mp3, .wav or .ogg files (max 500 KB each).</p>';
+      $$('[data-s]',m.el).forEach(b=>b.onclick=()=>this.play(b.dataset.s));
+      $$('[data-ci]',m.el).forEach(b=>b.onclick=()=>this.play(null,+b.dataset.ci));
+      $$('[data-ri]',m.el).forEach(b=>b.onclick=()=>{ this.remove(+b.dataset.ri); draw(); }); };
+    draw();
+    $('[data-up]',m.el).onclick=()=>{ this.upload(); setTimeout(draw,500); };
+    $('[data-n]',m.el).onclick=()=>m.close();
+  }
+};
+SBoard.init();
+/* add soundboard button to voice bar */
+const _vbar=Voice.bar;
+Voice.bar=function(){ _vbar.call(this); const b=$('#voice-bar'); if(!b) return;
+  const sb=h('<button class="btn sm" data-sb title="Soundboard">🔊</button>');
+  sb.onclick=()=>SBoard.panel(); b.insertBefore(sb,$('[data-vl]',b)); };
+/* listen for other people's sounds in a call */
+const _vjoin=Voice.join;
+Voice.join=function(){ const r=_vjoin.apply(this,arguments);
+  if(this.sbRef) this.sbRef.off(); this.sbRef=FD.ref('voice/'+this.room+'/sb');
+  this.sbRef.on('child_added',s=>{ const v=s.val(); if(!v||v.by===me().name||(v.at&&v.at<Date.now()-5000)) return;
+    if(v.id) SBoard.synth(v.id); s.ref.remove().catch(()=>{}); },()=>{}); return r; };
+const _vleave=Voice.leave;
+Voice.leave=function(){ if(this.sbRef){ this.sbRef.off(); this.sbRef=null; } SBoard.dest=null; return _vleave.apply(this,arguments); };
 ;
 </script></body></html>
