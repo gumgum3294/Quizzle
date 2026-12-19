@@ -720,8 +720,8 @@ body.abuse-chaos .card:nth-child(2n){animation-delay:-.8s}
 .abuse-card{background:linear-gradient(135deg,#ffe9a8,#ffd0e8);border-width:3px;display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
 
 /* legendary/chroma pull animation */
-.pk-flash-go{position:fixed;inset:0;z-index:9999;pointer-events:none;background:#fff;animation:pkFlash .5s ease-out forwards}
-@keyframes pkFlash{0%{opacity:1}100%{opacity:0}}
+.pk-flash-go{position:fixed;inset:0;z-index:9999;pointer-events:none;background:#fff;animation:pkFlash 1.3s ease-out forwards}
+@keyframes pkFlash{0%{opacity:1}40%{opacity:1}100%{opacity:0}}
 .pull-reveal{animation:pullIn .5s cubic-bezier(.2,1.4,.4,1) both}
 .pull-big{animation:pullBig .7s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes pullIn{from{transform:scale(0) rotate(-20deg);opacity:0}to{transform:scale(1);opacity:1}}
@@ -1098,7 +1098,7 @@ Views.shop=(el,tab='packs')=>{
     tick();
     function flash(){ if(!big){ a.remove(); show(); return; }
       const f=document.createElement('div'); f.className='pk-flash-go'; document.body.appendChild(f);
-      setTimeout(()=>{ a.remove(); f.remove(); show(); },500); }
+      setTimeout(()=>{ a.remove(); show(); },500); setTimeout(()=>f.remove(),1300); }
     function show(){
       if(big||epic) sfx('win'); else sfx('good');
       const r=$('#pk-res',m.el); r.classList.remove('hidden');
