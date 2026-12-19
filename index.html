@@ -741,6 +741,7 @@ body.abuse-chaos .card:nth-child(2n){animation-delay:-.8s}
 /* 🏫 Schools */
 .school-code{font-family:ui-monospace,Menlo,monospace;font-size:1.6em;font-weight:900;letter-spacing:4px;padding:4px 12px;border:var(--line);border-radius:12px;background:var(--paper)}
 .school-bar{align-items:center;margin-bottom:12px;padding:10px 14px}
+.school-off{display:none!important}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -6518,26 +6519,76 @@ Staff.renderCard=function(){ _cardSB.call(this); var c=$('#staff-card'); if(!c) 
    schoolmsgs/{sid}/{mid}   chat messages
    myschool/{uid}           {sid,role:'student'|'teacher'}
    ========================================================= */
-const School={ my:null, info:null, code:'', members:{}, offs:[],
+const School={ my:null, info:null, code:'', members:{}, mutes:{}, offs:[],
+  /* pages a teacher can turn off (Home, Settings and Profile always stay on) */
+  PAGES:[['play','🎯 Play'],['create','✏️ Create'],['arcade','🕹️ Arcade'],['floor','🎰 The Floor'],['shop','🛍️ Shop'],['trades','🔁 Trades'],['chat','💬 Chat'],['music','🎧 Music'],['friends','👥 Friends']],
+  SEC:{play:['play','quizgame'],create:['create'],arcade:['arcade','party','connect','connect4','battleship','dots','memoryrun','pattern','minesweeper'],floor:['floor','floorgame'],shop:['shop'],trades:['trades'],chat:['chat','school'],music:['music','mroom'],friends:['friends']},
+  sectionOf(v){ for(const k in this.SEC) if(this.SEC[k].includes(v)) return k;
+    if(typeof ARCADE!=='undefined'&&Object.values(ARCADE).some(l=>Array.isArray(l)&&l.some(g=>g&&g.id===v))) return 'arcade';
+    return null; },
+  label(k){ const p=this.PAGES.find(x=>x[0]===k); return p?p[1]:k; },
+  blockedMap(){ return this.locked()&&this.info&&this.info.blocked||{}; },
+  isBlocked(k){ return !!(k&&this.blockedMap()[k]); },
+  applyBlocks(){ const b=this.blockedMap(); $$('[data-go]').forEach(x=>{ const s=this.sectionOf(x.dataset.go); x.classList.toggle('school-off',!!(s&&b[s])); }); },
+  kickOut(){ if(!this.locked()||typeof currentView==='undefined') return; const s=this.sectionOf(currentView);
+    if(this.isBlocked(s)){ toast('🚫 Your teacher turned off '+this.label(s)+'.','bad'); go('home'); } },
+  checkRoom(id){ if(!this.locked()||!(this.isBlocked('play')||this.isBlocked('arcade'))) return;
+    FD.ref('games/rooms/'+id+'/game').once('value').then(s=>{ const sec=s.val()==='quiz'?'play':'arcade';
+      if(this.isBlocked(sec)&&currentView==='room'){ toast('🚫 Your teacher turned off '+this.label(sec)+'.','bad'); go('home'); } }).catch(()=>{}); },
+  async togglePage(k){ const i=this.info; if(!i) return; const off=!(i.blocked&&i.blocked[k]);
+    try{ await FD.ref('schools/'+i.id+'/blocked/'+k).set(off||null); toast(off?'🚫 '+this.label(k)+' is off for your students':'✅ '+this.label(k)+' is back on for your students','good'); }catch(e){ this.err(e); } },
   locked(){ return !!(this.my&&this.my.role==='student'); },
   isTeacher(){ return !!(this.my&&this.my.role==='teacher'); },
   norm(c){ return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12); },
   genCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<6;i++) s+=A[rnd(A.length)]; return s; },
   err(e){ toast(/permission/i.test(e.message)?'Firebase blocked this. The owner may need to publish the new school rules.':e.message,'bad'); },
   start(){ FD.ref('myschool/'+Net.uid).on('value',s=>{ this.my=s.val(); this.watch(); },()=>{}); },
-  watch(){ this.offs.forEach(f=>f()); this.offs=[]; this.info=null; this.code=''; this.members={};
-    if(!this.my||!this.my.sid){ this.refresh(); return; }
-    const sid=this.my.sid, sr=FD.ref('schools/'+sid), mr=FD.ref('schoolmembers/'+sid);
-    const onS=s=>{ const v=s.val(); this.info=v?{...v,id:sid}:null; this.refresh(); };
+  watch(){ this.offs.forEach(f=>f()); this.offs=[]; this.info=null; this.code=''; this.members={}; this.mutes={};
+    if(!this.my||!this.my.sid){ this.applyBlocks(); this.refresh(); return; }
+    const sid=this.my.sid, sr=FD.ref('schools/'+sid), mr=FD.ref('schoolmembers/'+sid), tr=FD.ref('schoolmutes/'+sid);
+    const onS=s=>{ const v=s.val(), prev=this.info; this.info=v?{...v,id:sid}:null;
+      this.applyBlocks(); this.kickOut();
+      if(prev&&this.info&&prev.name===this.info.name&&!!prev.chatOff!==!!this.info.chatOff){ this.refresh(true); this.applyLock(); return; }
+      this.refresh(); };
     const lost=()=>{ this.info=null; if(this.my&&this.my.role==='student'){ FD.ref('myschool/'+Net.uid).remove().catch(()=>{}); toast('🏫 You are no longer in a school.'); } };
     sr.on('value',onS,lost); this.offs.push(()=>sr.off('value',onS));
     const onM=s=>{ this.members=s.val()||{}; this.refresh(true); };
     mr.on('value',onM,()=>{}); this.offs.push(()=>mr.off('value',onM));
+    const onT=s=>{ this.mutes=s.val()||{}; this.refresh(true); this.applyLock(); };
+    tr.on('value',onT,()=>{}); this.offs.push(()=>tr.off('value',onT));
     if(this.isTeacher()){ const kr=FD.ref('schoolkeys/'+sid), onK=s=>{ this.code=s.val()||''; this.refresh(true); };
       kr.on('value',onK,()=>{}); this.offs.push(()=>kr.off('value',onK)); } },
   refresh(cardOnly){ if(typeof currentView==='undefined') return;
     if(currentView==='settings') this.renderCard();
+    if(currentView==='school') this.renderTools();
     if(!cardOnly&&(currentView==='chat'||currentView==='school')) go(currentView); },
+  mutedUntil(u){ const t=this.mutes[u]; return t&&t>MP.now()?t:0; },
+  when(t){ return new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); },
+  /* why a student can't type right now ('' means they can) */
+  blockReason(){ if(!this.locked()) return '';
+    if(this.isBlocked('chat')) return '🚫 Your teacher turned off chat.';
+    if(this.info&&this.info.chatOff) return '🔇 Your teacher turned off chat for students.';
+    const t=this.mutedUntil(Net.uid); return t?'⏱️ Your teacher timed you out until '+this.when(t)+'.':''; },
+  applyLock(){ const bar=$('#school-chat .chat-input'); if(!bar) return; const why=this.blockReason();
+    $$('button,input',bar).forEach(x=>x.disabled=!!why); const inp=$('input',bar); if(inp) inp.placeholder=why||'Message your school...'; },
+
+  /* ---------- teacher controls ---------- */
+  async toggleChat(){ const i=this.info; if(!i) return; const off=!i.chatOff;
+    try{ await FD.ref('schools/'+i.id+'/chatOff').set(off); toast(off?'🔇 Student chat is off. Students can read but not send.':'💬 Student chat is back on','good'); }catch(e){ this.err(e); } },
+  timeout(u,n){ const i=this.info; if(!i) return; const cur=this.mutedUntil(u);
+    const opts=[[1,'1 min'],[5,'5 min'],[15,'15 min'],[60,'1 hour'],[1440,'1 day']];
+    const m=modal(`<h3>⏱️ Time out ${esc(n)}</h3><p class="muted" style="margin-top:0">${cur?'Timed out until <b>'+this.when(cur)+'</b>. ':''}They can still read the school chat but can't send messages.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${opts.map(([v,l])=>`<button class="btn" data-min="${v}">${l}</button>`).join('')}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">${cur?'<button class="btn ok" data-clear>End timeout</button>':''}<button class="btn" data-n>Cancel</button></div>`);
+    $$('[data-min]',m.el).forEach(b=>b.onclick=async()=>{ try{ await FD.ref('schoolmutes/'+i.id+'/'+u).set(MP.now()+(+b.dataset.min)*60000); toast('⏱️ '+n+' is timed out for '+b.textContent,'good'); m.close(); }catch(e){ this.err(e); } });
+    const c=$('[data-clear]',m.el); if(c) c.onclick=async()=>{ try{ await FD.ref('schoolmutes/'+i.id+'/'+u).remove(); toast(n+' can chat again','good'); m.close(); }catch(e){ this.err(e); } };
+    $('[data-n]',m.el).onclick=()=>m.close(); },
+  renderTools(){ const t=$('#school-tools'); if(!t) return; const i=this.info;
+    if(!i||!this.isTeacher()){ t.innerHTML=''; return; }
+    const muted=Object.entries(this.members).filter(([u])=>this.mutedUntil(u));
+    t.innerHTML=`<div class="card row between school-bar" style="flex-wrap:wrap;gap:8px"><span>💬 Student chat is <b>${i.chatOff?'off':'on'}</b>${muted.length?' · ⏱️ '+muted.length+' timed out':''}</span>
+      <button class="btn sm ${i.chatOff?'ok':'bad'}" data-tg>${i.chatOff?'💬 Turn student chat on':'🔇 Turn student chat off'}</button></div>`;
+    $('[data-tg]',t).onclick=()=>this.toggleChat(); },
 
   /* ---------- teacher ---------- */
   async create(name){ name=String(name||'').trim().slice(0,40); if(name.length<3) return toast('Give your school a name (at least 3 letters)','bad');
@@ -6564,6 +6615,7 @@ const School={ my:null, info:null, code:'', members:{}, offs:[],
       if(this.code) await FD.ref('schoolcodes/'+this.code).remove().catch(()=>{});
       await FD.ref('schoolkeys/'+i.id).remove().catch(()=>{});
       await FD.ref('schoolmembers/'+i.id).remove(); await FD.ref('schoolmsgs/'+i.id).remove();
+      await FD.ref('schoolmutes/'+i.id).remove().catch(()=>{});
       await FD.ref('schools/'+i.id).remove(); await FD.ref('myschool/'+Net.uid).remove();
       toast('School closed'); }catch(e){ this.err(e); } },
 
@@ -6589,12 +6641,17 @@ const School={ my:null, info:null, code:'', members:{}, offs:[],
     if(this.isTeacher()&&i){ const list=Object.entries(this.members).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
       c.innerHTML=`<h3>🏫 ${esc(i.name)}</h3><p class="muted" style="margin:0">You are the teacher. Students join with this code:</p>
         <div class="row" style="align-items:center;gap:8px"><span class="school-code">${esc(this.code||"......")}</span><button class="btn sm" data-sc="copy">📋 Copy</button><button class="btn sm" data-sc="new">🔄 New code</button></div>
-        <b>Students (${list.length})</b><div class="col" style="gap:4px;max-height:220px;overflow:auto">${list.map(([u,v])=>`<div class="row between" style="align-items:center"><span>${esc(v.name||'Student')}</span><button class="btn sm ghost" data-kick="${esc(u)}" data-n="${esc(v.name||'Student')}">✕ Remove</button></div>`).join('')||'<span class="tiny muted">No students yet.</span>'}</div>
+        <div class="row between" style="align-items:center"><span>💬 Student chat: <b>${i.chatOff?'Off':'On'}</b></span><button class="btn sm ${i.chatOff?'ok':'bad'}" data-sc="chatoff">${i.chatOff?'💬 Turn on':'🔇 Turn off'}</button></div>
+        <b>🚫 Pages your students can use</b><span class="tiny muted" style="margin-top:-6px">Tap a page to turn it off or on. Home, Settings and Profile always stay on.</span>
+        <div class="row" style="flex-wrap:wrap;gap:6px">${this.PAGES.map(([k,l])=>{ const off=!!(i.blocked&&i.blocked[k]); return `<button class="btn sm ${off?'bad':'ok'}" data-pg="${k}">${off?'🚫':'✅'} ${l}</button>`; }).join('')}</div>
+        <b>Students (${list.length})</b><div class="col" style="gap:4px;max-height:220px;overflow:auto">${list.map(([u,v])=>{ const t=this.mutedUntil(u);
+          return `<div class="row between" style="align-items:center"><span>${esc(v.name||'Student')}${t?` <span class="tag">⏱️ until ${this.when(t)}</span>`:''}</span><span class="row" style="gap:4px"><button class="btn sm" data-tmo="${esc(u)}" data-n="${esc(v.name||'Student')}">⏱️ ${t?'Timeout':'Time out'}</button><button class="btn sm ghost" data-kick="${esc(u)}" data-n="${esc(v.name||'Student')}">✕ Remove</button></span></div>`; }).join('')||'<span class="tiny muted">No students yet.</span>'}</div>
         <div class="row"><button class="btn pri" data-sc="chat">💬 Open school chat</button><button class="btn bad sm" data-sc="close">🗑️ Close school</button></div>`; }
     else if(this.locked()&&i){
       c.innerHTML=`<h3>🏫 ${esc(i.name)}</h3><p style="margin:0">Teacher: <b>${esc(i.teacher||'')}</b> · ${Object.keys(this.members).length} students</p>
         <p class="muted tiny" style="margin:0">While you are in a school, public chat, DMs and group chats are turned off. You can only chat in your school chat.</p>
-        <div class="row"><button class="btn pri" data-sc="chat">💬 Open school chat</button><button class="btn sm" data-sc="leave">🚪 Leave school</button></div>
+        ${(()=>{ const off=this.PAGES.filter(([k])=>this.isBlocked(k)).map(p=>p[1]); return off.length?`<p class="tiny" style="margin:0">🚫 Turned off by your teacher: <b>${off.join(', ')}</b></p>`:''; })()}
+        <div class="row">${this.isBlocked('chat')?'':'<button class="btn pri" data-sc="chat">💬 Open school chat</button>'}<button class="btn sm" data-sc="leave">🚪 Leave school</button></div>
         <p class="tiny muted" style="margin:0">To leave, you need your school code.</p>`; }
     else if(this.my){ c.innerHTML='<h3>🏫 School</h3><p class="muted">Loading your school...</p>'; }
     else { c.innerHTML=`<h3>🏫 School</h3><p class="muted" style="margin:0">Got a code from your teacher? Join your school.</p>
@@ -6605,37 +6662,46 @@ const School={ my:null, info:null, code:'', members:{}, offs:[],
     const v=k=>{ const x=$(`[data-in="${k}"]`,c); return x?x.value:''; };
     $$('[data-sc]',c).forEach(b=>b.onclick=()=>({
       copy:()=>navigator.clipboard&&navigator.clipboard.writeText(this.code).then(()=>toast('Code copied','good')),
-      new:()=>this.newCode(), chat:()=>go('school'), close:()=>this.close(), leave:()=>this.leave(),
+      new:()=>this.newCode(), chat:()=>go('school'), close:()=>this.close(), leave:()=>this.leave(), chatoff:()=>this.toggleChat(),
       join:()=>this.join(v('code')), create:()=>this.create(v('name'))
     })[b.dataset.sc]());
+    $$('[data-pg]',c).forEach(b=>b.onclick=()=>this.togglePage(b.dataset.pg));
+    $$('[data-tmo]',c).forEach(b=>b.onclick=()=>this.timeout(b.dataset.tmo,b.dataset.n));
     $$('[data-kick]',c).forEach(b=>b.onclick=()=>this.kick(b.dataset.kick,b.dataset.n)); },
 
   /* ---------- school chat ---------- */
   page(el){ const i=this.info;
     if(!this.my){ el.innerHTML='<div class="card"><h2>🏫 You are not in a school</h2><button class="btn pri" data-go="settings">Go to Settings</button></div>'; return; }
-    el.innerHTML=`<h1>🏫 ${esc(i?i.name:'My school')}</h1><p class="muted" style="margin-top:0">${this.locked()?'You are in a school, so public chat, DMs and group chats are turned off. You can only chat with your school here.':'Only your students can see this chat. You can delete any message.'}</p>
-      <div id="school-chat" style="height:min(68vh,620px)"></div>`;
+    el.innerHTML=`<h1>🏫 ${esc(i?i.name:'My school')}</h1><p class="muted" style="margin-top:0">${this.locked()?'You are in a school, so public chat, DMs and group chats are turned off. You can only chat with your school here.':'Only your students can see this chat. Hover a student\'s message to delete it (🗑️) or time them out (⏱️).'}</p>
+      <div id="school-tools"></div><div id="school-chat" style="height:min(68vh,620px)"></div>`;
     const sid=this.my.sid, box=$('#school-chat',el);
     const c=Chat.mount(box,'school:'+sid,{ephemeral:true,bots:[],title:'🏫 '+esc(i?i.name:'School')+' chat',placeholder:'Message your school...'});
     const ref=FD.ref('schoolmsgs/'+sid).limitToLast(100);
     const add=s=>{ const v=s.val(); if(v) c.add(v); }, del=s=>{ c.msgs=c.msgs.filter(x=>x.id!==s.key); c.render(); };
     ref.on('child_added',add,()=>{}); ref.on('child_removed',del,()=>{});
-    $('.chat-log',box).addEventListener('click',e=>{ const b=e.target.closest('[data-a="del"]'); if(!b) return; const id=b.closest('.msg').dataset.id;
+    $('.chat-log',box).addEventListener('click',e=>{
+      const t=e.target.closest('[data-a="smute"]'); if(t){ e.stopPropagation(); const msg=c.msgs.find(x=>x.id===t.closest('.msg').dataset.id); if(msg&&msg.uid) this.timeout(msg.uid,msg.user||'Student'); return; }
+      const b=e.target.closest('[data-a="del"]'); if(!b) return; const id=b.closest('.msg').dataset.id;
       FD.ref('schoolmsgs/'+sid+'/'+id).remove().catch(()=>toast('Could not delete that message','bad')); },true);
-    return ()=>{ ref.off('child_added',add); ref.off('child_removed',del); c.destroy(); }; }
+    this.renderTools(); this.applyLock(); const iv=setInterval(()=>this.applyLock(),5000);
+    return ()=>{ clearInterval(iv); ref.off('child_added',add); ref.off('child_removed',del); c.destroy(); }; }
 };
 
 /* school messages go to the private school path; students can't post anywhere else */
 const _pushSchool=Chat.push;
 Chat.push=function(room,msg,eph){
   if(String(room).startsWith('school:')){ if(msg.sys) return _pushSchool.call(this,room,msg,true);
-    msg.uid=Net.uid; return FD.ref('schoolmsgs/'+room.slice(7)+'/'+msg.id).set(clean(msg)).catch(e=>toast(/permission/i.test(e.message)?'You are not in this school anymore.':'Message failed to send','bad')); }
+    const why=School.blockReason(); if(why){ toast(why,'bad'); return; }
+    msg.uid=Net.uid; return FD.ref('schoolmsgs/'+room.slice(7)+'/'+msg.id).set(clean(msg)).catch(e=>toast(/permission/i.test(e.message)?(School.blockReason()||'You can\'t send messages here right now.'):'Message failed to send','bad')); }
   if(!eph&&!msg.sys&&School.locked()){ toast('🏫 You are in a school, so you can only chat in your school chat.','bad'); return; }
   return _pushSchool.call(this,room,msg,eph); };
-/* the teacher can delete any school message */
+/* the teacher can delete any school message and time out the student who sent it */
 const _msgSchool=Chat.msgHTML;
 Chat.msgHTML=function(msg,m){ let html=_msgSchool.call(this,msg,m);
-  if(m&&String(m.room).startsWith('school:')&&School.isTeacher()&&!msg.sys&&html.indexOf('data-a="del"')<0) html=html.replace('<div class="acts">','<div class="acts"><button data-a="del" title="Delete">🗑️</button>');
+  if(m&&String(m.room).startsWith('school:')&&School.isTeacher()&&!msg.sys){
+    let add=''; if(html.indexOf('data-a="del"')<0) add+='<button data-a="del" title="Delete">🗑️</button>';
+    if(msg.uid&&msg.uid!==Net.uid) add+='<button data-a="smute" title="Time out">⏱️</button>';
+    if(add) html=html.replace('<div class="acts">','<div class="acts">'+add); }
   return html; };
 const _dmSchool=window.openDM;
 window.openDM=function(){ if(School.locked()) return toast('🏫 You are in a school, so DMs are turned off.','bad'); return _dmSchool.apply(this,arguments); };
@@ -6649,6 +6715,14 @@ Views.school=function(el){ return School.page(el); };
 const _setSchool=Views.settings;
 Views.settings=function(el){ const r=_setSchool.apply(this,arguments); const g=$('.grid',el);
   if(g){ const c=h('<div class="card col" id="school-card"></div>'); g.insertBefore(c,g.firstChild); School.renderCard(); } return r; };
+/* students can't open pages their teacher turned off */
+const _goSchool=go;
+go=function(name,arg){
+  if(School.locked()){ const s=School.sectionOf(name);
+    if(School.isBlocked(s)){ toast('🚫 Your teacher turned off '+School.label(s)+'.','bad');
+      if(typeof currentView!=='undefined'&&currentView&&currentView!==name&&!School.isBlocked(School.sectionOf(currentView))) return;
+      name='home'; arg=undefined; } }
+  const r=_goSchool(name,arg); School.applyBlocks(); if(name==='room'&&arg) School.checkRoom(arg); return r; };
 const _startSchool=startApp;
 startApp=function(){ _startSchool(); School.start(); };
 ;
