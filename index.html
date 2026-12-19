@@ -737,6 +737,10 @@ body.abuse-chaos .card:nth-child(2n){animation-delay:-.8s}
 .sb-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:1.6em;min-height:70px}
 .sb-btn .tiny{font-size:.45em}
 .sb-custom{position:relative}.sb-rm{position:absolute;top:-4px;right:-4px;font-size:.6em;padding:2px 5px;border-radius:50%}
+
+/* 🏫 Schools */
+.school-code{font-family:ui-monospace,Menlo,monospace;font-size:1.6em;font-weight:900;letter-spacing:4px;padding:4px 12px;border:var(--line);border-radius:12px;background:var(--paper)}
+.school-bar{align-items:center;margin-bottom:12px;padding:10px 14px}
 </style>
 </head>
 <body class="theme-sunny bg-dots">
@@ -6502,5 +6506,150 @@ Voice.bar=function(){ _vbar.call(this); var b=$('#voice-bar'); if(!b) return;
 var _cardSB=Staff.renderCard;
 Staff.renderCard=function(){ _cardSB.call(this); var c=$('#staff-card'); if(!c) return;
   var b=h('<button class="btn">🔊 Soundboard</button>'); b.onclick=function(){ SBoard.panel(); }; c.appendChild(b); };
+;
+/* =========================================================
+   🏫 Schools: a teacher makes a private school with a code.
+   Students who join can only chat in their school chat, and
+   need the code again to leave.
+   schools/{sid}            {name,teacher,teacherUid,at}
+   schoolkeys/{sid}         current code (only the teacher can read it)
+   schoolcodes/{code}       sid
+   schoolmembers/{sid}/{uid} {name,at,leave?}
+   schoolmsgs/{sid}/{mid}   chat messages
+   myschool/{uid}           {sid,role:'student'|'teacher'}
+   ========================================================= */
+const School={ my:null, info:null, code:'', members:{}, offs:[],
+  locked(){ return !!(this.my&&this.my.role==='student'); },
+  isTeacher(){ return !!(this.my&&this.my.role==='teacher'); },
+  norm(c){ return String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12); },
+  genCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<6;i++) s+=A[rnd(A.length)]; return s; },
+  err(e){ toast(/permission/i.test(e.message)?'Firebase blocked this. The owner may need to publish the new school rules.':e.message,'bad'); },
+  start(){ FD.ref('myschool/'+Net.uid).on('value',s=>{ this.my=s.val(); this.watch(); },()=>{}); },
+  watch(){ this.offs.forEach(f=>f()); this.offs=[]; this.info=null; this.code=''; this.members={};
+    if(!this.my||!this.my.sid){ this.refresh(); return; }
+    const sid=this.my.sid, sr=FD.ref('schools/'+sid), mr=FD.ref('schoolmembers/'+sid);
+    const onS=s=>{ const v=s.val(); this.info=v?{...v,id:sid}:null; this.refresh(); };
+    const lost=()=>{ this.info=null; if(this.my&&this.my.role==='student'){ FD.ref('myschool/'+Net.uid).remove().catch(()=>{}); toast('🏫 You are no longer in a school.'); } };
+    sr.on('value',onS,lost); this.offs.push(()=>sr.off('value',onS));
+    const onM=s=>{ this.members=s.val()||{}; this.refresh(true); };
+    mr.on('value',onM,()=>{}); this.offs.push(()=>mr.off('value',onM));
+    if(this.isTeacher()){ const kr=FD.ref('schoolkeys/'+sid), onK=s=>{ this.code=s.val()||''; this.refresh(true); };
+      kr.on('value',onK,()=>{}); this.offs.push(()=>kr.off('value',onK)); } },
+  refresh(cardOnly){ if(typeof currentView==='undefined') return;
+    if(currentView==='settings') this.renderCard();
+    if(!cardOnly&&(currentView==='chat'||currentView==='school')) go(currentView); },
+
+  /* ---------- teacher ---------- */
+  async create(name){ name=String(name||'').trim().slice(0,40); if(name.length<3) return toast('Give your school a name (at least 3 letters)','bad');
+    if(this.my) return toast('Leave your current school first','bad');
+    const sid='sc_'+uid();
+    try{ await FD.ref('schools/'+sid).set({name,teacher:me().name,teacherUid:Net.uid,at:firebase.database.ServerValue.TIMESTAMP});
+      await this.reserve(sid,0);
+      await FD.ref('myschool/'+Net.uid).set({sid,role:'teacher'}); sfx('win'); toast('🏫 '+name+' is ready! Share the code with your students.','good'); }
+    catch(e){ this.err(e); } },
+  /* claim a free code, then save it as the school's current code */
+  reserve(sid,tries){ const code=this.genCode();
+    return FD.ref('schoolcodes/'+code).set(sid).then(()=>FD.ref('schoolkeys/'+sid).set(code)).then(()=>code)
+      .catch(e=>{ if(tries<3&&/permission/i.test(e.message)) return this.reserve(sid,tries+1); throw e; }); },
+  async newCode(){ const i=this.info; if(!i) return;
+    if(!(await confirmBox('Make a new school code? The old code stops working, and students will need the new one to join or leave.','New code'))) return;
+    const old=this.code;
+    try{ await this.reserve(i.id,0); if(old) await FD.ref('schoolcodes/'+old).remove(); toast('New code made','good'); }catch(e){ this.err(e); } },
+  async kick(u,n){ const i=this.info; if(!i) return;
+    if(!(await confirmBox('Remove '+n+' from '+i.name+'?','Remove'))) return;
+    try{ await FD.ref('myschool/'+u).remove(); await FD.ref('schoolmembers/'+i.id+'/'+u).remove(); toast(n+' was removed','good'); }catch(e){ this.err(e); } },
+  async close(){ const i=this.info; if(!i) return;
+    if(!(await confirmBox('Close '+i.name+' for good? All students are removed and the school chat is deleted.','Close school'))) return;
+    try{ await Promise.all(Object.keys(this.members).map(u=>FD.ref('myschool/'+u).remove().catch(()=>{})));
+      if(this.code) await FD.ref('schoolcodes/'+this.code).remove().catch(()=>{});
+      await FD.ref('schoolkeys/'+i.id).remove().catch(()=>{});
+      await FD.ref('schoolmembers/'+i.id).remove(); await FD.ref('schoolmsgs/'+i.id).remove();
+      await FD.ref('schools/'+i.id).remove(); await FD.ref('myschool/'+Net.uid).remove();
+      toast('School closed'); }catch(e){ this.err(e); } },
+
+  /* ---------- student ---------- */
+  async join(code){ code=this.norm(code); if(code.length<4) return toast('Type the code your teacher gave you','bad');
+    if(this.my) return toast('You are already in a school','bad');
+    try{ const sid=(await FD.ref('schoolcodes/'+code).once('value')).val(); if(!sid) return toast('No school has that code. Check it with your teacher.','bad');
+      await FD.ref('schoolmembers/'+sid+'/'+Net.uid).set({name:me().name,code,at:firebase.database.ServerValue.TIMESTAMP});
+      await FD.ref('schoolmembers/'+sid+'/'+Net.uid+'/code').remove().catch(()=>{});
+      await FD.ref('myschool/'+Net.uid).set({sid,role:'student'}); sfx('win'); toast('🏫 You joined your school!','good'); }
+    catch(e){ this.err(e); } },
+  async leave(){ const i=this.info; if(!i) return;
+    const c=await promptBox('Type your school code to leave '+i.name,'','School code'); if(c===null) return;
+    const code=this.norm(c); if(code.length<4) return toast('Type your school code to leave','bad');
+    try{ await FD.ref('schoolmembers/'+i.id+'/'+Net.uid+'/leave').set(code); }
+    catch(e){ return toast(/permission/i.test(e.message)?'That code is wrong. Ask your teacher for the school code.':e.message,'bad'); }
+    try{ await FD.ref('schoolmembers/'+i.id+'/'+Net.uid).remove();
+      await FD.ref('myschool/'+Net.uid).remove(); toast('You left '+i.name,'good'); }
+    catch(e){ this.err(e); } },
+
+  /* ---------- settings card ---------- */
+  renderCard(){ const c=$('#school-card'); if(!c) return; const i=this.info;
+    if(this.isTeacher()&&i){ const list=Object.entries(this.members).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+      c.innerHTML=`<h3>🏫 ${esc(i.name)}</h3><p class="muted" style="margin:0">You are the teacher. Students join with this code:</p>
+        <div class="row" style="align-items:center;gap:8px"><span class="school-code">${esc(this.code||"......")}</span><button class="btn sm" data-sc="copy">📋 Copy</button><button class="btn sm" data-sc="new">🔄 New code</button></div>
+        <b>Students (${list.length})</b><div class="col" style="gap:4px;max-height:220px;overflow:auto">${list.map(([u,v])=>`<div class="row between" style="align-items:center"><span>${esc(v.name||'Student')}</span><button class="btn sm ghost" data-kick="${esc(u)}" data-n="${esc(v.name||'Student')}">✕ Remove</button></div>`).join('')||'<span class="tiny muted">No students yet.</span>'}</div>
+        <div class="row"><button class="btn pri" data-sc="chat">💬 Open school chat</button><button class="btn bad sm" data-sc="close">🗑️ Close school</button></div>`; }
+    else if(this.locked()&&i){
+      c.innerHTML=`<h3>🏫 ${esc(i.name)}</h3><p style="margin:0">Teacher: <b>${esc(i.teacher||'')}</b> · ${Object.keys(this.members).length} students</p>
+        <p class="muted tiny" style="margin:0">While you are in a school, public chat, DMs and group chats are turned off. You can only chat in your school chat.</p>
+        <div class="row"><button class="btn pri" data-sc="chat">💬 Open school chat</button><button class="btn sm" data-sc="leave">🚪 Leave school</button></div>
+        <p class="tiny muted" style="margin:0">To leave, you need your school code.</p>`; }
+    else if(this.my){ c.innerHTML='<h3>🏫 School</h3><p class="muted">Loading your school...</p>'; }
+    else { c.innerHTML=`<h3>🏫 School</h3><p class="muted" style="margin:0">Got a code from your teacher? Join your school.</p>
+        <div class="row"><input class="input" data-in="code" maxlength="12" placeholder="School code" style="flex:1;text-transform:uppercase"><button class="btn pri" data-sc="join">Join</button></div>
+        <p class="muted tiny" style="margin:6px 0 0">Joining turns off public chat, DMs and group chats. You will only be able to chat with your school.</p>
+        <hr style="width:100%;border:0;border-top:2px dashed color-mix(in srgb,var(--ink) 15%,transparent)">
+        <b>👩‍🏫 Are you a teacher?</b><div class="row"><input class="input" data-in="name" maxlength="40" placeholder="School or class name" style="flex:1"><button class="btn" data-sc="create">Create school</button></div>`; }
+    const v=k=>{ const x=$(`[data-in="${k}"]`,c); return x?x.value:''; };
+    $$('[data-sc]',c).forEach(b=>b.onclick=()=>({
+      copy:()=>navigator.clipboard&&navigator.clipboard.writeText(this.code).then(()=>toast('Code copied','good')),
+      new:()=>this.newCode(), chat:()=>go('school'), close:()=>this.close(), leave:()=>this.leave(),
+      join:()=>this.join(v('code')), create:()=>this.create(v('name'))
+    })[b.dataset.sc]());
+    $$('[data-kick]',c).forEach(b=>b.onclick=()=>this.kick(b.dataset.kick,b.dataset.n)); },
+
+  /* ---------- school chat ---------- */
+  page(el){ const i=this.info;
+    if(!this.my){ el.innerHTML='<div class="card"><h2>🏫 You are not in a school</h2><button class="btn pri" data-go="settings">Go to Settings</button></div>'; return; }
+    el.innerHTML=`<h1>🏫 ${esc(i?i.name:'My school')}</h1><p class="muted" style="margin-top:0">${this.locked()?'You are in a school, so public chat, DMs and group chats are turned off. You can only chat with your school here.':'Only your students can see this chat. You can delete any message.'}</p>
+      <div id="school-chat" style="height:min(68vh,620px)"></div>`;
+    const sid=this.my.sid, box=$('#school-chat',el);
+    const c=Chat.mount(box,'school:'+sid,{ephemeral:true,bots:[],title:'🏫 '+esc(i?i.name:'School')+' chat',placeholder:'Message your school...'});
+    const ref=FD.ref('schoolmsgs/'+sid).limitToLast(100);
+    const add=s=>{ const v=s.val(); if(v) c.add(v); }, del=s=>{ c.msgs=c.msgs.filter(x=>x.id!==s.key); c.render(); };
+    ref.on('child_added',add,()=>{}); ref.on('child_removed',del,()=>{});
+    $('.chat-log',box).addEventListener('click',e=>{ const b=e.target.closest('[data-a="del"]'); if(!b) return; const id=b.closest('.msg').dataset.id;
+      FD.ref('schoolmsgs/'+sid+'/'+id).remove().catch(()=>toast('Could not delete that message','bad')); },true);
+    return ()=>{ ref.off('child_added',add); ref.off('child_removed',del); c.destroy(); }; }
+};
+
+/* school messages go to the private school path; students can't post anywhere else */
+const _pushSchool=Chat.push;
+Chat.push=function(room,msg,eph){
+  if(String(room).startsWith('school:')){ if(msg.sys) return _pushSchool.call(this,room,msg,true);
+    msg.uid=Net.uid; return FD.ref('schoolmsgs/'+room.slice(7)+'/'+msg.id).set(clean(msg)).catch(e=>toast(/permission/i.test(e.message)?'You are not in this school anymore.':'Message failed to send','bad')); }
+  if(!eph&&!msg.sys&&School.locked()){ toast('🏫 You are in a school, so you can only chat in your school chat.','bad'); return; }
+  return _pushSchool.call(this,room,msg,eph); };
+/* the teacher can delete any school message */
+const _msgSchool=Chat.msgHTML;
+Chat.msgHTML=function(msg,m){ let html=_msgSchool.call(this,msg,m);
+  if(m&&String(m.room).startsWith('school:')&&School.isTeacher()&&!msg.sys&&html.indexOf('data-a="del"')<0) html=html.replace('<div class="acts">','<div class="acts"><button data-a="del" title="Delete">🗑️</button>');
+  return html; };
+const _dmSchool=window.openDM;
+window.openDM=function(){ if(School.locked()) return toast('🏫 You are in a school, so DMs are turned off.','bad'); return _dmSchool.apply(this,arguments); };
+const _chatSchool=Views.chat;
+Views.chat=function(el){ if(School.locked()) return School.page(el);
+  const r=_chatSchool.apply(this,arguments);
+  if(School.isTeacher()&&School.info){ const b=h(`<div class="card row between school-bar"><span>🏫 <b>${esc(School.info.name)}</b> · ${Object.keys(School.members).length} students</span><button class="btn pri sm">💬 Open school chat</button></div>`);
+    $('button',b).onclick=()=>go('school'); el.insertBefore(b,el.firstChild); }
+  return r; };
+Views.school=function(el){ return School.page(el); };
+const _setSchool=Views.settings;
+Views.settings=function(el){ const r=_setSchool.apply(this,arguments); const g=$('.grid',el);
+  if(g){ const c=h('<div class="card col" id="school-card"></div>'); g.insertBefore(c,g.firstChild); School.renderCard(); } return r; };
+const _startSchool=startApp;
+startApp=function(){ _startSchool(); School.start(); };
 ;
 </script></body></html>
